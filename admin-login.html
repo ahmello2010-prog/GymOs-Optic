@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <script src="./js/i18n.js"></script>
+        <meta charset="UTF-8" />
+        <title>GymOS - Platform Admin Sign In</title>
+        <link rel="stylesheet" href="css/variables.css" />
+        <link rel="stylesheet" href="css/layout.css" />
+        <link rel="stylesheet" href="css/components.css" />
+        <link rel="stylesheet" href="./css/rtl.css" />
+        <style>
+            body.admin-auth {
+                justify-content: center;
+                align-items: center;
+                background: #1e1e1e;
+                padding: 20px;
+            }
+            .admin-box {
+                width: 100%;
+                max-width: 390px;
+                padding: 36px 30px;
+                text-align: center;
+            }
+        </style>
+    </head>
+    <body class="admin-auth">
+        <div class="card admin-box">
+            <h2 style="color: var(--sidebar-bg); font-weight: 800">GymOS</h2>
+            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 24px">Platform Administration Portal</p>
+            <form onsubmit="event.preventDefault(); window.location.href='pages/super-admin.html';">
+                <div class="form-group">
+                    <label class="form-label">Admin ID</label
+                    ><input type="text" class="form-control" value="SA-01" required />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label
+                    ><input type="password" class="form-control" placeholder="••••••••" required />
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px">
+                    Access Platform
+                </button>
+            </form>
+        </div>
+    </body>
+</html>
+

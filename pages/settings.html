@@ -1,0 +1,1150 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <!-- الجزء الأول: ربط ملفات المشروع والتنسيقات الخاصة بالصفحة -->
+        <script src="../js/i18n.js"></script>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>GymOS - Settings</title>
+        <link rel="stylesheet" href="../css/variables.css" />
+        <link rel="stylesheet" href="../css/layout.css" />
+        <link rel="stylesheet" href="../css/components.css" />
+        <link rel="stylesheet" href="../css/rtl.css" />
+        <style>
+            .settings-layout {
+                display: grid;
+                grid-template-columns: 220px minmax(0, 1fr);
+                gap: 20px;
+                align-items: start;
+            }
+            .settings-tabs {
+                display: grid;
+                gap: 6px;
+                padding: 8px;
+                background: #fff;
+                border: 1px solid var(--border-color);
+                border-radius: var(--radius-md);
+                position: sticky;
+                top: 20px;
+            }
+            .settings-tab {
+                border: 0;
+                border-radius: var(--radius-sm);
+                padding: 12px 14px;
+                background: transparent;
+                color: var(--text-dark);
+                cursor: pointer;
+                text-align: left;
+                font-size: 13px;
+                font-weight: 600;
+            }
+            .settings-tab:hover {
+                background: var(--bg-main);
+            }
+            .settings-tab.active {
+                background: var(--bg-login);
+                color: var(--sidebar-bg);
+            }
+            .settings-card {
+                min-width: 0;
+                padding: 26px;
+            }
+            .settings-panel[hidden] {
+                display: none;
+            }
+            .settings-section-heading {
+                margin: 24px 0 14px;
+                padding-bottom: 10px;
+                border-bottom: 1px solid var(--border-color);
+                font-size: 12px;
+                letter-spacing: 0.35px;
+                color: var(--text-muted);
+            }
+            .settings-section-heading:first-child {
+                margin-top: 0;
+            }
+            .settings-grid-2,
+            .settings-grid-3 {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0 18px;
+            }
+            .settings-grid-3 {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+            .span-all {
+                grid-column: 1 / -1;
+            }
+            .settings-field-label {
+                display: block;
+                margin-bottom: 6px;
+                color: var(--text-muted);
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.35px;
+            }
+            .settings-field input[readonly] {
+                background: var(--bg-main);
+                color: var(--text-muted);
+            }
+            .logo-row,
+            .language-row,
+            .settings-row,
+            .method-row,
+            .session-row,
+            .hours-row,
+            .branch-card-heading,
+            .settings-actions {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 14px;
+            }
+            .logo-row,
+            .language-row,
+            .settings-row,
+            .method-row,
+            .session-row {
+                padding: 15px 0;
+                border-bottom: 1px solid var(--border-color);
+            }
+            .logo-mark {
+                width: 60px;
+                height: 60px;
+                flex: 0 0 60px;
+                display: grid;
+                place-items: center;
+                border-radius: 14px;
+                background: var(--sidebar-bg);
+                color: #fff;
+                font-size: 19px;
+                font-weight: 800;
+                letter-spacing: 1px;
+            }
+            .settings-row-copy,
+            .method-copy,
+            .session-copy {
+                min-width: 0;
+                flex: 1;
+            }
+            .settings-row-copy strong,
+            .method-copy strong,
+            .session-copy strong {
+                display: block;
+                margin-bottom: 4px;
+                font-size: 13px;
+            }
+            .settings-row-copy span,
+            .method-copy span,
+            .session-copy span {
+                display: block;
+                color: var(--text-muted);
+                font-size: 12px;
+                line-height: 1.55;
+            }
+            .settings-switch {
+                width: 40px;
+                height: 22px;
+                flex: 0 0 auto;
+                accent-color: var(--primary-btn);
+                cursor: pointer;
+            }
+            .language-options {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            .language-option.active {
+                background: var(--sidebar-bg);
+                border-color: var(--sidebar-bg);
+                color: #fff;
+            }
+            .settings-actions {
+                justify-content: flex-end;
+                margin-top: 22px;
+                padding-top: 18px;
+                border-top: 1px solid var(--border-color);
+            }
+            .branch-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 14px;
+                margin-bottom: 24px;
+            }
+            .branch-card {
+                padding: 18px;
+                border: 1px solid var(--border-color);
+                border-radius: var(--radius-md);
+                background: #fff;
+            }
+            .branch-card p {
+                margin: 10px 0;
+                color: var(--text-muted);
+                font-size: 12px;
+                line-height: 1.6;
+            }
+            .branch-card-heading h3 {
+                font-size: 15px;
+            }
+            .branch-card-actions {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+            .text-button {
+                border: 0;
+                padding: 4px;
+                color: var(--primary-btn);
+                background: transparent;
+                font: inherit;
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+            }
+            .open-badge,
+            .current-badge,
+            .twofa-badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                border-radius: 20px;
+                padding: 5px 9px;
+                background: var(--green-bg);
+                color: var(--green-text);
+                font-size: 11px;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+            .hours-table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+            .hours-table th,
+            .hours-table td {
+                padding: 11px 12px;
+                border-bottom: 1px solid var(--border-color);
+                text-align: left;
+                font-size: 12px;
+            }
+            .hours-table th {
+                color: var(--text-muted);
+                font-size: 10px;
+                letter-spacing: 0.4px;
+            }
+            .hours-table input[type="time"] {
+                min-width: 112px;
+                padding: 7px;
+                border: 1px solid var(--border-color);
+                border-radius: 6px;
+                background: #fff;
+                color: var(--text-dark);
+            }
+            .method-icon {
+                width: 38px;
+                height: 38px;
+                flex: 0 0 38px;
+                display: grid;
+                place-items: center;
+                border-radius: 10px;
+                background: var(--bg-subtle);
+                color: var(--sidebar-bg);
+                font-size: 18px;
+            }
+            .method-row-main {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                min-width: 0;
+                flex: 1;
+            }
+            .method-actions {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+            }
+            .method-details {
+                max-width: 300px;
+                margin-top: 8px;
+            }
+            .compact-field {
+                width: 145px;
+                padding: 8px 10px;
+                border: 1px solid var(--border-color);
+                border-radius: var(--radius-sm);
+                color: var(--text-dark);
+                background: #fff;
+                font: inherit;
+                font-size: 12px;
+            }
+            .settings-currency {
+                display: inline-block;
+                margin: 0 6px;
+                color: var(--text-muted);
+                font-size: 11px;
+                font-weight: 600;
+            }
+            .security-block {
+                margin-bottom: 24px;
+                padding-bottom: 22px;
+                border-bottom: 1px solid var(--border-color);
+            }
+            .security-block:last-child {
+                margin-bottom: 0;
+                padding-bottom: 0;
+                border-bottom: 0;
+            }
+            .security-block h3 {
+                margin-bottom: 8px;
+                font-size: 14px;
+            }
+            .security-block > p {
+                margin-bottom: 14px;
+                color: var(--text-muted);
+                font-size: 12px;
+                line-height: 1.6;
+            }
+            .password-grid {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 12px;
+            }
+            .session-row:last-child {
+                border-bottom: 0;
+            }
+            .session-row.current-session {
+                background: #fff;
+            }
+            .session-actions {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+            .revoke-button {
+                color: var(--red-text);
+            }
+            .toast {
+                position: fixed;
+                z-index: 1200;
+                top: 18px;
+                right: 24px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                max-width: min(540px, calc(100vw - 32px));
+                padding: 14px 16px;
+                border: 1px solid #cde6d2;
+                border-radius: var(--radius-md);
+                background: #f1faf3;
+                color: #245b31;
+                box-shadow: 0 8px 24px rgba(20, 50, 25, 0.15);
+                opacity: 0;
+                pointer-events: none;
+                transform: translateY(-8px);
+                transition: opacity 0.18s ease, transform 0.18s ease;
+            }
+            .toast.visible {
+                opacity: 1;
+                pointer-events: auto;
+                transform: translateY(0);
+            }
+            .toast-check {
+                width: 27px;
+                height: 27px;
+                display: grid;
+                place-items: center;
+                flex: 0 0 27px;
+                border-radius: 50%;
+                background: #d8f0de;
+                font-weight: 800;
+            }
+            .toast-copy {
+                flex: 1;
+                font-size: 12px;
+                line-height: 1.5;
+            }
+            .toast-copy strong {
+                display: block;
+                font-size: 13px;
+            }
+            .toast-close {
+                border: 0;
+                padding: 4px 7px;
+                background: transparent;
+                color: inherit;
+                cursor: pointer;
+                font-size: 12px;
+                font-weight: 700;
+            }
+            .phone-editor,
+            .inline-feedback {
+                margin-top: 12px;
+                padding: 12px;
+                border-radius: var(--radius-sm);
+                background: var(--bg-main);
+            }
+            .phone-editor[hidden] {
+                display: none;
+            }
+            .access-denied {
+                max-width: 650px;
+                margin: 50px auto;
+                padding: 28px;
+                text-align: center;
+            }
+            .lang-ar {
+                display: none;
+            }
+            html[lang="ar"] .lang-en {
+                display: none !important;
+            }
+            html[lang="ar"] .lang-ar {
+                display: initial;
+            }
+            html[dir="rtl"] .settings-layout {
+                direction: rtl;
+            }
+            html[dir="rtl"] .settings-tab,
+            html[dir="rtl"] .hours-table th,
+            html[dir="rtl"] .hours-table td {
+                text-align: right;
+            }
+            html[dir="rtl"] .toast {
+                right: auto;
+                left: 24px;
+            }
+            @media (max-width: 950px) {
+                .main-content {
+                    padding: 24px;
+                }
+                .settings-layout {
+                    grid-template-columns: 185px minmax(0, 1fr);
+                }
+                .settings-grid-3,
+                .password-grid {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+            }
+            @media (max-width: 680px) {
+                .main-content {
+                    padding: 18px 14px;
+                }
+                .settings-layout {
+                    grid-template-columns: 1fr;
+                }
+                .settings-tabs {
+                    position: static;
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+                .settings-tab {
+                    padding: 10px;
+                    text-align: center;
+                    font-size: 11px;
+                }
+                .settings-card {
+                    padding: 18px 14px;
+                }
+                .settings-grid-2,
+                .settings-grid-3,
+                .password-grid,
+                .branch-grid {
+                    grid-template-columns: 1fr;
+                }
+                .settings-row,
+                .method-row,
+                .session-row,
+                .language-row {
+                    align-items: flex-start;
+                }
+                .method-row {
+                    flex-wrap: wrap;
+                }
+                .method-actions {
+                    width: 100%;
+                    justify-content: flex-end;
+                }
+                .compact-field {
+                    max-width: 140px;
+                }
+                .hours-table th,
+                .hours-table td {
+                    padding: 8px 5px;
+                    font-size: 10px;
+                }
+                .hours-table input[type="time"] {
+                    min-width: 88px;
+                    padding: 5px 3px;
+                    font-size: 10px;
+                }
+                .toast {
+                    top: 10px;
+                    right: 10px;
+                }
+                html[dir="rtl"] .toast {
+                    right: auto;
+                    left: 10px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <!-- الجزء الثاني: القائمة الموحدة وترويسة الصفحة وتخطيط التبويبات -->
+        <aside class="sidebar" id="app-sidebar"></aside>
+
+        <main class="main-content" id="settings-app">
+            <header class="page-header">
+                <div>
+                    <h1><span class="lang-en" data-i18n="Settings">Settings</span><span class="lang-ar" lang="ar">الإعدادات</span></h1>
+                    <p>
+                        <span class="lang-en" data-i18n="Gym details, branches, payments and alerts. Owner only.">Gym details, branches, payments and alerts. Owner only.</span>
+                        <span class="lang-ar" lang="ar">تفاصيل الصالة وفروعها ومدفوعاتها وتنبيهاتها. للمالك فقط.</span>
+                    </p>
+                </div>
+            </header>
+
+            <div class="settings-layout">
+                <nav class="settings-tabs" aria-label="Settings sections" role="tablist">
+                    <button class="settings-tab active" type="button" role="tab" aria-selected="true" aria-controls="settings-gym" onclick="showSettingsTab(this, 'settings-gym')">
+                        <span class="lang-en" data-i18n="Gym information">Gym information</span><span class="lang-ar" lang="ar">معلومات الصالة</span>
+                    </button>
+                    <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-branches" onclick="showSettingsTab(this, 'settings-branches')">
+                        <span class="lang-en" data-i18n="Branches & hours">Branches & hours</span><span class="lang-ar" lang="ar">الفروع وساعات العمل</span>
+                    </button>
+                    <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-payments" onclick="showSettingsTab(this, 'settings-payments')">
+                        <span class="lang-en" data-i18n="Payment settings">Payment settings</span><span class="lang-ar" lang="ar">إعدادات الدفع</span>
+                    </button>
+                    <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-notifications" onclick="showSettingsTab(this, 'settings-notifications')">
+                        <span class="lang-en" data-i18n="Notifications">Notifications</span><span class="lang-ar" lang="ar">الإشعارات</span>
+                    </button>
+                    <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-security" onclick="showSettingsTab(this, 'settings-security')">
+                        <span class="lang-en" data-i18n="Security">Security</span><span class="lang-ar" lang="ar">الأمان والحماية</span>
+                    </button>
+                </nav>
+
+                <div class="card settings-card">
+                    <!-- الجزء الثالث: معلومات الصالة وشعارها ولغة الواجهة -->
+                    <section class="settings-panel" id="settings-gym" role="tabpanel">
+                        <form onsubmit="saveSettings(event)">
+                            <h2 class="settings-section-heading">
+                                <span class="lang-en" data-i18n="Gym logo">Gym logo</span><span class="lang-ar" lang="ar">شعار الصالة</span>
+                            </h2>
+                            <div class="logo-row">
+                                <div class="logo-mark" aria-label="Optic Gym logo">OG</div>
+                                <div class="settings-row-copy">
+                                    <strong><span class="lang-en" data-i18n="Gym logo">Gym logo</span><span class="lang-ar" lang="ar">شعار الصالة</span></strong>
+                                    <span><span class="lang-en" data-i18n="PNG or SVG, at least 256 px">PNG or SVG, at least 256 px</span><span class="lang-ar" lang="ar">PNG أو SVG، بدقة لا تقل عن 256 بكسل</span></span>
+                                </div>
+                                <label class="btn btn-outline" for="gym-logo-upload">
+                                    <span class="lang-en" data-i18n="Upload new">Upload new</span><span class="lang-ar" lang="ar">رفع شعار جديد</span>
+                                </label>
+                                <input id="gym-logo-upload" type="file" accept="image/png,image/svg+xml" hidden />
+                            </div>
+
+                            <h2 class="settings-section-heading">
+                                <span class="lang-en" data-i18n="Gym information">Gym information</span><span class="lang-ar" lang="ar">معلومات الصالة</span>
+                            </h2>
+                            <div class="settings-grid-2">
+                                <div class="form-group settings-field">
+                                    <label class="settings-field-label" for="gym-name"><span class="lang-en" data-i18n="GYM NAME">GYM NAME</span><span class="lang-ar" lang="ar">اسم الصالة</span></label>
+                                    <input class="form-control" id="gym-name" name="gymName" data-setting="gymName" value="Optic Gym" />
+                                </div>
+                                <div class="form-group settings-field">
+                                    <label class="settings-field-label" for="gym-owner"><span class="lang-en" data-i18n="OWNER">OWNER</span><span class="lang-ar" lang="ar">المالك</span></label>
+                                    <input class="form-control" id="gym-owner" name="gymOwner" value="Ahmed · OWN-01" readonly />
+                                </div>
+                                <div class="form-group settings-field">
+                                    <label class="settings-field-label" for="gym-phone"><span class="lang-en" data-i18n="PHONE">PHONE</span><span class="lang-ar" lang="ar">الهاتف</span></label>
+                                    <input class="form-control" id="gym-phone" name="gymPhone" data-setting="gymPhone" value="01X 2000 4500" />
+                                </div>
+                                <div class="form-group settings-field">
+                                    <label class="settings-field-label" for="gym-email"><span class="lang-en" data-i18n="EMAIL">EMAIL</span><span class="lang-ar" lang="ar">البريد الإلكتروني</span></label>
+                                    <input class="form-control" type="email" id="gym-email" name="gymEmail" data-setting="gymEmail" value="hello@opticgym.example" />
+                                </div>
+                                <div class="form-group settings-field span-all">
+                                    <label class="settings-field-label" for="gym-address"><span class="lang-en" data-i18n="ADDRESS">ADDRESS</span><span class="lang-ar" lang="ar">العنوان</span></label>
+                                    <input class="form-control" id="gym-address" name="gymAddress" data-setting="gymAddress" value="12 El Gomhoria St, Mansoura" />
+                                </div>
+                                <div class="form-group settings-field">
+                                    <label class="settings-field-label" for="gym-currency"><span class="lang-en" data-i18n="CURRENCY">CURRENCY</span><span class="lang-ar" lang="ar">العملة</span></label>
+                                    <select class="form-control" id="gym-currency" data-setting="gymCurrency">
+                                        <option value="EGP" selected>EGP</option>
+                                        <option value="USD">USD</option>
+                                        <option value="SAR">SAR</option>
+                                    </select>
+                                </div>
+                                <div class="form-group settings-field">
+                                    <label class="settings-field-label" for="gym-timezone"><span class="lang-en" data-i18n="TIME ZONE">TIME ZONE</span><span class="lang-ar" lang="ar">المنطقة الزمنية</span></label>
+                                    <select class="form-control" id="gym-timezone" data-setting="gymTimezone">
+                                        <option value="Africa/Cairo" selected>Africa/Cairo · GMT+2</option>
+                                        <option value="UTC">UTC</option>
+                                    </select>
+                                </div>
+                                <div class="form-group settings-field span-all">
+                                    <label class="settings-field-label" for="receipt-footer"><span class="lang-en" data-i18n="RECEIPT FOOTER">RECEIPT FOOTER</span><span class="lang-ar" lang="ar">تذييل الإيصال</span></label>
+                                    <input class="form-control" id="receipt-footer" name="receiptFooter" data-setting="receiptFooter" value="Thank you for training with us." />
+                                </div>
+                            </div>
+
+                            <h2 class="settings-section-heading">
+                                <span class="lang-en" data-i18n="Interface Language">Interface Language</span><span class="lang-ar" lang="ar">لغة الواجهة</span>
+                            </h2>
+                            <div class="language-row">
+                                <div class="settings-row-copy">
+                                    <strong><span class="lang-en" data-i18n="Interface Language">Interface Language</span><span class="lang-ar" lang="ar">لغة الواجهة</span></strong>
+                                    <span><span class="lang-en" data-i18n="Choose the language and reading direction for GymOS.">Choose the language and reading direction for GymOS.</span><span class="lang-ar" lang="ar">اختر لغة واجهة GymOS واتجاه القراءة.</span></span>
+                                </div>
+                                <div class="language-options" role="group" aria-label="Interface language">
+                                    <button class="btn btn-outline language-option" type="button" data-language="en" onclick="setGymLanguage('en')">
+                                        <span class="lang-en" data-i18n="English (LTR)">English (LTR)</span><span class="lang-ar" lang="ar">الإنجليزية (من اليسار لليمين)</span>
+                                    </button>
+                                    <button class="btn btn-outline language-option" type="button" data-language="ar" onclick="setGymLanguage('ar')">
+                                        <span class="lang-en" data-i18n="Arabic (RTL)">Arabic (RTL)</span><span class="lang-ar" lang="ar">العربية (من اليمين لليسار)</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="settings-actions">
+                                <button class="btn btn-outline" type="button" onclick="cancelSettings(this.form)"><span class="lang-en" data-i18n="Cancel">Cancel</span><span class="lang-ar" lang="ar">إلغاء</span></button>
+                                <button class="btn btn-primary" type="submit"><span class="lang-en" data-i18n="Save changes">Save changes</span><span class="lang-ar" lang="ar">حفظ التغييرات</span></button>
+                            </div>
+                        </form>
+                    </section>
+
+                    <!-- الجزء الرابع: الفروع وساعات العمل الأسبوعية -->
+                    <section class="settings-panel" id="settings-branches" role="tabpanel" hidden>
+                        <form onsubmit="saveSettings(event)">
+                            <div class="branch-card-heading">
+                                <h2><span class="lang-en" data-i18n="Branches">Branches</span><span class="lang-ar" lang="ar">الفروع</span></h2>
+                                <button class="btn btn-outline" type="button" onclick="addBranch()">+ <span class="lang-en" data-i18n="Add branch">Add branch</span><span class="lang-ar" lang="ar">إضافة فرع</span></button>
+                            </div>
+                            <div class="branch-grid" id="branch-grid">
+                                <article class="branch-card">
+                                    <div class="branch-card-heading">
+                                        <h3><span class="lang-en" data-i18n="Branch 1">Branch 1</span><span class="lang-ar" lang="ar">الفرع 1</span></h3>
+                                        <div class="branch-card-actions">
+                                            <span class="open-badge"><span class="lang-en" data-i18n="Open">Open</span><span class="lang-ar" lang="ar">مفتوح</span></span>
+                                            <button class="text-button" type="button" onclick="toggleBranchEdit(this)"><span class="lang-en" data-i18n="Edit">Edit</span><span class="lang-ar" lang="ar">تعديل</span></button>
+                                        </div>
+                                    </div>
+                                    <p><span class="lang-en" data-i18n="12 El Gomhoria St, Mansoura">12 El Gomhoria St, Mansoura</span><span class="lang-ar" lang="ar">12 شارع الجمهورية، المنصورة</span><br /><span class="lang-en" data-i18n="Sat–Thu 06:00–23:00 · Fri 14:00–22:00">Sat–Thu 06:00–23:00 · Fri 14:00–22:00</span><span class="lang-ar" lang="ar">السبت–الخميس 06:00–23:00 · الجمعة 14:00–22:00</span></p>
+                                    <div class="branch-edit-note" hidden><span class="lang-en" data-i18n="Branch editing is ready for this demo.">Branch editing is ready for this demo.</span><span class="lang-ar" lang="ar">تحرير بيانات الفرع جاهز لهذه المحاكاة.</span></div>
+                                </article>
+                                <article class="branch-card">
+                                    <div class="branch-card-heading">
+                                        <h3><span class="lang-en" data-i18n="Branch 2">Branch 2</span><span class="lang-ar" lang="ar">الفرع 2</span></h3>
+                                        <div class="branch-card-actions">
+                                            <span class="open-badge"><span class="lang-en" data-i18n="Open">Open</span><span class="lang-ar" lang="ar">مفتوح</span></span>
+                                            <button class="text-button" type="button" onclick="toggleBranchEdit(this)"><span class="lang-en" data-i18n="Edit">Edit</span><span class="lang-ar" lang="ar">تعديل</span></button>
+                                        </div>
+                                    </div>
+                                    <p><span class="lang-en" data-i18n="El Mashaya St, Mansoura">El Mashaya St, Mansoura</span><span class="lang-ar" lang="ar">شارع المشاية، المنصورة</span><br /><span class="lang-en" data-i18n="Sat–Thu 07:00–22:00 · Fri closed">Sat–Thu 07:00–22:00 · Fri closed</span><span class="lang-ar" lang="ar">السبت–الخميس 07:00–22:00 · الجمعة مغلق</span></p>
+                                    <div class="branch-edit-note" hidden><span class="lang-en" data-i18n="Branch editing is ready for this demo.">Branch editing is ready for this demo.</span><span class="lang-ar" lang="ar">تحرير بيانات الفرع جاهز لهذه المحاكاة.</span></div>
+                                </article>
+                            </div>
+
+                            <h2 class="settings-section-heading">
+                                <span class="lang-en" data-i18n="WEEKLY HOURS · BRANCH 1">WEEKLY HOURS · BRANCH 1</span><span class="lang-ar" lang="ar">ساعات العمل الأسبوعية · الفرع 1</span>
+                            </h2>
+                            <div class="form-group settings-field" style="max-width: 260px">
+                                <label class="settings-field-label" for="hours-branch"><span class="lang-en" data-i18n="Branch">Branch</span><span class="lang-ar" lang="ar">الفرع</span></label>
+                                <select id="hours-branch" class="form-control" data-setting="hoursBranch" onchange="loadBranchHours()">
+                                    <option value="Branch 1" data-i18n="branch.one">Branch 1</option>
+                                    <option value="Branch 2" data-i18n="branch.two">Branch 2</option>
+                                </select>
+                            </div>
+                            <div class="table-container">
+                                <table class="hours-table">
+                                    <thead><tr>
+                                        <th><span class="lang-en" data-i18n="DAY">DAY</span><span class="lang-ar" lang="ar">اليوم</span></th>
+                                        <th><span class="lang-en" data-i18n="OPEN">OPEN</span><span class="lang-ar" lang="ar">الافتتاح</span></th>
+                                        <th><span class="lang-en" data-i18n="CLOSE">CLOSE</span><span class="lang-ar" lang="ar">الإغلاق</span></th>
+                                        <th><span class="lang-en" data-i18n="OPEN">OPEN</span><span class="lang-ar" lang="ar">مفتوح</span></th>
+                                    </tr></thead>
+                                    <tbody>
+                                        <tr data-hours-day="sat"><td><span class="lang-en" data-i18n="Saturday">Saturday</span><span class="lang-ar" lang="ar">السبت</span></td><td><input type="time" value="06:00" data-part="open" data-setting="hours-branch1-sat-open" /></td><td><input type="time" value="23:00" data-part="close" data-setting="hours-branch1-sat-close" /></td><td><input class="settings-switch" type="checkbox" checked data-setting="hours-branch1-sat-enabled" aria-label="Saturday open" /></td></tr>
+                                        <tr data-hours-day="sun"><td><span class="lang-en" data-i18n="Sunday">Sunday</span><span class="lang-ar" lang="ar">الأحد</span></td><td><input type="time" value="06:00" data-part="open" data-setting="hours-branch1-sun-open" /></td><td><input type="time" value="23:00" data-part="close" data-setting="hours-branch1-sun-close" /></td><td><input class="settings-switch" type="checkbox" checked data-setting="hours-branch1-sun-enabled" aria-label="Sunday open" /></td></tr>
+                                        <tr data-hours-day="mon"><td><span class="lang-en" data-i18n="Monday">Monday</span><span class="lang-ar" lang="ar">الإثنين</span></td><td><input type="time" value="06:00" data-part="open" data-setting="hours-branch1-mon-open" /></td><td><input type="time" value="23:00" data-part="close" data-setting="hours-branch1-mon-close" /></td><td><input class="settings-switch" type="checkbox" checked data-setting="hours-branch1-mon-enabled" aria-label="Monday open" /></td></tr>
+                                        <tr data-hours-day="tue"><td><span class="lang-en" data-i18n="Tuesday">Tuesday</span><span class="lang-ar" lang="ar">الثلاثاء</span></td><td><input type="time" value="06:00" data-part="open" data-setting="hours-branch1-tue-open" /></td><td><input type="time" value="23:00" data-part="close" data-setting="hours-branch1-tue-close" /></td><td><input class="settings-switch" type="checkbox" checked data-setting="hours-branch1-tue-enabled" aria-label="Tuesday open" /></td></tr>
+                                        <tr data-hours-day="wed"><td><span class="lang-en" data-i18n="Wednesday">Wednesday</span><span class="lang-ar" lang="ar">الأربعاء</span></td><td><input type="time" value="06:00" data-part="open" data-setting="hours-branch1-wed-open" /></td><td><input type="time" value="23:00" data-part="close" data-setting="hours-branch1-wed-close" /></td><td><input class="settings-switch" type="checkbox" checked data-setting="hours-branch1-wed-enabled" aria-label="Wednesday open" /></td></tr>
+                                        <tr data-hours-day="thu"><td><span class="lang-en" data-i18n="Thursday">Thursday</span><span class="lang-ar" lang="ar">الخميس</span></td><td><input type="time" value="06:00" data-part="open" data-setting="hours-branch1-thu-open" /></td><td><input type="time" value="23:00" data-part="close" data-setting="hours-branch1-thu-close" /></td><td><input class="settings-switch" type="checkbox" checked data-setting="hours-branch1-thu-enabled" aria-label="Thursday open" /></td></tr>
+                                        <tr data-hours-day="fri"><td><span class="lang-en" data-i18n="Friday">Friday</span><span class="lang-ar" lang="ar">الجمعة</span></td><td><input type="time" value="14:00" data-part="open" data-setting="hours-branch1-fri-open" /></td><td><input type="time" value="22:00" data-part="close" data-setting="hours-branch1-fri-close" /></td><td><input class="settings-switch" type="checkbox" checked data-setting="hours-branch1-fri-enabled" aria-label="Friday open" /></td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="settings-actions">
+                                <button class="btn btn-outline" type="button" onclick="cancelSettings(this.form)"><span class="lang-en" data-i18n="Cancel">Cancel</span><span class="lang-ar" lang="ar">إلغاء</span></button>
+                                <button class="btn btn-primary" type="submit"><span class="lang-en" data-i18n="Save changes">Save changes</span><span class="lang-ar" lang="ar">حفظ التغييرات</span></button>
+                            </div>
+                        </form>
+                    </section>
+
+                    <!-- الجزء الخامس: طرق الدفع وتفضيلاتها -->
+                    <section class="settings-panel" id="settings-payments" role="tabpanel" hidden>
+                        <form onsubmit="saveSettings(event)">
+                            <h2 class="settings-section-heading"><span class="lang-en" data-i18n="PAYMENT METHODS">PAYMENT METHODS</span><span class="lang-ar" lang="ar">طرق الدفع</span></h2>
+                            <div class="method-row">
+                                <div class="method-row-main"><div class="method-icon" aria-hidden="true">💵</div><div class="method-copy"><strong><span class="lang-en" data-i18n="Cash">Cash</span><span class="lang-ar" lang="ar">نقدًا</span></strong><span><span class="lang-en" data-i18n="Accepted at the front desk">Accepted at the front desk</span><span class="lang-ar" lang="ar">مقبول في مكتب الاستقبال</span></span></div></div>
+                                <input class="settings-switch" type="checkbox" checked data-setting="payCash" aria-label="Cash enabled" />
+                            </div>
+                            <div class="method-row">
+                                <div class="method-row-main"><div class="method-icon" aria-hidden="true">▣</div><div class="method-copy"><strong><span class="lang-en" data-i18n="Mobile wallets">Mobile wallets</span><span class="lang-ar" lang="ar">المحافظ الإلكترونية</span></strong><span><span class="lang-en" data-i18n="Vodafone Cash 01123456789 · e& money 01234565432">Vodafone Cash 01123456789 · e& money 01234565432</span><span class="lang-ar" lang="ar">فودافون كاش 01123456789 · إي آند موني 01234565432</span></span></div></div>
+                                <div class="method-actions"><button class="text-button" type="button" onclick="toggleMethodEdit(this)"><span class="lang-en" data-i18n="Edit">Edit</span><span class="lang-ar" lang="ar">تعديل</span></button><input class="settings-switch" type="checkbox" checked data-setting="payWallet" aria-label="Mobile wallets enabled" /></div>
+                            </div>
+                            <div class="method-row">
+                                <div class="method-row-main"><div class="method-icon" aria-hidden="true">↗</div><div class="method-copy"><strong><span class="lang-en" data-i18n="InstaPay">InstaPay</span><span class="lang-ar" lang="ar">إنستاباي</span></strong><span>01123456789</span></div></div>
+                                <div class="method-actions"><button class="text-button" type="button" onclick="toggleMethodEdit(this)"><span class="lang-en" data-i18n="Edit">Edit</span><span class="lang-ar" lang="ar">تعديل</span></button><input class="settings-switch" type="checkbox" checked data-setting="payInstapay" aria-label="InstaPay enabled" /></div>
+                            </div>
+                            <div class="method-row">
+                                <div class="method-row-main"><div class="method-icon" aria-hidden="true">◉</div><div class="method-copy"><strong><span class="lang-en" data-i18n="Fawry">Fawry</span><span class="lang-ar" lang="ar">فوري</span></strong><span><span class="lang-en" data-i18n="Off · not shown when adding a payment">Off · not shown when adding a payment</span><span class="lang-ar" lang="ar">متوقف · لا يظهر عند إضافة دفعة</span></span></div></div>
+                                <input class="settings-switch" type="checkbox" data-setting="payFawry" aria-label="Fawry enabled" />
+                            </div>
+                            <div class="method-row">
+                                <div class="method-row-main"><div class="method-icon" aria-hidden="true">💳</div><div class="method-copy"><strong><span class="lang-en" data-i18n="Bank cards">Bank cards</span><span class="lang-ar" lang="ar">البطاقات البنكية</span></strong><span><span class="lang-en" data-i18n="Card machine at the desk">Card machine at the desk</span><span class="lang-ar" lang="ar">جهاز بطاقات في مكتب الاستقبال</span></span></div></div>
+                                <input class="settings-switch" type="checkbox" checked data-setting="payCard" aria-label="Bank cards enabled" />
+                            </div>
+                            <div class="method-row">
+                                <div class="method-row-main"><div class="method-icon" aria-hidden="true">⇄</div><div class="method-copy"><strong><span class="lang-en" data-i18n="Bank transfer">Bank transfer</span><span class="lang-ar" lang="ar">تحويل بنكي</span></strong><span><span class="lang-en" data-i18n="Banque Misr 12345">Banque Misr 12345</span><span class="lang-ar" lang="ar">بنك مصر 12345</span></span></div></div>
+                                <div class="method-actions"><button class="text-button" type="button" onclick="toggleMethodEdit(this)"><span class="lang-en" data-i18n="Edit">Edit</span><span class="lang-ar" lang="ar">تعديل</span></button><input class="settings-switch" type="checkbox" checked data-setting="payBank" aria-label="Bank transfer enabled" /></div>
+                            </div>
+
+                            <h2 class="settings-section-heading"><span class="lang-en" data-i18n="PREFERENCES">PREFERENCES</span><span class="lang-ar" lang="ar">التفضيلات</span></h2>
+                            <div class="settings-row">
+                                <div class="settings-row-copy"><strong><span class="lang-en" data-i18n="Allow partial payments">Allow partial payments</span><span class="lang-ar" lang="ar">السماح بالدفع الجزئي</span></strong><span><span class="lang-en" data-i18n="A member can pay part of the price, the rest stays in Outstanding balances">A member can pay part of the price, the rest stays in Outstanding balances</span><span class="lang-ar" lang="ar">يمكن للعضو دفع جزء من السعر، ويظل الباقي ضمن الأرصدة المستحقة.</span></span></div>
+                                <input class="settings-switch" type="checkbox" checked data-setting="allowPartial" aria-label="Allow partial payments" />
+                            </div>
+                            <div class="settings-row">
+                                <div class="settings-row-copy"><strong><span class="lang-en" data-i18n="Require owner approval for refunds">Require owner approval for refunds</span><span class="lang-ar" lang="ar">اشتراط موافقة المالك على الاسترداد</span></strong><span><span class="lang-en" data-i18n="Receptionists send a request, the owner approves">Receptionists send a request, the owner approves</span><span class="lang-ar" lang="ar">يرسل موظفو الاستقبال طلبًا ويوافق عليه المالك.</span></span></div>
+                                <input class="settings-switch" type="checkbox" checked data-setting="refundApproval" aria-label="Refund approval required" />
+                            </div>
+                            <div class="settings-actions">
+                                <button class="btn btn-outline" type="button" onclick="cancelSettings(this.form)"><span class="lang-en" data-i18n="Cancel">Cancel</span><span class="lang-ar" lang="ar">إلغاء</span></button>
+                                <button class="btn btn-primary" type="submit"><span class="lang-en" data-i18n="Save changes">Save changes</span><span class="lang-ar" lang="ar">حفظ التغييرات</span></button>
+                            </div>
+                        </form>
+                    </section>
+
+                    <!-- الجزء السادس: تنبيهات المالك والملخص اليومي -->
+                    <section class="settings-panel" id="settings-notifications" role="tabpanel" hidden>
+                        <form onsubmit="saveSettings(event)">
+                            <h2 class="settings-section-heading"><span class="lang-en" data-i18n="OWNER ALERTS">OWNER ALERTS</span><span class="lang-ar" lang="ar">تنبيهات المالك</span></h2>
+                            <div class="settings-row">
+                                <div class="settings-row-copy"><strong><span class="lang-en" data-i18n="Large payment or cash withdrawal">Large payment or cash withdrawal</span><span class="lang-ar" lang="ar">دفعة كبيرة أو سحب نقدي</span></strong><span><span class="lang-en" data-i18n="Send an alert when a transaction reaches this amount.">Send an alert when a transaction reaches this amount.</span><span class="lang-ar" lang="ar">أرسل تنبيهًا عند بلوغ المعاملة هذا المبلغ.</span></span></div>
+                                <label class="settings-field-label" for="large-payment-limit"><span class="lang-en" data-i18n="ALERT FROM">ALERT FROM</span><span class="lang-ar" lang="ar">حد التنبيه</span><span class="settings-currency">EGP</span><input class="compact-field" id="large-payment-limit" type="number" value="5000" data-setting="largePaymentLimit" /></label>
+                                <input class="settings-switch" type="checkbox" checked data-setting="alertLargePayment" aria-label="Large payment alert" />
+                            </div>
+                            <div class="settings-row">
+                                <div class="settings-row-copy"><strong><span class="lang-en" data-i18n="Overdue 30 days or more">Overdue 30 days or more</span><span class="lang-ar" lang="ar">متأخر 30 يومًا أو أكثر</span></strong><span><span class="lang-en" data-i18n="Notify when a member balance is overdue for 30 days.">Notify when a member balance is overdue for 30 days.</span><span class="lang-ar" lang="ar">أرسل تنبيهًا عندما يتأخر رصيد عضو لمدة 30 يومًا.</span></span></div>
+                                <input class="settings-switch" type="checkbox" checked data-setting="alertOverdue" aria-label="Overdue balance alert" />
+                            </div>
+                            <div class="settings-row">
+                                <div class="settings-row-copy"><strong><span class="lang-en" data-i18n="Subscriptions ending within a week">Subscriptions ending within a week</span><span class="lang-ar" lang="ar">اشتراكات تنتهي خلال أسبوع</span></strong><span><span class="lang-en" data-i18n="Send a reminder before the subscription ends.">Send a reminder before the subscription ends.</span><span class="lang-ar" lang="ar">أرسل تذكيرًا قبل انتهاء الاشتراك.</span></span></div>
+                                <input class="settings-switch" type="checkbox" checked data-setting="alertEndingSubscriptions" aria-label="Subscription expiry alert" />
+                            </div>
+                            <div class="settings-row">
+                                <div class="settings-row-copy"><strong><span class="lang-en" data-i18n="Payment edited or deleted by staff">Payment edited or deleted by staff</span><span class="lang-ar" lang="ar">تعديل موظف لدفعة أو حذفها</span></strong><span><span class="lang-en" data-i18n="Notify the owner about staff changes to payments.">Notify the owner about staff changes to payments.</span><span class="lang-ar" lang="ar">أبلغ المالك بتغييرات الموظفين على المدفوعات.</span></span></div>
+                                <input class="settings-switch" type="checkbox" checked data-setting="alertPaymentChanges" aria-label="Payment changes alert" />
+                            </div>
+                            <div class="settings-row">
+                                <div class="settings-row-copy"><strong><span class="lang-en" data-i18n="Daily summary">Daily summary</span><span class="lang-ar" lang="ar">الملخص اليومي</span></strong><span><span class="lang-en" data-i18n="Payments, check-ins and renewals at the end of the day.">Payments, check-ins and renewals at the end of the day.</span><span class="lang-ar" lang="ar">ملخص المدفوعات والحضور والتجديدات في نهاية اليوم.</span></span></div>
+                                <label class="settings-field-label" for="daily-summary-time"><span class="lang-en" data-i18n="SEND AT">SEND AT</span><span class="lang-ar" lang="ar">وقت الإرسال</span><input class="compact-field" id="daily-summary-time" type="time" value="21:00" data-setting="dailySummaryTime" /></label>
+                                <input class="settings-switch" type="checkbox" data-setting="dailySummary" aria-label="Daily summary" />
+                            </div>
+                            <div class="settings-actions">
+                                <button class="btn btn-outline" type="button" onclick="cancelSettings(this.form)"><span class="lang-en" data-i18n="Cancel">Cancel</span><span class="lang-ar" lang="ar">إلغاء</span></button>
+                                <button class="btn btn-primary" type="submit"><span class="lang-en" data-i18n="Save changes">Save changes</span><span class="lang-ar" lang="ar">حفظ التغييرات</span></button>
+                            </div>
+                        </form>
+                    </section>
+
+                    <!-- الجزء السابع: كلمة المرور والمصادقة والجلسات -->
+                    <section class="settings-panel" id="settings-security" role="tabpanel" hidden>
+                        <div class="security-block">
+                            <h2 class="settings-section-heading"><span class="lang-en" data-i18n="CHANGE PASSWORD">CHANGE PASSWORD</span><span class="lang-ar" lang="ar">تغيير كلمة المرور</span></h2>
+                            <p><span class="lang-en" data-i18n="Choose a strong password to protect the owner account.">Choose a strong password to protect the owner account.</span><span class="lang-ar" lang="ar">اختر كلمة مرور قوية لحماية حساب المالك.</span></p>
+                            <form onsubmit="updatePassword(event)">
+                                <div class="password-grid">
+                                    <div class="form-group settings-field"><label class="settings-field-label" for="current-password"><span class="lang-en" data-i18n="CURRENT PASSWORD">CURRENT PASSWORD</span><span class="lang-ar" lang="ar">كلمة المرور الحالية</span></label><input class="form-control" id="current-password" type="password" required autocomplete="current-password" /></div>
+                                    <div class="form-group settings-field"><label class="settings-field-label" for="new-password"><span class="lang-en" data-i18n="NEW PASSWORD">NEW PASSWORD</span><span class="lang-ar" lang="ar">كلمة المرور الجديدة</span></label><input class="form-control" id="new-password" type="password" required minlength="8" autocomplete="new-password" aria-describedby="password-hint" /><small id="password-hint"><span class="lang-en" data-i18n="At least 8 characters">At least 8 characters</span><span class="lang-ar" lang="ar">8 أحرف على الأقل</span></small></div>
+                                <div class="form-group settings-field"><label class="settings-field-label" for="confirm-password"><span class="lang-en" data-i18n="CONFIRM NEW PASSWORD">CONFIRM NEW PASSWORD</span><span class="lang-ar" lang="ar">تأكيد كلمة المرور الجديدة</span></label><input class="form-control" id="confirm-password" type="password" required minlength="8" autocomplete="new-password" data-i18n-placeholder="Repeat it" placeholder="Repeat it" /></div>
+                                </div>
+                                <div id="password-feedback" class="inline-feedback" hidden></div>
+                                <div class="settings-actions"><button class="btn btn-primary" type="submit"><span class="lang-en" data-i18n="Update password">Update password</span><span class="lang-ar" lang="ar">تحديث كلمة المرور</span></button></div>
+                            </form>
+                        </div>
+
+                        <div class="security-block">
+                            <h2 class="settings-section-heading"><span class="lang-en" data-i18n="TWO-FACTOR AUTHENTICATION">TWO-FACTOR AUTHENTICATION</span><span class="lang-ar" lang="ar">المصادقة الثنائية</span></h2>
+                            <div class="settings-row">
+                                <div class="settings-row-copy"><strong><span class="lang-en" data-i18n="Two-Factor Authentication">Two-Factor Authentication</span><span class="lang-ar" lang="ar">المصادقة الثنائية</span> <span id="twofa-status" class="twofa-badge"><span class="lang-en" data-i18n="On">On</span><span class="lang-ar" lang="ar">مفعّلة</span></span></strong><span><span class="lang-en" data-i18n="Codes are sent by SMS to the owner's phone when a new device signs in.">Codes are sent by SMS to the owner's phone when a new device signs in.</span><span class="lang-ar" lang="ar">تُرسل الرموز برسالة نصية إلى هاتف المالك عند تسجيل الدخول من جهاز جديد.</span></span></div>
+                                <button class="text-button" type="button" onclick="togglePhoneEditor()"><span class="lang-en" data-i18n="Change phone number">Change phone number</span><span class="lang-ar" lang="ar">تغيير رقم الهاتف</span></button>
+                                <button class="text-button" id="twofa-toggle-button" type="button" onclick="toggleTwoFactor()"><span class="lang-en" data-i18n="Turn off">Turn off</span><span class="lang-ar" lang="ar">إيقاف</span></button>
+                            </div>
+                            <div class="phone-editor" id="phone-editor" hidden>
+                                <label class="settings-field-label" for="twofa-phone"><span class="lang-en" data-i18n="NEW PHONE NUMBER">NEW PHONE NUMBER</span><span class="lang-ar" lang="ar">رقم الهاتف الجديد</span></label>
+                                <div class="language-options"><input class="form-control" style="max-width: 280px" id="twofa-phone" type="tel" value="01X 2000 4500" /><button class="btn btn-primary" type="button" onclick="saveTwoFactorPhone()"><span class="lang-en" data-i18n="Save phone">Save phone</span><span class="lang-ar" lang="ar">حفظ الرقم</span></button><button class="btn btn-outline" type="button" onclick="togglePhoneEditor()"><span class="lang-en" data-i18n="Cancel">Cancel</span><span class="lang-ar" lang="ar">إلغاء</span></button></div>
+                            </div>
+                        </div>
+
+                        <div class="security-block">
+                            <div class="branch-card-heading">
+                                <h2 class="settings-section-heading"><span class="lang-en" data-i18n="ACTIVE SESSIONS">ACTIVE SESSIONS</span><span class="lang-ar" lang="ar">الجلسات النشطة</span></h2>
+                                <button class="btn btn-outline" type="button" onclick="signOutAll()"><span class="lang-en" data-i18n="Sign out all">Sign out all</span><span class="lang-ar" lang="ar">تسجيل الخروج من الجميع</span></button>
+                            </div>
+                            <div id="sessions-list">
+                                <div class="session-row current-session">
+                                    <div class="session-copy"><strong><span class="lang-en" data-i18n="Windows PC · Chrome">Windows PC · Chrome</span><span class="lang-ar" lang="ar">كمبيوتر ويندوز · كروم</span></strong><span><span class="lang-en" data-i18n="Mansoura · Active now">Mansoura · Active now</span><span class="lang-ar" lang="ar">المنصورة · نشط الآن</span></span></div>
+                                    <div class="session-actions"><span class="current-badge"><span class="lang-en" data-i18n="This device">This device</span><span class="lang-ar" lang="ar">هذا الجهاز</span></span><button class="text-button revoke-button" type="button" onclick="revokeSession(this)"><span class="lang-en" data-i18n="Revoke">Revoke</span><span class="lang-ar" lang="ar">إنهاء</span></button></div>
+                                </div>
+                                <div class="session-row">
+                                    <div class="session-copy"><strong><span class="lang-en" data-i18n="iPhone 12 · GymOS app">iPhone 12 · GymOS app</span><span class="lang-ar" lang="ar">آيفون 12 · تطبيق جيم أو إس</span></strong><span><span class="lang-en" data-i18n="Mansoura · 2 hours ago">Mansoura · 2 hours ago</span><span class="lang-ar" lang="ar">المنصورة · قبل ساعتين</span></span></div>
+                                    <button class="text-button revoke-button" type="button" onclick="revokeSession(this)"><span class="lang-en" data-i18n="Revoke">Revoke</span><span class="lang-ar" lang="ar">إنهاء</span></button>
+                                </div>
+                                <div class="session-row">
+                                    <div class="session-copy"><strong><span class="lang-en" data-i18n="Samsung A52 · Chrome">Samsung A52 · Chrome</span><span class="lang-ar" lang="ar">سامسونج A52 · كروم</span></strong><span><span class="lang-en" data-i18n="Cairo · 3 days ago">Cairo · 3 days ago</span><span class="lang-ar" lang="ar">القاهرة · قبل 3 أيام</span></span></div>
+                                    <button class="text-button revoke-button" type="button" onclick="revokeSession(this)"><span class="lang-en" data-i18n="Revoke">Revoke</span><span class="lang-ar" lang="ar">إنهاء</span></button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="settings-actions">
+                            <button class="btn btn-primary" type="button" onclick="saveSecuritySettings()"><span class="lang-en" data-i18n="Save changes">Save changes</span><span class="lang-ar" lang="ar">حفظ التغييرات</span></button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+
+        <section class="toast" id="save-toast" role="status" aria-live="polite">
+            <span class="toast-check" aria-hidden="true">✓</span>
+            <div class="toast-copy"><strong><span class="lang-en" data-i18n="Saved">Saved</span><span class="lang-ar" lang="ar">تم الحفظ</span></strong><span><span class="lang-en" data-i18n="Your changes were saved successfully">Your changes were saved successfully</span><span class="lang-ar" lang="ar">تم حفظ التغييرات بنجاح</span></span></div>
+            <button class="toast-close" type="button" onclick="hideSaveToast()"><span class="lang-en" data-i18n="Done">Done</span><span class="lang-ar" lang="ar">تم</span></button>
+        </section>
+
+        <section class="card access-denied" id="settings-denied" hidden>
+            <h2><span class="lang-en" data-i18n="Owner access required">Owner access required</span><span class="lang-ar" lang="ar">هذه الصفحة متاحة للمالك فقط</span></h2>
+            <p><span class="lang-en" data-i18n="Ask the gym owner if you need access.">Ask the gym owner if you need access.</span><span class="lang-ar" lang="ar">اطلب من مالك الصالة منحك الصلاحية إذا احتجت إليها.</span></p>
+        </section>
+
+        <!-- الجزء الثامن: سلوك التبويبات والحفظ واللغة والأمان -->
+        <script src="../js/mock-data.js"></script>
+        <script src="../js/ui-helpers.js"></script>
+        <script src="../js/sidebar.js"></script>
+        <script>
+            const SETTINGS_STORAGE_KEY = "gym_settings_data";
+            let toastTimer = null;
+            const initialSettings = new Map();
+            const branchHoursDrafts = {};
+            let currentHoursBranch = null;
+
+            function showSettingsTab(button, panelId) {
+                document.querySelectorAll(".settings-tab").forEach((tab) => {
+                    const isActive = tab === button;
+                    tab.classList.toggle("active", isActive);
+                    tab.setAttribute("aria-selected", String(isActive));
+                });
+                document.querySelectorAll(".settings-panel").forEach((panel) => {
+                    panel.hidden = panel.id !== panelId;
+                });
+            }
+
+            function getSettingsData() {
+                const savedData = localStorage.getItem(SETTINGS_STORAGE_KEY);
+                if (!savedData) return {};
+                try {
+                    return JSON.parse(savedData);
+                } catch (_error) {
+                    return {};
+                }
+            }
+
+            function restoreSettings() {
+                const savedData = getSettingsData();
+                document.querySelectorAll("[data-setting]").forEach((control) => {
+                    const key = control.dataset.setting;
+                    if (!(key in savedData)) return;
+                    if (control.type === "checkbox") {
+                        control.checked = Boolean(savedData[key]);
+                    } else {
+                        control.value = savedData[key];
+                    }
+                });
+            }
+
+            function saveSettings(event) {
+                event.preventDefault();
+                const savedData = getSettingsData();
+                document.querySelectorAll("[data-setting]").forEach((control) => {
+                    savedData[control.dataset.setting] = control.type === "checkbox" ? control.checked : control.value;
+                });
+                localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(savedData));
+                showSaveToast();
+            }
+
+            function cancelSettings(form) {
+                const savedData = getSettingsData();
+                form.querySelectorAll("[data-setting]").forEach((control) => {
+                    const key = control.dataset.setting;
+                    const value = key in savedData ? savedData[key] : initialSettings.get(key);
+                    delete control.dataset.userEdited;
+                    if (value === undefined) return;
+                    if (control.type === "checkbox") {
+                        control.checked = Boolean(value);
+                    } else {
+                        control.value = value;
+                    }
+                });
+                if (form.querySelector("#hours-branch")) {
+                    Object.keys(branchHoursDrafts).forEach((key) => delete branchHoursDrafts[key]);
+                    loadBranchHours();
+                }
+                updateSettingsLanguageValues();
+            }
+
+            function loadBranchHours() {
+                const branchNumber = document.getElementById("hours-branch").value === "Branch 2" ? 2 : 1;
+                const savedData = getSettingsData();
+                const weekdays = ["sat", "sun", "mon", "tue", "wed", "thu", "fri"];
+                const defaults = branchNumber === 1
+                    ? { open: "06:00", close: "23:00", enabled: true }
+                    : { open: "07:00", close: "22:00", enabled: true };
+
+                if (currentHoursBranch !== null && currentHoursBranch !== branchNumber) {
+                    weekdays.forEach((day) => {
+                        const row = document.querySelector(`[data-hours-day="${day}"]`);
+                        const baseKey = `hours-branch${currentHoursBranch}-${day}`;
+                        branchHoursDrafts[`${baseKey}-open`] = row.querySelector('input[type="time"][data-part="open"]').value;
+                        branchHoursDrafts[`${baseKey}-close`] = row.querySelector('input[type="time"][data-part="close"]').value;
+                        branchHoursDrafts[`${baseKey}-enabled`] = row.querySelector('input[type="checkbox"]').checked;
+                    });
+                }
+                currentHoursBranch = branchNumber;
+
+                weekdays.forEach((day) => {
+                    const row = document.querySelector(`[data-hours-day="${day}"]`);
+                    const openControl = row.querySelector('input[type="time"][data-part="open"]');
+                    const closeControl = row.querySelector('input[type="time"][data-part="close"]');
+                    const enabledControl = row.querySelector('input[type="checkbox"]');
+                    const isBranchTwoFriday = branchNumber === 2 && day === "fri";
+                    const baseKey = `hours-branch${branchNumber}-${day}`;
+                    const openKey = `${baseKey}-open`;
+                    const closeKey = `${baseKey}-close`;
+                    const enabledKey = `${baseKey}-enabled`;
+                    openControl.dataset.setting = openKey;
+                    closeControl.dataset.setting = closeKey;
+                    enabledControl.dataset.setting = enabledKey;
+                    openControl.value = branchHoursDrafts[openKey] ?? savedData[openKey] ?? (branchNumber === 1 && day === "fri" ? "14:00" : defaults.open);
+                    closeControl.value = branchHoursDrafts[closeKey] ?? savedData[closeKey] ?? (branchNumber === 1 && day === "fri" ? "22:00" : defaults.close);
+                    enabledControl.checked = branchHoursDrafts[enabledKey] ?? savedData[enabledKey] ?? !isBranchTwoFriday;
+                    enabledControl.disabled = false;
+                    openControl.disabled = !enabledControl.checked;
+                    closeControl.disabled = !enabledControl.checked;
+
+                    if (!initialSettings.has(openKey)) initialSettings.set(openKey, openControl.value);
+                    if (!initialSettings.has(closeKey)) initialSettings.set(closeKey, closeControl.value);
+                    if (!initialSettings.has(enabledKey)) initialSettings.set(enabledKey, enabledControl.checked);
+                });
+            }
+
+            function updateHoursAvailability(toggle) {
+                const row = toggle.closest("tr");
+                row.querySelectorAll('input[type="time"]').forEach((timeControl) => {
+                    timeControl.disabled = !toggle.checked;
+                });
+            }
+
+            function showSaveToast() {
+                const toast = document.getElementById("save-toast");
+                toast.classList.add("visible");
+                window.clearTimeout(toastTimer);
+                toastTimer = window.setTimeout(hideSaveToast, 3000);
+            }
+
+            function hideSaveToast() {
+                document.getElementById("save-toast").classList.remove("visible");
+                window.clearTimeout(toastTimer);
+            }
+
+            function updateLanguageButtons() {
+                const selectedLanguage = window.GYM_I18N.getLanguage();
+                document.querySelectorAll(".language-option").forEach((button) => {
+                    button.classList.toggle("active", button.dataset.language === selectedLanguage);
+                    button.setAttribute("aria-pressed", String(button.dataset.language === selectedLanguage));
+                });
+            }
+
+            function addBranch() {
+                const branchNumber = document.querySelectorAll(".branch-card").length + 1;
+                const branchCard = document.createElement("article");
+                branchCard.className = "branch-card";
+                branchCard.innerHTML = `
+                    <div class="branch-card-heading">
+                        <h3><span class="lang-en" data-i18n="Branch ${branchNumber}">Branch ${branchNumber}</span><span class="lang-ar" lang="ar">الفرع ${branchNumber}</span></h3>
+                        <div class="branch-card-actions">
+                            <span class="open-badge"><span class="lang-en" data-i18n="Open">Open</span><span class="lang-ar" lang="ar">مفتوح</span></span>
+                            <button class="text-button" type="button" onclick="toggleBranchEdit(this)"><span class="lang-en" data-i18n="Edit">Edit</span><span class="lang-ar" lang="ar">تعديل</span></button>
+                        </div>
+                    </div>
+                    <p><span class="lang-en" data-i18n="New branch address">New branch address</span><span class="lang-ar" lang="ar">عنوان الفرع الجديد</span><br /><span class="lang-en" data-i18n="Set weekly opening hours below.">Set weekly opening hours below.</span><span class="lang-ar" lang="ar">حدّد ساعات العمل الأسبوعية أدناه.</span></p>
+                    <div class="branch-edit-note" hidden><span class="lang-en" data-i18n="Branch editing is ready for this demo.">Branch editing is ready for this demo.</span><span class="lang-ar" lang="ar">تحرير بيانات الفرع جاهز لهذه المحاكاة.</span></div>`;
+                document.getElementById("branch-grid").appendChild(branchCard);
+            }
+
+            function toggleBranchEdit(button) {
+                const note = button.closest(".branch-card").querySelector(".branch-edit-note");
+                if (note) note.hidden = !note.hidden;
+            }
+
+            function toggleMethodEdit(button) {
+                const row = button.closest(".method-row");
+                let editor = row.querySelector(".method-details");
+                if (!editor) {
+                    editor = document.createElement("div");
+                    editor.className = "method-details span-all";
+                    const method = row.querySelector(".settings-switch").dataset.setting;
+                    const detailKey = `details-${method}`;
+                    const savedValue = getSettingsData()[detailKey] || "";
+                    editor.innerHTML = `<label class="settings-field-label"><span class="lang-en" data-i18n="Account details">Account details</span><span class="lang-ar" lang="ar">بيانات الحساب</span><input class="form-control" data-setting="${detailKey}" /></label>`;
+                    editor.querySelector("input").value = savedValue;
+                    row.appendChild(editor);
+                } else {
+                    editor.hidden = !editor.hidden;
+                }
+            }
+
+            function saveSecuritySettings() {
+                localStorage.setItem("gym_twofa_enabled", document.getElementById("twofa-status").dataset.enabled !== "false" ? "true" : "false");
+                localStorage.setItem("gym_twofa_phone", document.getElementById("twofa-phone").value);
+                showSaveToast();
+            }
+
+            function updatePassword(event) {
+                event.preventDefault();
+                const newPassword = document.getElementById("new-password").value;
+                const confirmPassword = document.getElementById("confirm-password").value;
+                const feedback = document.getElementById("password-feedback");
+                if (newPassword.length < 8 || newPassword !== confirmPassword) {
+                    feedback.innerHTML = window.GYM_I18N.getLanguage() === "ar"
+                        ? "تأكد من تطابق كلمتي المرور وأن تتكون الجديدة من 8 أحرف على الأقل."
+                        : "Make sure both passwords match and the new one has at least 8 characters.";
+                    feedback.hidden = false;
+                    return;
+                }
+                feedback.innerHTML = window.GYM_I18N.getLanguage() === "ar"
+                    ? "تم التحقق من كلمة المرور في هذه المحاكاة."
+                    : "Password validated for this demo.";
+                feedback.hidden = false;
+                event.currentTarget.reset();
+            }
+
+            function toggleTwoFactor() {
+                const badge = document.getElementById("twofa-status");
+                const isOn = badge.dataset.enabled !== "false";
+                badge.dataset.enabled = String(!isOn);
+                badge.innerHTML = !isOn
+                    ? `<span class="lang-en" data-i18n="On">On</span><span class="lang-ar" lang="ar">مفعّلة</span>`
+                    : `<span class="lang-en" data-i18n="Off">Off</span><span class="lang-ar" lang="ar">متوقفة</span>`;
+                updateTwoFactorButton(!isOn);
+            }
+
+            function updateTwoFactorButton(isOn) {
+                document.getElementById("twofa-toggle-button").innerHTML = isOn
+                    ? `<span class="lang-en" data-i18n="Turn off">Turn off</span><span class="lang-ar" lang="ar">إيقاف</span>`
+                    : `<span class="lang-en" data-i18n="Turn on">Turn on</span><span class="lang-ar" lang="ar">تشغيل</span>`;
+            }
+
+            function togglePhoneEditor() {
+                const editor = document.getElementById("phone-editor");
+                editor.hidden = !editor.hidden;
+            }
+
+            function saveTwoFactorPhone() {
+                const phone = document.getElementById("twofa-phone").value.trim();
+                if (!phone) return;
+                localStorage.setItem("gym_twofa_phone", phone);
+                togglePhoneEditor();
+                showSaveToast();
+            }
+
+            function revokeSession(button) {
+                button.closest(".session-row").remove();
+                if (!document.querySelector(".session-row")) {
+                    document.getElementById("sessions-list").innerHTML = `<p class="session-copy"><span class="lang-en" data-i18n="No active sessions">No active sessions</span><span class="lang-ar" lang="ar">لا توجد جلسات نشطة</span></p>`;
+                }
+            }
+
+            function signOutAll() {
+                document.querySelectorAll(".session-row").forEach((row) => row.remove());
+                document.getElementById("sessions-list").innerHTML = `<p class="session-copy"><span class="lang-en" data-i18n="No active sessions">No active sessions</span><span class="lang-ar" lang="ar">لا توجد جلسات نشطة</span></p>`;
+            }
+
+            document.addEventListener("gym:languagechange", updateLanguageButtons);
+            document.addEventListener("DOMContentLoaded", () => {
+                const roleId = localStorage.getItem("gym_user_role") || "OWN-01";
+                const role = MOCK_DATA.roles[roleId];
+                if (!role || role.roleKey !== "owner") {
+                    document.getElementById("settings-app").hidden = true;
+                    document.getElementById("settings-denied").hidden = false;
+                }
+                restoreSettings();
+                loadBranchHours();
+                document.querySelectorAll(".hours-table input[type='checkbox']").forEach((toggle) => {
+                    toggle.addEventListener("change", () => updateHoursAvailability(toggle));
+                });
+                const twoFactorEnabled = localStorage.getItem("gym_twofa_enabled");
+                if (twoFactorEnabled === "false") {
+                    const badge = document.getElementById("twofa-status");
+                    badge.dataset.enabled = "false";
+                    badge.innerHTML = `<span class="lang-en" data-i18n="Off">Off</span><span class="lang-ar" lang="ar">متوقفة</span>`;
+                    updateTwoFactorButton(false);
+                } else {
+                    document.getElementById("twofa-status").dataset.enabled = "true";
+                }
+                const savedPhone = localStorage.getItem("gym_twofa_phone");
+                if (savedPhone) document.getElementById("twofa-phone").value = savedPhone;
+                document.querySelectorAll("[data-setting]").forEach((control) => {
+                    initialSettings.set(control.dataset.setting, control.type === "checkbox" ? control.checked : control.value);
+                });
+                updateSettingsLanguageValues();
+                updatePasswordPlaceholder();
+                updateLanguageButtons();
+            });
+
+            function updateSettingsLanguageValues() {
+                const language = window.GYM_I18N.getLanguage();
+                const localizableDefaults = [
+                    { id: "gym-name", en: "Optic Gym", ar: "أوبتيك جيم", key: "gymName" },
+                    { id: "gym-address", en: "12 El Gomhoria St, Mansoura", ar: "12 شارع الجمهورية، المنصورة", key: "gymAddress" },
+                    { id: "receipt-footer", en: "Thank you for training with us.", ar: "شكرًا لتدربكم معنا.", key: "receiptFooter" }
+                ];
+                const savedData = getSettingsData();
+                localizableDefaults.forEach((item) => {
+                    const control = document.getElementById(item.id);
+                    const savedValue = savedData[item.key];
+                    const knownValues = [item.en, item.ar];
+                    const savedDefault = knownValues.includes(savedValue);
+                    const initialDefault = savedValue === undefined && control.defaultValue === item.en;
+                    if (!control.dataset.userEdited && (savedDefault || initialDefault)) {
+                        control.value = language === "ar" ? item.ar : item.en;
+                    }
+                });
+                localizableDefaults.forEach((item) => {
+                    const control = document.getElementById(item.id);
+                    if (control.dataset.trackLanguageEdit) return;
+                    control.dataset.trackLanguageEdit = "true";
+                    control.addEventListener("input", () => {
+                        control.dataset.userEdited = "true";
+                    });
+                });
+            }
+
+            function updatePasswordPlaceholder() {
+                const placeholder = document.getElementById("confirm-password");
+                placeholder.placeholder = window.GYM_I18N.getLanguage() === "ar" ? "أعد إدخالها" : "Repeat it";
+            }
+
+            document.addEventListener("gym:languagechange", () => {
+                updateSettingsLanguageValues();
+                updatePasswordPlaceholder();
+            });
+        </script>
+    </body>
+</html>
+
+

@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <script src="../js/i18n.js"></script>
+        <meta charset="UTF-8" />
+        <title>GymOS - Platform Admin</title>
+        <link rel="stylesheet" href="../css/variables.css" />
+        <link rel="stylesheet" href="../css/layout.css" />
+        <link rel="stylesheet" href="../css/components.css" />
+        <link rel="stylesheet" href="../css/rtl.css" />
+        <style>
+            .toggle-switch {
+                width: 38px;
+                height: 20px;
+                accent-color: var(--primary-btn);
+                cursor: pointer;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- القائمة الجانبية الخاصة بمدير المنصة (صور 11، 12، 17، 22) -->
+        <aside class="sidebar">
+            <div>
+                <div class="brand">
+                    <h2>GymOS</h2>
+                    <span>Platform admin</span>
+                </div>
+                <ul class="nav-links" id="admin-nav">
+                    <li>
+                        <a href="#" class="active" onclick="switchAdminSection(this, 'sec-gyms'); return false;"
+                            >Gyms</a
+                        >
+                    </li>
+                    <li><a href="#" onclick="switchAdminSection(this, 'sec-subs'); return false;">Subscriptions</a></li>
+                    <li><a href="#" onclick="switchAdminSection(this, 'sec-settings'); return false;">Settings</a></li>
+                </ul>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="avatar" data-i18n="initial.ahmed">A</div>
+                    <div class="user-details">
+                        <div>Super Admin</div>
+                        <span>SA-01 · Platform</span>
+                    </div>
+                </div>
+                <a href="admin-login.html" class="signout-link">← Back to main page</a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <!-- 1. شاشة إدارة الصالات (صورة 12) -->
+            <div id="sec-gyms" class="sub-view active">
+                <div class="page-header">
+                    <div>
+                        <h1>Gyms</h1>
+                        <p>All gyms on the platform. Add a gym, suspend it, or open its details.</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="switchView('sec-add-gym')">+ Add gym</button>
+                </div>
+
+                <div class="tabs-bar">
+                    <button class="tab-btn active" onclick="filterGyms(this, 'all')">All</button>
+                    <button class="tab-btn" onclick="filterGyms(this, 'Active')">Active</button>
+                    <button class="tab-btn" onclick="filterGyms(this, 'Suspended')">Suspended</button>
+                </div>
+
+                <div class="stats-grid-4">
+                    <div class="card stat-card">
+                        <div class="stat-label">Total Gyms</div>
+                        <div class="stat-value" id="sa-total-gyms">18</div>
+                        <div class="stat-sub">on the platform</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Active</div>
+                        <div class="stat-value">16</div>
+                        <div class="stat-sub">gyms running</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Suspended</div>
+                        <div class="stat-value" style="color: var(--red-text)">2</div>
+                        <div class="stat-sub">payment overdue</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Members</div>
+                        <div class="stat-value">3,420</div>
+                        <div class="stat-sub">across all gyms</div>
+                    </div>
+                </div>
+
+                <div class="card table-container">
+                    <div style="margin-bottom: 12px"><span class="form-label">ALL GYMS</span></div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Gym</th>
+                                <th>Owner</th>
+                                <th>Branches</th>
+                                <th>Subscription</th>
+                                <th>Date Added</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="gyms-table-body">
+                            <!-- يتم تعبئتها عبر JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2. شاشة إضافة صالة جديدة (صورة 11) -->
+            <div id="sec-add-gym" class="sub-view">
+                <div class="page-header">
+                    <div>
+                        <a
+                            href="#"
+                            onclick="switchView('sec-gyms'); return false;"
+                            style="font-size: 13px; color: var(--primary-btn); text-decoration: none; font-weight: 600"
+                            >← Gyms</a
+                        >
+                        <h1 style="margin-top: 6px">Add gym</h1>
+                    </div>
+                </div>
+
+                <form class="card" style="max-width: 650px" onsubmit="saveNewGym(event)">
+                    <div class="form-group">
+                        <label class="form-label">Gym Name</label
+                        ><input
+                            type="text"
+                            id="gym-name"
+                            class="form-control"
+                            placeholder="e.g. Titans Fitness"
+                            required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Owner</label
+                        ><input
+                            type="text"
+                            id="gym-owner"
+                            class="form-control"
+                            placeholder="e.g. Tarek Mahmoud"
+                            required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Phone</label
+                        ><input type="text" id="gym-phone" class="form-control" placeholder="0100 000 0000" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">City</label
+                        ><input type="text" id="gym-city" class="form-control" placeholder="Cairo" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Plan</label>
+                        <select id="gym-plan" class="form-control">
+                            <option value="Pro">Pro (2,000 EGP)</option>
+                            <option value="Basic">Basic (1,000 EGP)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Branches</label
+                        ><input type="text" id="gym-branches" class="form-control" value="1 branch" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Status</label>
+                        <select id="gym-status" class="form-control">
+                            <option value="Active">Active</option>
+                            <option value="Suspended">Suspended</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 8px">
+                        <button type="submit" class="btn btn-primary">Save gym</button>
+                        <button type="button" class="btn btn-outline" onclick="switchView('sec-gyms')">Cancel</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 3. شاشة اشتراكات الصالات (صورة 17) -->
+            <div id="sec-subs" class="sub-view">
+                <div class="page-header">
+                    <div>
+                        <h1>Subscriptions</h1>
+                        <p>Gym plans on the platform. Renew, change or open a plan to see its details.</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="switchView('sec-add-gym')">+ Add subscription</button>
+                </div>
+
+                <div class="stats-grid-4">
+                    <div class="card stat-card">
+                        <div class="stat-label">Total Subscriptions</div>
+                        <div class="stat-value">18</div>
+                        <div class="stat-sub">gym plans on the platform</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Active</div>
+                        <div class="stat-value">16</div>
+                        <div class="stat-sub">gyms running</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Expired</div>
+                        <div class="stat-value" style="color: var(--red-text)">2</div>
+                        <div class="stat-sub">plan ended</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Expiring Soon</div>
+                        <div class="stat-value" style="color: var(--yellow-text)">3</div>
+                        <div class="stat-sub">within 30 days</div>
+                    </div>
+                </div>
+
+                <div class="card table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Gym</th>
+                                <th>Owner</th>
+                                <th>Price</th>
+                                <th>Subscription</th>
+                                <th>Renewal Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Iron House Gym</strong></td>
+                                <td>Ahmed Samir</td>
+                                <td><strong>2,000 EGP</strong></td>
+                                <td>Pro</td>
+                                <td>03 Nov 2026</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Peak Fitness</strong></td>
+                                <td>Mona Khaled</td>
+                                <td><strong>1,000 EGP</strong></td>
+                                <td>Basic</td>
+                                <td>17 Oct 2026</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Nile Fit Club</strong></td>
+                                <td>Omar Hassan</td>
+                                <td><strong>2,000 EGP</strong></td>
+                                <td>Pro</td>
+                                <td>02 Oct 2026</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Atlas Gym</strong></td>
+                                <td>Sara Adel</td>
+                                <td><strong>2,000 EGP</strong></td>
+                                <td>Basic</td>
+                                <td>21 Sep 2026</td>
+                                <td><span class="badge badge-red">Expired</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Core Studio</strong></td>
+                                <td>Karim Nabil</td>
+                                <td><strong>2,000 EGP</strong></td>
+                                <td>Pro</td>
+                                <td>08 Sep 2026</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Delta Strength</strong></td>
+                                <td>Hana Youssef</td>
+                                <td><strong>1,000 EGP</strong></td>
+                                <td>Basic</td>
+                                <td>15 Aug 2026</td>
+                                <td><span class="badge badge-red">Expired</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 4. شاشة إعدادات المنصة العامة (صورة 22) -->
+            <div id="sec-settings" class="sub-view">
+                <div class="page-header">
+                    <div>
+                        <h1>Settings</h1>
+                        <p>Platform-wide settings for GymOS.</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="alert(window.GYM_I18N.translate('Platform settings saved!'))">Save changes</button>
+                </div>
+
+                <div class="stats-grid-4">
+                    <div class="card stat-card">
+                        <div class="stat-label">Platform Name</div>
+                        <div class="stat-value" style="font-size: 22px">GymOS</div>
+                        <div class="stat-sub">shown to all gyms</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Currency</div>
+                        <div class="stat-value" style="font-size: 22px">EGP</div>
+                        <div class="stat-sub">all amounts</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Language</div>
+                        <div class="stat-value" style="font-size: 22px">EN / AR</div>
+                        <div class="stat-sub">app languages</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Time Zone</div>
+                        <div class="stat-value" style="font-size: 22px">Cairo</div>
+                        <div class="stat-sub">GMT+2</div>
+                    </div>
+                </div>
+
+                <div class="card table-container">
+                    <div style="margin-bottom: 12px"><span class="form-label">PLATFORM SETTINGS</span></div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Setting</th>
+                                <th>Value</th>
+                                <th>Scope</th>
+                                <th>Changed By</th>
+                                <th>Updated</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Platform name</strong></td>
+                                <td>GymOS</td>
+                                <td>Platform</td>
+                                <td>Super Admin</td>
+                                <td>03 Nov 2026</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Language</strong></td>
+                                <td>EN / AR</td>
+                                <td>Platform</td>
+                                <td>Super Admin</td>
+                                <td>17 Oct 2026</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Currency</strong></td>
+                                <td>EGP</td>
+                                <td>Platform</td>
+                                <td>Super Admin</td>
+                                <td>02 Oct 2026</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Test mode</strong></td>
+                                <td>Off</td>
+                                <td>Platform</td>
+                                <td>Super Admin</td>
+                                <td>21 Sep 2026</td>
+                                <td><span class="badge badge-red">Off</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Time zone</strong></td>
+                                <td>Cairo</td>
+                                <td>Platform</td>
+                                <td>Super Admin</td>
+                                <td>08 Sep 2026</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Maintenance mode</strong></td>
+                                <td>Off</td>
+                                <td>Platform</td>
+                                <td>Super Admin</td>
+                                <td>15 Aug 2026</td>
+                                <td><span class="badge badge-red">Off</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <script src="../js/ui-helpers.js"></script>
+        <script>
+            const platformGyms = [
+                {
+                    name: "Iron House Gym",
+                    owner: "Ahmed Samir",
+                    branches: "2 branches",
+                    plan: "Pro",
+                    date: "03 Nov 2026",
+                    status: "Active"
+                },
+                {
+                    name: "Peak Fitness",
+                    owner: "Mona Khaled",
+                    branches: "1 branch",
+                    plan: "Basic",
+                    date: "17 Oct 2026",
+                    status: "Active"
+                },
+                {
+                    name: "Nile Fit Club",
+                    owner: "Omar Hassan",
+                    branches: "3 branches",
+                    plan: "Pro",
+                    date: "02 Oct 2026",
+                    status: "Active"
+                },
+                {
+                    name: "Atlas Gym",
+                    owner: "Sara Adel",
+                    branches: "1 branch",
+                    plan: "Basic",
+                    date: "21 Sep 2026",
+                    status: "Suspended"
+                },
+                {
+                    name: "Core Studio",
+                    owner: "Karim Nabil",
+                    branches: "1 branch",
+                    plan: "Pro",
+                    date: "08 Sep 2026",
+                    status: "Active"
+                },
+                {
+                    name: "Delta Strength",
+                    owner: "Hana Youssef",
+                    branches: "2 branches",
+                    plan: "Basic",
+                    date: "15 Aug 2026",
+                    status: "Suspended"
+                }
+            ];
+
+            function switchAdminSection(linkEl, sectionId) {
+                document.querySelectorAll("#admin-nav a").forEach((a) => a.classList.remove("active"));
+                linkEl.classList.add("active");
+                switchView(sectionId);
+            }
+
+            function renderGymsTable(list) {
+                const tbody = document.getElementById("gyms-table-body");
+                tbody.innerHTML = list
+                    .map(
+                        (g, idx) => `
+        <tr>
+          <td><strong>${g.name}</strong></td>
+          <td>${g.owner}</td>
+          <td>${g.branches}</td>
+          <td>${g.plan}</td>
+          <td>${g.date}</td>
+          <td>${renderStatusBadge(g.status === "Suspended" ? "Expired" : "Active").replace("Expired", "Suspended")}</td>
+          <td style="text-align:right;">
+            <a href="#" onclick="toggleGymStatus(${idx}); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">
+              ${g.status === "Active" ? "Suspend" : "Activate"}
+            </a>
+          </td>
+        </tr>
+      `
+                    )
+                    .join("");
+            }
+
+            function filterGyms(btn, status) {
+                document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                const filtered = status === "all" ? platformGyms : platformGyms.filter((g) => g.status === status);
+                renderGymsTable(filtered);
+            }
+
+            function toggleGymStatus(idx) {
+                platformGyms[idx].status = platformGyms[idx].status === "Active" ? "Suspended" : "Active";
+                renderGymsTable(platformGyms);
+            }
+
+            function saveNewGym(e) {
+                e.preventDefault();
+                platformGyms.unshift({
+                    name: document.getElementById("gym-name").value,
+                    owner: document.getElementById("gym-owner").value,
+                    branches: document.getElementById("gym-branches").value,
+                    plan: document.getElementById("gym-plan").value,
+                    date: "27 Nov 2026",
+                    status: document.getElementById("gym-status").value
+                });
+                renderGymsTable(platformGyms);
+                e.target.reset();
+                switchView("sec-gyms");
+            }
+
+            document.addEventListener("DOMContentLoaded", () => renderGymsTable(platformGyms));
+        </script>
+    </body>
+</html>
+

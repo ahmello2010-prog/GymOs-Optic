@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <script src="../js/i18n.js"></script>
+        <meta charset="UTF-8" />
+        <title>GymOS - Check-in</title>
+        <link rel="stylesheet" href="../css/variables.css" />
+        <link rel="stylesheet" href="../css/layout.css" />
+        <link rel="stylesheet" href="../css/components.css" />
+        <link rel="stylesheet" href="../css/rtl.css" />
+        <style>
+            .search-bar-wrap {
+                display: flex;
+                gap: 12px;
+                margin-bottom: 20px;
+            }
+            .search-input {
+                flex-grow: 1;
+                padding: 12px 16px;
+                border: 1px solid var(--border-color);
+                border-radius: var(--radius-sm);
+                font-size: 14px;
+                background: #fff;
+                outline: none;
+            }
+            .qr-frame {
+                width: 200px;
+                height: 200px;
+                border: 3px solid var(--primary-btn);
+                border-radius: var(--radius-lg);
+                margin: 0 auto 20px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: var(--bg-main);
+                cursor: pointer;
+                font-size: 12px;
+                color: var(--text-muted);
+            }
+            .info-box {
+                background: var(--bg-main);
+                padding: 14px;
+                border-radius: var(--radius-sm);
+                text-align: left;
+                margin-bottom: 14px;
+            }
+            .alert-red {
+                background: var(--red-bg);
+                color: var(--red-text);
+                padding: 10px;
+                border-radius: var(--radius-sm);
+                font-weight: 700;
+                font-size: 13px;
+                margin-bottom: 16px;
+            }
+            .alert-blue {
+                background: var(--blue-bg);
+                color: var(--blue-text);
+                padding: 10px;
+                border-radius: var(--radius-sm);
+                font-weight: 600;
+                font-size: 12px;
+                margin-bottom: 16px;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- القائمة الجانبية الموحدة -->
+        <aside class="sidebar" id="app-sidebar"></aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h1>Check-in</h1>
+                    <p>Friday, 27 November 2026 · Branch 1</p>
+                </div>
+            </div>
+
+            <div class="search-bar-wrap">
+                <input
+                    type="text"
+                    id="checkin-search"
+                    class="search-input"
+                    placeholder="Name, phone or member ID... (Type Omar, Nour, Salma & press Enter)"
+                    onkeyup="if(event.key==='Enter') simulateSearch()" />
+                <button class="btn btn-primary" onclick="openModal('modal-qr')" style="padding: 12px 24px">
+                    Scan QR
+                </button>
+            </div>
+
+            <div class="role-switcher">
+                <strong>Test Modals:</strong>
+                <button onclick="openModal('modal-granted')">1. Granted</button>
+                <button onclick="openModal('modal-expired')">2. Expired</button>
+                <button onclick="openModal('modal-frozen')">3. Frozen</button>
+                <button onclick="openModal('modal-exception')">4. Exception</button>
+                <button onclick="openModal('modal-notfound')">5. Not Found</button>
+            </div>
+
+            <div class="stats-grid-3">
+                <div class="card stat-card">
+                    <div class="stat-label">Checked in today</div>
+                    <div class="stat-value">128</div>
+                    <div class="stat-sub" style="color: var(--green-text)">+12% vs yesterday</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-label">In the gym now</div>
+                    <div class="stat-value">36</div>
+                    <div class="stat-sub">Peak 6–9 PM</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-label">Exceptions today</div>
+                    <div class="stat-value">2</div>
+                    <div class="stat-sub" style="color: var(--yellow-text)">Needs owner review</div>
+                </div>
+            </div>
+
+            <div class="card table-container">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 16px">
+                    <strong>Recent check-ins</strong>
+                    <a
+                        href="members.html"
+                        style="font-size: 13px; color: var(--primary-btn); font-weight: 600; text-decoration: none"
+                        >View all members</a
+                    >
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Member</th>
+                            <th>Time</th>
+                            <th>Method</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <strong>Omar Tarek</strong><br /><span style="font-size: 12px; color: var(--text-muted)"
+                                    >M-0412</span
+                                >
+                            </td>
+                            <td>10:14 AM</td>
+                            <td>QR</td>
+                            <td><span class="badge badge-green">Active</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <strong>Salma Adel</strong><br /><span style="font-size: 12px; color: var(--text-muted)"
+                                    >M-0388</span
+                                >
+                            </td>
+                            <td>10:02 AM</td>
+                            <td>QR</td>
+                            <td><span class="badge badge-green">Active</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <strong>Karim Nabil</strong><br /><span
+                                    style="font-size: 12px; color: var(--text-muted)"
+                                    >M-0355</span
+                                >
+                            </td>
+                            <td>9:47 AM</td>
+                            <td>Manual</td>
+                            <td><span class="badge badge-yellow">Exception</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <strong>Nour Hassan</strong><br /><span
+                                    style="font-size: 12px; color: var(--text-muted)"
+                                    >M-0340</span
+                                >
+                            </td>
+                            <td>9:31 AM</td>
+                            <td>QR</td>
+                            <td><span class="badge badge-blue">Frozen</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <strong>Menna Samy</strong><br /><span style="font-size: 12px; color: var(--text-muted)"
+                                    >M-0311</span
+                                >
+                            </td>
+                            <td>9:12 AM</td>
+                            <td>QR</td>
+                            <td><span class="badge badge-green">Active</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <strong>Huda Ali</strong><br /><span style="font-size: 12px; color: var(--text-muted)"
+                                    >M-0298</span
+                                >
+                            </td>
+                            <td>8:55 AM</td>
+                            <td>Manual</td>
+                            <td><span class="badge badge-red">Expired</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+        <!-- النافذة 1: مسح رمز QR (صورة 5) -->
+        <div id="modal-qr" class="modal-overlay">
+            <div class="modal-box" style="text-align: center">
+                <h2 style="margin-bottom: 20px">Scan member QR</h2>
+                <div class="qr-frame" onclick="closeModal('modal-qr'); openModal('modal-granted');">
+                    [Click frame to simulate scan]
+                </div>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px">
+                    Point the camera at the member's QR code
+                </p>
+                <button class="btn btn-outline" style="width: 100%" onclick="closeModal('modal-qr')">Cancel</button>
+            </div>
+        </div>
+
+        <!-- النافذة 2: السماح بالدخول (صورة 6) -->
+        <div id="modal-granted" class="modal-overlay">
+            <div class="modal-box" style="text-align: center">
+                <div class="modal-icon" style="background: var(--green-bg); color: var(--green-text)">✓</div>
+                <h2>Access granted</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px">Welcome back, Omar</p>
+                <div class="info-box" style="display: flex; justify-content: space-between; align-items: center">
+                    <div>
+                        <strong>Omar Tarek</strong><br /><span style="font-size: 12px; color: var(--text-muted)"
+                            >M-0412 · Premium Plan<br />Valid until 12 Dec 2026</span
+                        >
+                    </div>
+                    <span class="badge badge-green">Active</span>
+                </div>
+                <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 20px">
+                    Last visit: 3 days ago · 9 visits this month
+                </p>
+                <div style="display: flex; gap: 10px">
+                    <button class="btn btn-primary" style="flex: 1" onclick="closeModal('modal-granted')">Done</button>
+                    <a href="member-profile.html?id=M-0412" class="btn btn-outline" style="flex: 1">Open profile</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- النافذة 3: اشتراك منتهي (صورة 7) -->
+        <div id="modal-expired" class="modal-overlay">
+            <div class="modal-box" style="text-align: center">
+                <div class="modal-icon" style="background: var(--red-bg); color: var(--red-text)">!</div>
+                <h2>Subscription expired</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">Omar Tarek · M-0412</p>
+                <div class="info-box">
+                    <div style="display: flex; justify-content: space-between">
+                        <strong>Standard Plan</strong><span class="badge badge-red">Expired</span>
+                    </div>
+                    <span style="font-size: 12px; color: var(--red-text)">Ended 21 days ago · 3 Nov 2026</span>
+                </div>
+                <div class="alert-red">Outstanding balance: 450 EGP</div>
+                <div style="display: flex; gap: 10px; margin-bottom: 12px">
+                    <a href="payments.html" class="btn btn-primary" style="flex: 1">Renew now</a>
+                    <button
+                        class="btn btn-outline"
+                        style="flex: 1"
+                        onclick="closeModal('modal-expired'); openModal('modal-exception');">
+                        Ask for exception
+                    </button>
+                </div>
+                <button
+                    style="background: none; border: none; color: var(--primary-btn); font-weight: 600; cursor: pointer"
+                    onclick="closeModal('modal-expired')">
+                    Cancel
+                </button>
+            </div>
+        </div>
+        <!-- النافذة 4: عضوية مجمدة (صورة 8) -->
+        <div id="modal-frozen" class="modal-overlay">
+            <div class="modal-box" style="text-align: center">
+                <div class="modal-icon" style="background: var(--blue-bg); color: var(--blue-text)">||</div>
+                <h2>Membership frozen</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">Nour Hassan · M-0340</p>
+                <div class="info-box">
+                    <div style="display: flex; justify-content: space-between">
+                        <strong>Premium Plan</strong><span class="badge badge-blue">Frozen</span>
+                    </div>
+                    <span style="font-size: 12px; color: var(--text-muted)"
+                        >Frozen until 15 Jan 2027 · 19 days left</span
+                    >
+                </div>
+                <div class="alert-blue">Frozen members can't check in until unfrozen</div>
+                <div style="display: flex; gap: 10px; margin-bottom: 12px">
+                    <button
+                        class="btn btn-primary"
+                        style="flex: 1"
+                        onclick="closeModal('modal-frozen'); openModal('modal-exception');">
+                        Ask for exception
+                    </button>
+                    <a href="member-profile.html?id=M-1048" class="btn btn-outline" style="flex: 1">View details</a>
+                </div>
+                <button
+                    style="background: none; border: none; color: var(--primary-btn); font-weight: 600; cursor: pointer"
+                    onclick="closeModal('modal-frozen')">
+                    Cancel
+                </button>
+            </div>
+        </div>
+
+        <!-- النافذة 5: الموافقة على استثناء (صورة 9) -->
+        <div id="modal-exception" class="modal-overlay">
+            <div class="modal-box">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px">
+                    <h3>Exception approval</h3>
+                    <span class="badge badge-yellow">Pending owner approval</span>
+                </div>
+                <p style="font-size: 13px; margin-bottom: 16px">
+                    <strong>Omar Tarek · M-0412</strong><br /><span style="color: var(--red-text); font-size: 12px"
+                        >Standard Plan · expired 21 days ago</span
+                    >
+                </p>
+                <div class="form-group">
+                    <label class="form-label">REASON</label>
+                    <input type="text" class="form-control" value="Forgot membership card, will renew tomorrow" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">APPROVED BY</label>
+                    <input
+                        type="text"
+                        class="form-control"
+                        value="Mariam (Reception)"
+                        readonly
+                        style="background: var(--bg-main)" />
+                </div>
+                <div style="display: flex; gap: 10px">
+                    <button
+                        class="btn btn-primary"
+                        style="flex: 1"
+                        onclick="closeModal('modal-exception'); openModal('modal-granted');">
+                        Approve & check in
+                    </button>
+                    <button class="btn btn-outline" style="flex: 1" onclick="closeModal('modal-exception')">
+                        Deny
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- النافذة 6: عضو غير موجود (صورة 10) -->
+        <div id="modal-notfound" class="modal-overlay">
+            <div class="modal-box" style="text-align: center">
+                <div class="modal-icon" style="background: var(--yellow-bg); color: var(--yellow-text)">?</div>
+                <h2>Member not found</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
+                    No member matches your search.<br />Check the number, or add them as a new member.
+                </p>
+                <div class="alert-red" style="font-weight: 500; font-size: 12px">
+                    2 failed attempts today · repeated failures are logged
+                </div>
+                <div style="display: flex; gap: 10px; margin-bottom: 12px">
+                    <a href="members.html" class="btn btn-primary" style="flex: 1">Add new member</a>
+                    <button class="btn btn-outline" style="flex: 1" onclick="closeModal('modal-notfound')">
+                        Try again
+                    </button>
+                </div>
+                <button
+                    style="background: none; border: none; color: var(--primary-btn); font-weight: 600; cursor: pointer"
+                    onclick="closeModal('modal-notfound')">
+                    Cancel
+                </button>
+            </div>
+        </div>
+
+        <script src="../js/mock-data.js"></script>
+        <script src="../js/ui-helpers.js"></script>
+        <script src="../js/sidebar.js"></script>
+        <script>
+            function simulateSearch() {
+                const val = document.getElementById("checkin-search").value.toLowerCase();
+                if (val.includes("nour") || val.includes("0340")) openModal("modal-frozen");
+                else if (val.includes("omar") || val.includes("0412")) openModal("modal-expired");
+                else if (val.includes("salma") || val.includes("0388")) openModal("modal-granted");
+                else openModal("modal-notfound");
+            }
+        </script>
+    </body>
+</html>
+

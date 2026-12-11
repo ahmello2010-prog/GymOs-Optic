@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <script src="../js/i18n.js"></script>
+        <meta charset="UTF-8" />
+        <title>GymOS - Subscription Details</title>
+        <link rel="stylesheet" href="../css/variables.css" />
+        <link rel="stylesheet" href="../css/layout.css" />
+        <link rel="stylesheet" href="../css/components.css" />
+        <link rel="stylesheet" href="../css/rtl.css" />
+        <style>
+            .details-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 20px;
+                margin-bottom: 24px;
+            }
+            .meta-row {
+                display: flex;
+                justify-content: space-between;
+                padding: 8px 0;
+                font-size: 13px;
+                border-bottom: 1px solid var(--bg-subtle);
+            }
+            .meta-row:last-child {
+                border-bottom: none;
+            }
+            .progress-track {
+                width: 100%;
+                height: 8px;
+                background: var(--bg-subtle);
+                border-radius: 10px;
+                margin: 14px 0;
+                overflow: hidden;
+            }
+            .progress-fill {
+                width: 100%;
+                height: 100%;
+                background: var(--primary-btn);
+                border-radius: 10px;
+                transition: 0.3s;
+            }
+            .alert-yellow {
+                background: var(--yellow-bg);
+                color: var(--yellow-text);
+                padding: 12px;
+                border-radius: var(--radius-sm);
+                font-size: 13px;
+                text-align: center;
+                margin-bottom: 16px;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- القائمة الجانبية الموحدة -->
+        <aside class="sidebar" id="app-sidebar"></aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <a
+                        href="subscriptions.html"
+                        style="font-size: 13px; color: var(--primary-btn); text-decoration: none; font-weight: 600"
+                        >← Subscriptions</a
+                    >
+                    <div style="display: flex; align-items: center; gap: 12px; margin-top: 6px">
+                        <h1>Subscription details</h1>
+                        <span id="sub-header-badge"><span class="badge badge-green">Active</span></span>
+                    </div>
+                    <p>Omar Tarek · M-0412 · SUB-2381</p>
+                </div>
+                <div style="display: flex; gap: 10px">
+                    <button class="btn btn-outline" onclick="openModal('modal-freeze-sub')">Freeze</button>
+                    <button
+                        class="btn btn-outline"
+                        style="color: var(--red-text); border-color: #f5c2c7"
+                        onclick="openModal('modal-cancel-sub')">
+                        Cancel subscription
+                    </button>
+                    <a href="payments.html" class="btn btn-primary">Renew now</a>
+                </div>
+            </div>
+
+            <!-- بطاقتا الخطة والحالة (صورة 2) -->
+            <div class="details-grid">
+                <div class="card">
+                    <span class="form-label">PLAN</span>
+                    <h2 style="margin: 6px 0 2px">Standard Plan</h2>
+                    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">450 EGP / month</p>
+                    <div class="meta-row">
+                        <span style="color: var(--text-muted)">Started</span><strong>28 Nov 2026</strong>
+                    </div>
+                    <div class="meta-row">
+                        <span style="color: var(--text-muted)">Renews</span><strong>28 Dec 2026</strong>
+                    </div>
+                    <div class="meta-row">
+                        <span style="color: var(--text-muted)">Auto-renew</span><strong>Off</strong>
+                    </div>
+                    <div class="meta-row">
+                        <span style="color: var(--text-muted)">Branch</span><strong>Branch 1</strong>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <span class="form-label">STATUS</span>
+                    <div style="margin: 10px 0" id="sub-card-badge"><span class="badge badge-green">Active</span></div>
+                    <p id="sub-days-text" style="font-size: 14px; font-weight: 600">30 days left in this cycle.</p>
+                    <div class="progress-track"><div class="progress-fill" id="sub-progress"></div></div>
+                    <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px">
+                        Freeze keeps the remaining days and pauses check-ins until it ends.
+                    </p>
+                    <a
+                        href="#"
+                        onclick="openModal('modal-freeze-sub'); return false;"
+                        style="color: var(--primary-btn); font-weight: 700; font-size: 13px; text-decoration: none"
+                        >Freeze this subscription</a
+                    >
+                </div>
+            </div>
+
+            <!-- جدول سجل الدفعات (صورة 2) -->
+            <div class="card table-container">
+                <div style="margin-bottom: 12px"><span class="form-label">PAYMENT HISTORY</span></div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Method</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>28 Nov 2026</td>
+                            <td>Standard Plan · monthly</td>
+                            <td>Cash</td>
+                            <td><strong>450 EGP</strong></td>
+                            <td><span class="badge badge-green">Paid</span></td>
+                        </tr>
+                        <tr>
+                            <td>3 Oct 2026</td>
+                            <td>Standard Plan · monthly</td>
+                            <td>Cash</td>
+                            <td><strong>450 EGP</strong></td>
+                            <td><span class="badge badge-green">Paid</span></td>
+                        </tr>
+                        <tr>
+                            <td>3 Sep 2026</td>
+                            <td>Standard Plan · monthly</td>
+                            <td>Vodafone Cash</td>
+                            <td><strong>450 EGP</strong></td>
+                            <td><span class="badge badge-green">Paid</span></td>
+                        </tr>
+                        <tr>
+                            <td>3 Aug 2026</td>
+                            <td>Standard Plan · monthly</td>
+                            <td>Cash</td>
+                            <td><strong>450 EGP</strong></td>
+                            <td><span class="badge badge-green">Paid</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                Freezes and cancellations are logged here and in Payments.
+            </p>
+        </main>
+
+        <!-- النافذة 1: تجميد الاشتراك (صورة 27) -->
+        <div id="modal-freeze-sub" class="modal-overlay">
+            <div class="modal-box" style="text-align: center">
+                <div class="modal-icon" style="background: var(--yellow-bg); color: var(--yellow-text)">||</div>
+                <h2>Freeze this subscription?</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
+                    The Standard Plan pauses and keeps its 30 remaining days. Omar can't check in while it's frozen.
+                </p>
+                <div class="form-group">
+                    <label class="form-label">Freeze Until</label>
+                    <input type="text" id="freeze-until-date" class="form-control" value="28 Dec 2026" />
+                </div>
+                <div style="display: flex; gap: 10px; margin-bottom: 12px">
+                    <button class="btn btn-outline" style="flex: 1" onclick="closeModal('modal-freeze-sub')">
+                        Keep active
+                    </button>
+                    <button class="btn btn-primary" style="flex: 1" onclick="applySubFreeze()">
+                        Freeze subscription
+                    </button>
+                </div>
+                <span style="font-size: 12px; color: var(--text-muted)">The freeze is logged in Payments.</span>
+            </div>
+        </div>
+
+        <!-- النافذة 2: إلغاء الاشتراك (صورة 3) -->
+        <div id="modal-cancel-sub" class="modal-overlay">
+            <div class="modal-box">
+                <div style="text-align: center">
+                    <div class="modal-icon" style="background: var(--red-bg); color: var(--red-text)">!</div>
+                    <h2>Cancel subscription</h2>
+                    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
+                        Omar Tarek · Standard Plan · SUB-2381
+                    </p>
+                </div>
+
+                <div class="alert-yellow">
+                    <strong>The plan stays active until 28 Dec 2026.</strong><br />
+                    Access ends after that date.
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Reason</label>
+                    <select class="form-control">
+                        <option>Member requested</option>
+                        <option>Moving away</option>
+                        <option>Medical reason</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Note (Optional)</label>
+                    <textarea
+                        class="form-control"
+                        rows="2"
+                        placeholder="Moving abroad, asked about refunds."></textarea>
+                </div>
+
+                <div style="display: flex; gap: 10px">
+                    <button class="btn btn-outline" style="flex: 1" onclick="closeModal('modal-cancel-sub')">
+                        Keep subscription
+                    </button>
+                    <button class="btn btn-danger" style="flex: 1" onclick="applySubCancel()">
+                        Cancel subscription
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <script src="../js/mock-data.js"></script>
+        <script src="../js/ui-helpers.js"></script>
+        <script src="../js/sidebar.js"></script>
+        <script>
+            function applySubFreeze() {
+                const dateVal = document.getElementById("freeze-until-date").value;
+                document.getElementById("sub-header-badge").innerHTML = renderStatusBadge("Frozen");
+                document.getElementById("sub-card-badge").innerHTML = renderStatusBadge("Frozen");
+                document.getElementById("sub-days-text").textContent = "Paused until " + dateVal + " (30 days kept).";
+                document.getElementById("sub-progress").style.background = "var(--blue-text)";
+                closeModal("modal-freeze-sub");
+            }
+
+            function applySubCancel() {
+                document.getElementById("sub-header-badge").innerHTML = renderStatusBadge("Expired");
+                document.getElementById("sub-card-badge").innerHTML =
+                    '<span class="badge badge-yellow">Cancels on 28 Dec</span>';
+                document.getElementById("sub-days-text").textContent = "Access ends after 28 Dec 2026.";
+                closeModal("modal-cancel-sub");
+            }
+        </script>
+    </body>
+</html>
+

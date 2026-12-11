@@ -1,0 +1,47 @@
+// دوال التحكم في النوافذ المنبثقة (Modals)
+function openModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) modal.style.display = "flex";
+}
+
+function closeModal(modalId) {
+    const modal = document.getElementById(modalId);
+    if (modal) modal.style.display = "none";
+}
+
+// التبديل بين الشاشات الفرعية داخل نفس الصفحة
+function switchView(viewId) {
+    document.querySelectorAll(".sub-view").forEach((el) => el.classList.remove("active"));
+    const target = document.getElementById(viewId);
+    if (target) target.classList.add("active");
+}
+
+// التبديل بين التبويبات (Tabs) وتحديث الزر النشط
+function switchTab(btnElement, tabContentId) {
+    const parent = btnElement.parentElement;
+    parent.querySelectorAll(".tab-btn").forEach((btn) => btn.classList.remove("active"));
+    btnElement.classList.add("active");
+    switchView(tabContentId);
+}
+
+// دالة مساعدة لتوليد شارة الحالة باللون المناسب تلقائياً
+function renderStatusBadge(status) {
+    const map = {
+        Active: "badge-green",
+        Paid: "badge-green",
+        Granted: "badge-green",
+        Converted: "badge-green",
+        Expired: "badge-red",
+        Overdue: "badge-red",
+        Lost: "badge-red",
+        "Expiring soon": "badge-yellow",
+        Pending: "badge-yellow",
+        Partial: "badge-yellow",
+        Exception: "badge-yellow",
+        Frozen: "badge-blue",
+        Hidden: "badge-blue",
+        Refunded: "badge-blue"
+    };
+    const badgeClass = map[status] || "badge-blue";
+    return `<span class="badge ${badgeClass}">${status}</span>`;
+}

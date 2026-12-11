@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <script src="../js/i18n.js"></script>
+        <meta charset="UTF-8" />
+        <title>GymOS - Members & Leads</title>
+        <link rel="stylesheet" href="../css/variables.css" />
+        <link rel="stylesheet" href="../css/layout.css" />
+        <link rel="stylesheet" href="../css/components.css" />
+        <link rel="stylesheet" href="../css/rtl.css" />
+        <style>
+            .search-box {
+                width: 100%;
+                max-width: 380px;
+                padding: 10px 14px;
+                border: 1px solid var(--border-color);
+                border-radius: var(--radius-sm);
+                font-size: 14px;
+                background: #fff;
+                outline: none;
+            }
+            .form-grid-2 {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 16px;
+            }
+            .member-cell {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+            }
+            .member-initials {
+                width: 36px;
+                height: 36px;
+                border-radius: 50%;
+                background: var(--bg-subtle);
+                color: var(--sidebar-bg);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 700;
+                font-size: 13px;
+                flex-shrink: 0;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- القائمة الجانبية الموحدة -->
+        <aside class="sidebar" id="app-sidebar"></aside>
+
+        <main class="main-content">
+            <!-- 1. الشاشة الرئيسية: الأعضاء والعملاء المحتملون -->
+            <div id="view-main" class="sub-view active">
+                <div class="page-header">
+                    <div>
+                        <h1>Members</h1>
+                        <p>Everyone who trains here, and people who asked about joining.</p>
+                    </div>
+                    <div style="display: flex; gap: 10px">
+                        <button class="btn btn-outline" onclick="openModal('modal-add-lead')">+ Add lead</button>
+                        <button class="btn btn-primary" onclick="switchView('view-add-member')">+ Add member</button>
+                    </div>
+                </div>
+
+                <!-- شريط التبويبات -->
+                <div class="tabs-bar">
+                    <button class="tab-btn active" onclick="switchMembersTab(this, 'tab-members')">Gym members</button>
+                    <button class="tab-btn" onclick="switchMembersTab(this, 'tab-leads')">Leads</button>
+                </div>
+
+                <!-- تبويب الأعضاء -->
+                <div id="tab-members" class="tab-panel">
+                    <div class="stats-grid-4">
+                        <div class="card stat-card">
+                            <div class="stat-label">Gym Members</div>
+                            <div class="stat-value" id="stat-total-members">248</div>
+                            <div class="stat-sub">active and frozen</div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="stat-label">Staff</div>
+                            <div class="stat-value">6</div>
+                            <div class="stat-sub">with app access</div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="stat-label">Expiring Soon</div>
+                            <div class="stat-value">14</div>
+                            <div class="stat-sub">within 7 days</div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="stat-label">Frozen</div>
+                            <div class="stat-value">6</div>
+                            <div class="stat-sub">memberships paused</div>
+                        </div>
+                    </div>
+
+                    <div class="card table-container">
+                        <div
+                            style="
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                margin-bottom: 16px;
+                                flex-wrap: wrap;
+                                gap: 12px;
+                            ">
+                            <input
+                                type="text"
+                                id="member-search"
+                                class="search-box"
+                                placeholder="Search name, phone or ID..."
+                                onkeyup="filterMembers()" />
+                            <select
+                                id="status-filter"
+                                class="form-control"
+                                style="width: auto"
+                                onchange="filterMembers()">
+                                <option value="all">All statuses</option>
+                                <option value="Active">Active</option>
+                                <option value="Expiring soon">Expiring soon</option>
+                                <option value="Expired">Expired</option>
+                                <option value="Frozen">Frozen</option>
+                            </select>
+                        </div>
+
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Member</th>
+                                    <th>Phone</th>
+                                    <th>Plan</th>
+                                    <th>Status</th>
+                                    <th>Last Visit</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="members-table-body">
+                                <!-- يتم تعبئة الصفوف تلقائياً من mock-data.js -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <!-- تبويب العملاء المحتملين -->
+                <div id="tab-leads" class="tab-panel" style="display: none">
+                    <div class="stats-grid-3">
+                        <div class="card stat-card">
+                            <div class="stat-label">New Leads</div>
+                            <div class="stat-value">8</div>
+                            <div class="stat-sub">this week</div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="stat-label">Follow-ups Due</div>
+                            <div class="stat-value">5</div>
+                            <div class="stat-sub">today or overdue</div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="stat-label">Joined This Month</div>
+                            <div class="stat-value">11</div>
+                            <div class="stat-sub">from 29 leads</div>
+                        </div>
+                    </div>
+
+                    <div class="card table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Lead</th>
+                                    <th>Source</th>
+                                    <th>Interested In</th>
+                                    <th>Last Contact</th>
+                                    <th>Next Follow-up</th>
+                                    <th>Status</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="leads-table-body">
+                                <tr>
+                                    <td>
+                                        <strong>Mona Fares</strong><br /><span
+                                            style="font-size: 12px; color: var(--text-muted)"
+                                            >01X 6001 2210</span
+                                        >
+                                    </td>
+                                    <td>Instagram</td>
+                                    <td>3-Month Plan</td>
+                                    <td>26 Nov 2026</td>
+                                    <td>28 Nov 2026</td>
+                                    <td><span class="badge badge-yellow">Follow up</span></td>
+                                    <td>
+                                        <button class="btn btn-outline" onclick="switchView('view-add-member')">
+                                            Convert
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <strong>Tarek Salah</strong><br /><span
+                                            style="font-size: 12px; color: var(--text-muted)"
+                                            >01X 4410 9982</span
+                                        >
+                                    </td>
+                                    <td>Walk-in</td>
+                                    <td>Monthly</td>
+                                    <td>25 Nov 2026</td>
+                                    <td>29 Nov 2026</td>
+                                    <td><span class="badge badge-yellow">Follow up</span></td>
+                                    <td>
+                                        <button class="btn btn-outline" onclick="switchView('view-add-member')">
+                                            Convert
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <strong>Yara Medhat</strong><br /><span
+                                            style="font-size: 12px; color: var(--text-muted)"
+                                            >01X 8830 4417</span
+                                        >
+                                    </td>
+                                    <td>Friend</td>
+                                    <td>6-Month Plan</td>
+                                    <td>24 Nov 2026</td>
+                                    <td>1 Dec 2026</td>
+                                    <td><span class="badge badge-blue">Interested</span></td>
+                                    <td>
+                                        <button class="btn btn-outline" onclick="switchView('view-add-member')">
+                                            Convert
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. الشاشة الفرعية: إضافة عضو جديد -->
+            <div id="view-add-member" class="sub-view">
+                <div class="page-header">
+                    <div>
+                        <a
+                            href="#"
+                            onclick="switchView('view-main'); return false;"
+                            style="font-size: 13px; color: var(--primary-btn); text-decoration: none; font-weight: 600"
+                            >← Members</a
+                        >
+                        <h1 style="margin-top: 6px">Add member</h1>
+                        <p>Create a member profile, then add their subscription</p>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start">
+                    <form class="card" onsubmit="saveNewMember(event)">
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label">Full Name *</label>
+                                <input
+                                    type="text"
+                                    id="new-name"
+                                    class="form-control"
+                                    placeholder="e.g. Ahmed Samy"
+                                    required />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Phone *</label>
+                                <input
+                                    type="text"
+                                    id="new-phone"
+                                    class="form-control"
+                                    placeholder="01X XXXX XXXX"
+                                    required />
+                            </div>
+                        </div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label">Email</label>
+                                <input type="email" id="new-email" class="form-control" placeholder="أدخل البريد الإلكتروني" />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Date of Birth</label>
+                                <input type="text" id="new-dob" class="form-control" placeholder="DD MM YYYY" />
+                            </div>
+                        </div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label">Gender</label>
+                                <select id="new-gender" class="form-control">
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Branch</label>
+                                <input
+                                    type="text"
+                                    class="form-control"
+                                    value="Branch 1"
+                                    readonly
+                                    style="background: var(--bg-main)" />
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Emergency Contact (Name & Phone)</label>
+                            <input
+                                type="text"
+                                id="new-emergency"
+                                class="form-control"
+                                placeholder="e.g. Mona Tarek · 0111 222 3344" />
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Notes</label>
+                            <textarea
+                                id="new-notes"
+                                class="form-control"
+                                rows="3"
+                                placeholder="Anything the team should know..."></textarea>
+                        </div>
+
+                        <div style="display: flex; gap: 12px; margin-top: 8px">
+                            <button type="submit" class="btn btn-primary">Add member</button>
+                            <button type="button" class="btn btn-outline" onclick="switchView('view-main')">
+                                Cancel
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="card" style="background: var(--bg-subtle)">
+                        <strong style="font-size: 12px; color: var(--sidebar-bg)">NEXT STEP</strong>
+                        <p style="font-size: 13px; color: var(--text-dark); margin-top: 8px; line-height: 1.5">
+                            After saving, add a subscription so the member can check in from day one. You can also do it
+                            later from their profile.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </main>
+        <!-- النافذة المنبثقة: إضافة عميل محتمل -->
+        <div id="modal-add-lead" class="modal-overlay">
+            <div class="modal-box">
+                <h2 style="margin-bottom: 4px">Add lead</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px">
+                    Someone who asked about joining but has not subscribed.
+                </p>
+
+                <form onsubmit="saveNewLead(event)">
+                    <div class="form-group">
+                        <label class="form-label">Full Name *</label>
+                        <input type="text" id="lead-name" class="form-control" placeholder="Mona Fares" required />
+                    </div>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Phone *</label>
+                            <input
+                                type="text"
+                                id="lead-phone"
+                                class="form-control"
+                                placeholder="01X 6001 2210"
+                                required />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Source</label>
+                            <select id="lead-source" class="form-control">
+                                <option>Instagram</option>
+                                <option>Walk-in</option>
+                                <option>Facebook</option>
+                                <option>Friend</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label">Interested In</label>
+                            <select id="lead-plan" class="form-control">
+                                <option>Monthly</option>
+                                <option>3-Month Plan</option>
+                                <option>6-Month Plan</option>
+                                <option>Yearly</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Next Follow-up</label>
+                            <input type="text" id="lead-date" class="form-control" value="28 Nov 2026" />
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px">
+                        <button type="button" class="btn btn-outline" onclick="closeModal('modal-add-lead')">
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn btn-primary">Save lead</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script src="../js/mock-data.js"></script>
+        <script src="../js/ui-helpers.js"></script>
+        <script src="../js/sidebar.js"></script>
+        <script>
+            function switchMembersTab(btn, panelId) {
+                document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                document.querySelectorAll(".tab-panel").forEach((p) => (p.style.display = "none"));
+                document.getElementById(panelId).style.display = "block";
+            }
+
+            function renderMembersTable(list) {
+                const tbody = document.getElementById("members-table-body");
+                tbody.innerHTML = list
+                    .map((m) => {
+                        const initials = window.GYM_I18N.getInitials(m.name);
+                        return `
+          <tr>
+            <td>
+              <div class="member-cell">
+                <div class="member-initials">${initials}</div>
+                <div><strong>${m.name}</strong><br><span style="font-size:12px; color:var(--text-muted);">${m.id}</span></div>
+              </div>
+            </td>
+            <td>${m.phone}</td>
+            <td>${m.plan}</td>
+            <td>${renderStatusBadge(m.status)}</td>
+            <td>${m.lastVisit}</td>
+            <td style="text-align:right;">
+              <a href="member-profile.html?id=${m.id}" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Open profile</a>
+            </td>
+          </tr>
+        `;
+                    })
+                    .join("");
+            }
+
+            function filterMembers() {
+                const query = document.getElementById("member-search").value.toLowerCase();
+                const status = document.getElementById("status-filter").value;
+                const filtered = MOCK_DATA.members.filter((m) => {
+                    const matchesText =
+                        m.name.toLowerCase().includes(query) ||
+                        m.phone.includes(query) ||
+                        m.id.toLowerCase().includes(query);
+                    const matchesStatus = status === "all" || m.status === status;
+                    return matchesText && matchesStatus;
+                });
+                renderMembersTable(filtered);
+            }
+
+            function saveNewMember(e) {
+                e.preventDefault();
+                const newMember = {
+                    id: "M-" + Math.floor(1100 + Math.random() * 899),
+                    name: document.getElementById("new-name").value,
+                    phone: document.getElementById("new-phone").value,
+                    plan: "None",
+                    status: "Expired",
+                    lastVisit: "Never"
+                };
+                MOCK_DATA.members.unshift(newMember);
+                renderMembersTable(MOCK_DATA.members);
+                e.target.reset();
+                switchView("view-main");
+            }
+
+            function saveNewLead(e) {
+                e.preventDefault();
+                const tbody = document.getElementById("leads-table-body");
+                const row = `
+        <tr>
+          <td><strong>${document.getElementById("lead-name").value}</strong><br><span style="font-size:12px; color:var(--text-muted);">${document.getElementById("lead-phone").value}</span></td>
+          <td>${document.getElementById("lead-source").value}</td>
+          <td>${document.getElementById("lead-plan").value}</td>
+          <td>Today</td>
+          <td>${document.getElementById("lead-date").value}</td>
+          <td><span class="badge badge-yellow">Follow up</span></td>
+          <td><button class="btn btn-outline" onclick="switchView('view-add-member')">Convert</button></td>
+        </tr>
+      `;
+                tbody.insertAdjacentHTML("afterbegin", row);
+                e.target.reset();
+                closeModal("modal-add-lead");
+            }
+
+            document.addEventListener("DOMContentLoaded", () => renderMembersTable(MOCK_DATA.members));
+        </script>
+    </body>
+</html>
+

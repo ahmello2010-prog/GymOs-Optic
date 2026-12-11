@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <script src="../js/i18n.js"></script>
+        <meta charset="UTF-8" />
+        <title>GymOS - Member Profile</title>
+        <link rel="stylesheet" href="../css/variables.css" />
+        <link rel="stylesheet" href="../css/layout.css" />
+        <link rel="stylesheet" href="../css/components.css" />
+        <link rel="stylesheet" href="../css/rtl.css" />
+        <style>
+            .profile-banner {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 20px;
+                margin-bottom: 24px;
+                flex-wrap: wrap;
+            }
+            .profile-left {
+                display: flex;
+                align-items: center;
+                gap: 16px;
+            }
+            .profile-avatar {
+                width: 56px;
+                height: 56px;
+                border-radius: 50%;
+                background: var(--bg-subtle);
+                color: var(--sidebar-bg);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 800;
+                font-size: 20px;
+                flex-shrink: 0;
+            }
+            .profile-meta-grid {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                gap: 20px;
+                margin-bottom: 24px;
+            }
+            .two-col-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 20px;
+                margin-bottom: 24px;
+            }
+            .danger-box {
+                border: 1px solid #f5c2c7;
+                background: #fff8f8;
+                border-radius: var(--radius-md);
+                padding: 20px;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- القائمة الجانبية الموحدة -->
+        <aside class="sidebar" id="app-sidebar"></aside>
+
+        <main class="main-content">
+            <!-- 1. الشاشة الرئيسية: عرض ملف العضو (صورة 13) -->
+            <div id="view-profile" class="sub-view active">
+                <div class="page-header">
+                    <div>
+                        <a
+                            href="members.html"
+                            style="font-size: 13px; color: var(--primary-btn); text-decoration: none; font-weight: 600"
+                            >← Members</a
+                        >
+                        <div style="display: flex; align-items: center; gap: 12px; margin-top: 6px">
+                            <h1 id="prof-title-name">Omar Tarek</h1>
+                            <span id="prof-status-badge"></span>
+                        </div>
+                        <p id="prof-sub-info">M-0412 · Joined 14 Mar 2025 · Branch 1</p>
+                    </div>
+                    <div style="display: flex; gap: 10px">
+                        <button class="btn btn-outline" onclick="openEditMode()">Edit member</button>
+                        <button class="btn btn-primary" onclick="openModal('modal-add-sub')">Add subscription</button>
+                    </div>
+                </div>
+
+                <!-- بطاقة بيانات التواصل والطوارئ والملاحظات -->
+                <div class="card profile-meta-grid">
+                    <div class="profile-left">
+                        <div class="profile-avatar" id="prof-initials">OT</div>
+                        <div>
+                            <strong id="prof-card-name">Omar Tarek</strong><br />
+                            <span id="prof-phone" style="font-size: 13px; color: var(--text-muted)">0102 345 6789</span
+                            ><br />
+                            <span id="prof-email" style="font-size: 13px; color: var(--text-muted)"
+                                >omar.tarek@gmail.com</span
+                            >
+                        </div>
+                    </div>
+                    <div>
+                        <span class="form-label">Emergency contact</span>
+                        <div id="prof-emergency" style="font-size: 14px; font-weight: 500">
+                            Mona Tarek · 0111 222 3344
+                        </div>
+                    </div>
+                    <div>
+                        <span class="form-label">Notes</span>
+                        <div id="prof-notes" style="font-size: 13px; color: var(--text-dark); line-height: 1.5">
+                            Prefers evening training. PT add-on with coach Ahmed twice a week.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- تبويبات الملف الشخصي -->
+                <div class="tabs-bar">
+                    <button class="tab-btn active" onclick="switchProfileTab(this, 'ptab-overview')">Overview</button>
+                    <button class="tab-btn" onclick="switchProfileTab(this, 'ptab-subs')">Subscriptions</button>
+                    <button class="tab-btn" onclick="switchProfileTab(this, 'ptab-checkins')">Check-ins</button>
+                    <button class="tab-btn" onclick="switchProfileTab(this, 'ptab-payments')">Payments</button>
+                </div>
+
+                <!-- تبويب 1: النظرة العامة -->
+                <div id="ptab-overview" class="ptab-panel">
+                    <div class="stats-grid-3">
+                        <div class="card stat-card">
+                            <div class="stat-label">Attendance this month</div>
+                            <div class="stat-value">14</div>
+                            <div class="stat-sub">Best week: 5 visits</div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="stat-label">Last visit</div>
+                            <div class="stat-value" id="prof-last-visit">3 Nov 2026</div>
+                            <div class="stat-sub">24 days ago</div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="stat-label">Current plan</div>
+                            <div class="stat-value" id="prof-current-plan">None</div>
+                            <div class="stat-sub" style="color: var(--red-text)">Standard Plan ended 3 Nov</div>
+                        </div>
+                    </div>
+
+                    <div class="two-col-grid">
+                        <div class="card">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 12px">
+                                <strong>CURRENT SUBSCRIPTION</strong>
+                                <span class="badge badge-red">Expired</span>
+                            </div>
+                            <h3 style="margin-bottom: 4px">Standard Plan</h3>
+                            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
+                                450 EGP / month · started 3 Oct 2026<br /><span style="color: var(--red-text)"
+                                    >Ended 3 Nov 2026 · grace period used on 10 Nov</span
+                                >
+                            </p>
+                            <div style="display: flex; gap: 10px; align-items: center">
+                                <button class="btn btn-primary" onclick="openModal('modal-add-sub')">Renew now</button>
+                                <a
+                                    href="subscription-details.html"
+                                    style="
+                                        font-size: 13px;
+                                        color: var(--primary-btn);
+                                        font-weight: 600;
+                                        text-decoration: none;
+                                    "
+                                    >View details</a
+                                >
+                            </div>
+                        </div>
+
+                        <div class="card table-container">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 12px">
+                                <strong>RECENT CHECK-INS</strong>
+                                <a
+                                    href="checkin.html"
+                                    style="
+                                        font-size: 13px;
+                                        color: var(--primary-btn);
+                                        font-weight: 600;
+                                        text-decoration: none;
+                                    "
+                                    >View all</a
+                                >
+                            </div>
+                            <table>
+                                <tr>
+                                    <td>3 Nov 2026</td>
+                                    <td>6:42 PM</td>
+                                    <td style="text-align: right">QR</td>
+                                </tr>
+                                <tr>
+                                    <td>1 Nov 2026</td>
+                                    <td>7:15 PM</td>
+                                    <td style="text-align: right">QR</td>
+                                </tr>
+                                <tr>
+                                    <td>29 Oct 2026</td>
+                                    <td>6:58 PM</td>
+                                    <td style="text-align: right">Manual</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- تبويبات إضافية مبسطة -->
+                <div id="ptab-subs" class="ptab-panel card table-container" style="display: none">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Plan</th>
+                                <th>Started</th>
+                                <th>Ended</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Standard Plan</td>
+                                <td>3 Oct 2026</td>
+                                <td>3 Nov 2026</td>
+                                <td><span class="badge badge-red">Expired</span></td>
+                                <td>
+                                    <a
+                                        href="subscription-details.html"
+                                        style="color: var(--primary-btn); font-weight: 600; text-decoration: none"
+                                        >Details</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Standard Plan</td>
+                                <td>3 Sep 2026</td>
+                                <td>3 Oct 2026</td>
+                                <td><span class="badge badge-green">Completed</span></td>
+                                <td>
+                                    <a
+                                        href="subscription-details.html"
+                                        style="color: var(--primary-btn); font-weight: 600; text-decoration: none"
+                                        >Details</a
+                                    >
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="ptab-checkins" class="ptab-panel card table-container" style="display: none">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Time</th>
+                                <th>Method</th>
+                                <th>Branch</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>3 Nov 2026</td>
+                                <td>6:42 PM</td>
+                                <td>QR</td>
+                                <td>Branch 1</td>
+                            </tr>
+                            <tr>
+                                <td>1 Nov 2026</td>
+                                <td>7:15 PM</td>
+                                <td>QR</td>
+                                <td>Branch 1</td>
+                            </tr>
+                            <tr>
+                                <td>29 Oct 2026</td>
+                                <td>6:58 PM</td>
+                                <td>Manual</td>
+                                <td>Branch 1</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="ptab-payments" class="ptab-panel card table-container" style="display: none">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Method</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>3 Oct 2026</td>
+                                <td>Standard Plan · monthly</td>
+                                <td>Cash</td>
+                                <td><strong>450 EGP</strong></td>
+                                <td><span class="badge badge-green">Paid</span></td>
+                            </tr>
+                            <tr>
+                                <td>3 Sep 2026</td>
+                                <td>Standard Plan · monthly</td>
+                                <td>Vodafone Cash</td>
+                                <td><strong>450 EGP</strong></td>
+                                <td><span class="badge badge-green">Paid</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2. الشاشة الفرعية: تعديل بيانات العضو (صورة 14) -->
+            <div id="view-edit-member" class="sub-view">
+                <div class="page-header">
+                    <div>
+                        <a
+                            href="#"
+                            onclick="switchView('view-profile'); return false;"
+                            style="font-size: 13px; color: var(--primary-btn); text-decoration: none; font-weight: 600"
+                            >← Back to profile</a
+                        >
+                        <h1 style="margin-top: 6px">Edit member</h1>
+                        <p>Changes apply to all branches</p>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start">
+                    <form class="card" onsubmit="saveMemberEdits(event)">
+                        <div class="two-col-grid" style="margin-bottom: 0">
+                            <div class="form-group">
+                                <label class="form-label">Full Name</label
+                                ><input type="text" id="edit-name" class="form-control" required />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Phone</label
+                                ><input type="text" id="edit-phone" class="form-control" required />
+                            </div>
+                        </div>
+                        <div class="two-col-grid" style="margin-bottom: 0">
+                            <div class="form-group">
+                                <label class="form-label">Email</label
+                                ><input type="email" id="edit-email" class="form-control" />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Date of Birth</label
+                                ><input type="text" id="edit-dob" class="form-control" />
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Emergency Contact</label
+                            ><input type="text" id="edit-emergency" class="form-control" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Notes</label
+                            ><textarea id="edit-notes" class="form-control" rows="3"></textarea>
+                        </div>
+                        <div style="display: flex; gap: 10px">
+                            <button type="submit" class="btn btn-primary">Save changes</button>
+                            <button type="button" class="btn btn-outline" onclick="switchView('view-profile')">
+                                Cancel
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- منطقة الخطر: تجميد أو حذف العضو (صور 14، 25، 26) -->
+                    <div class="danger-box">
+                        <strong style="font-size: 12px; color: var(--red-text); display: block; margin-bottom: 8px"
+                            >DANGER ZONE</strong
+                        >
+                        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
+                            Freezing pauses check-ins without ending the subscription.
+                        </p>
+                        <div style="display: flex; gap: 12px">
+                            <button
+                                type="button"
+                                class="btn btn-outline"
+                                style="color: var(--red-text); border-color: #f5c2c7"
+                                onclick="openModal('modal-freeze-member')">
+                                Freeze membership
+                            </button>
+                            <button type="button" class="btn btn-danger" onclick="openModal('modal-delete-member')">
+                                Delete member
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- النافذة 1: إضافة اشتراك (صورة 1) -->
+        <div id="modal-add-sub" class="modal-overlay">
+            <div class="modal-box">
+                <h2 style="margin-bottom: 4px">Add subscription</h2>
+                <p id="sub-modal-member" style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px">
+                    Omar Tarek · M-0412
+                </p>
+
+                <form onsubmit="activateSubscription(event)">
+                    <div class="form-group">
+                        <label class="form-label">Plan</label>
+                        <select id="sub-plan-select" class="form-control" onchange="updateSubTotal()">
+                            <option value="450">Standard Plan · 450 EGP / month</option>
+                            <option value="1200">3-Month Plan · 1,200 EGP</option>
+                            <option value="2400">6-Month Plan · 2,400 EGP</option>
+                            <option value="4200">Yearly · 4,200 EGP</option>
+                        </select>
+                    </div>
+                    <div class="two-col-grid" style="margin-bottom: 0">
+                        <div class="form-group">
+                            <label class="form-label">Start Date</label
+                            ><input type="text" class="form-control" value="28 Nov 2026" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Payment Method</label>
+                            <select class="form-control">
+                                <option>Cash</option>
+                                <option>Card</option>
+                                <option>Vodafone Cash</option>
+                                <option>Bank Transfer</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin: 12px 0">
+                        <div>
+                            <span class="form-label">TOTAL</span
+                            ><strong id="sub-total-amount" style="font-size: 22px">450 EGP</strong>
+                        </div>
+                        <span style="font-size: 12px; color: var(--text-muted)">ends 28 Dec 2026</span>
+                    </div>
+                    <div
+                        style="
+                            background: var(--bg-subtle);
+                            color: var(--sidebar-bg);
+                            padding: 10px;
+                            border-radius: 8px;
+                            font-size: 12px;
+                            text-align: center;
+                            margin-bottom: 16px;
+                            font-weight: 600;
+                        ">
+                        Activates immediately and appears in Payments.
+                    </div>
+                    <div style="display: flex; gap: 10px">
+                        <button type="submit" class="btn btn-primary" style="flex: 1">Add subscription</button>
+                        <button
+                            type="button"
+                            class="btn btn-outline"
+                            style="flex: 1"
+                            onclick="closeModal('modal-add-sub')">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- النافذة 2: تجميد العضوية (صورة 25) -->
+        <div id="modal-freeze-member" class="modal-overlay">
+            <div class="modal-box" style="text-align: center">
+                <div class="modal-icon" style="background: var(--yellow-bg); color: var(--yellow-text)">||</div>
+                <h2>Freeze membership?</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
+                    Check-ins pause while frozen. The remaining days on subscription are kept.
+                </p>
+                <div class="form-group">
+                    <label class="form-label">Freeze Until</label
+                    ><input type="text" class="form-control" value="28 Dec 2026" />
+                </div>
+                <div style="display: flex; gap: 10px">
+                    <button class="btn btn-outline" style="flex: 1" onclick="closeModal('modal-freeze-member')">
+                        Keep active
+                    </button>
+                    <button class="btn btn-primary" style="flex: 1" onclick="confirmFreeze()">Freeze membership</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- النافذة 3: حذف العضو (صورة 26) -->
+        <div id="modal-delete-member" class="modal-overlay">
+            <div class="modal-box" style="text-align: center">
+                <div class="modal-icon" style="background: var(--red-bg); color: var(--red-text)">!</div>
+                <h2>Delete member?</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
+                    This removes profile, subscriptions and check-in history. Payments stay in your records.
+                </p>
+                <div
+                    style="
+                        background: var(--red-bg);
+                        color: var(--red-text);
+                        padding: 8px;
+                        border-radius: 8px;
+                        font-size: 12px;
+                        font-weight: 700;
+                        margin-bottom: 16px;
+                    ">
+                    This action can't be undone.
+                </div>
+                <div style="display: flex; gap: 10px">
+                    <button class="btn btn-outline" style="flex: 1" onclick="closeModal('modal-delete-member')">
+                        Cancel
+                    </button>
+                    <a href="members.html" class="btn btn-danger" style="flex: 1">Delete member</a>
+                </div>
+            </div>
+        </div>
+        <script src="../js/mock-data.js"></script>
+        <script src="../js/ui-helpers.js"></script>
+        <script src="../js/sidebar.js"></script>
+        <script>
+            let currentMember = MOCK_DATA.members[0];
+
+            function loadMemberProfile() {
+                const params = new URLSearchParams(window.location.search);
+                const id = params.get("id");
+                if (id) {
+                    const found = MOCK_DATA.members.find((m) => m.id === id);
+                    if (found) currentMember = found;
+                }
+
+                const initials = window.GYM_I18N.getInitials(currentMember.name);
+                document.getElementById("prof-title-name").textContent = currentMember.name;
+                document.getElementById("prof-card-name").textContent = currentMember.name;
+                document.getElementById("prof-initials").textContent = initials;
+                document.getElementById("prof-status-badge").innerHTML = renderStatusBadge(currentMember.status);
+                document.getElementById("prof-sub-info").textContent =
+                    `${currentMember.id} · Joined ${currentMember.joined || "14 Mar 2025"} · ${currentMember.branch || "Branch 1"}`;
+                document.getElementById("prof-phone").textContent = currentMember.phone;
+                document.getElementById("prof-email").textContent = currentMember.email || "Not provided";
+                document.getElementById("prof-emergency").textContent = currentMember.emergency || "Not provided";
+                document.getElementById("prof-notes").textContent = currentMember.notes || "No notes yet.";
+                document.getElementById("prof-last-visit").textContent = currentMember.lastVisit;
+                document.getElementById("prof-current-plan").textContent =
+                    currentMember.status === "Expired" ? "None" : currentMember.plan;
+                document.getElementById("sub-modal-member").textContent = `${currentMember.name} · ${currentMember.id}`;
+            }
+
+            function switchProfileTab(btn, panelId) {
+                document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                document.querySelectorAll(".ptab-panel").forEach((p) => (p.style.display = "none"));
+                document.getElementById(panelId).style.display = "block";
+            }
+
+            function openEditMode() {
+                document.getElementById("edit-name").value = currentMember.name;
+                document.getElementById("edit-phone").value = currentMember.phone;
+                document.getElementById("edit-email").value = currentMember.email || "";
+                document.getElementById("edit-dob").value = currentMember.dob || "";
+                document.getElementById("edit-emergency").value = currentMember.emergency || "";
+                document.getElementById("edit-notes").value = currentMember.notes || "";
+                switchView("view-edit-member");
+            }
+
+            function saveMemberEdits(e) {
+                e.preventDefault();
+                currentMember.name = document.getElementById("edit-name").value;
+                currentMember.phone = document.getElementById("edit-phone").value;
+                currentMember.email = document.getElementById("edit-email").value;
+                currentMember.emergency = document.getElementById("edit-emergency").value;
+                currentMember.notes = document.getElementById("edit-notes").value;
+                loadMemberProfile();
+                switchView("view-profile");
+            }
+
+            function updateSubTotal() {
+                const price = document.getElementById("sub-plan-select").value;
+                document.getElementById("sub-total-amount").textContent = price + " EGP";
+            }
+
+            function activateSubscription(e) {
+                e.preventDefault();
+                currentMember.status = "Active";
+                currentMember.plan = "Standard Plan";
+                loadMemberProfile();
+                closeModal("modal-add-sub");
+            }
+
+            function confirmFreeze() {
+                currentMember.status = "Frozen";
+                loadMemberProfile();
+                closeModal("modal-freeze-member");
+                switchView("view-profile");
+            }
+
+            document.addEventListener("DOMContentLoaded", loadMemberProfile);
+        </script>
+    </body>
+</html>
+

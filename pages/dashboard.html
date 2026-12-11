@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <script src="../js/i18n.js"></script>
+        <meta charset="UTF-8" />
+        <title>GymOS - Dashboard</title>
+        <link rel="stylesheet" href="../css/variables.css" />
+        <link rel="stylesheet" href="../css/layout.css" />
+        <link rel="stylesheet" href="../css/components.css" />
+        <link rel="stylesheet" href="../css/rtl.css" />
+    </head>
+    <body>
+        <!-- القائمة الجانبية الموحدة (يتم رسمها تلقائياً عبر sidebar.js) -->
+        <aside class="sidebar" id="app-sidebar"></aside>
+
+        <main class="main-content">
+            <!-- شريط تجربة الصلاحيات -->
+            <div class="role-switcher">
+                <strong>Preview Role:</strong>
+                <button onclick="changeDashboardRole('OWN-01')" id="btn-OWN-01">Owner (Ahmed)</button>
+                <button onclick="changeDashboardRole('REC-01')" id="btn-REC-01">Reception (Mariam)</button>
+                <button onclick="changeDashboardRole('ST-04')" id="btn-ST-04">Accountant (Dina)</button>
+                <button onclick="changeDashboardRole('ST-05')" id="btn-ST-05">Trainer (Hany)</button>
+                <button onclick="switchView('view-denied')" style="margin-left: auto; color: var(--red-text)">
+                    Test Access Denied
+                </button>
+            </div>
+
+            <!-- 1. لوحة تحكم المالك (صورة 45) -->
+            <div id="view-owner" class="sub-view active">
+                <div class="page-header">
+                    <div>
+                        <h1>Good evening, Ahmed</h1>
+                        <p>Friday, 27 November 2026 · All branches</p>
+                    </div>
+                </div>
+
+                <div class="stats-grid-4">
+                    <div class="card stat-card">
+                        <div class="stat-label">Members</div>
+                        <div class="stat-value">248</div>
+                        <div class="stat-sub">+6 this month</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Collected This Month</div>
+                        <div class="stat-value">86,400</div>
+                        <div class="stat-sub">EGP · cash + wallet</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Expenses This Month</div>
+                        <div class="stat-value">45,150</div>
+                        <div class="stat-sub">EGP · incl. salaries</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Net Profit</div>
+                        <div class="stat-value">41,250</div>
+                        <div class="stat-sub">EGP · owner only</div>
+                    </div>
+                </div>
+
+                <div class="card table-container" style="margin-bottom: 24px">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px">
+                        <strong>NEEDS YOUR APPROVAL</strong>
+                        <span class="badge badge-yellow">3 requests</span>
+                    </div>
+                    <table>
+                        <tr>
+                            <td>
+                                <strong>Delete member · Menna Samy</strong><br /><span
+                                    style="font-size: 12px; color: var(--text-muted)"
+                                    >From ST-01 Mariam · 8:12 PM</span
+                                >
+                            </td>
+                            <td style="text-align: right">
+                                <button class="btn btn-primary" onclick="this.closest('tr').remove()">Approve</button>
+                                <button class="btn btn-outline" onclick="this.closest('tr').remove()">Reject</button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <strong>10% discount · 3-Month Plan</strong><br /><span
+                                    style="font-size: 12px; color: var(--text-muted)"
+                                    >From ST-02 Omar · 6:40 PM</span
+                                >
+                            </td>
+                            <td style="text-align: right">
+                                <button class="btn btn-primary" onclick="this.closest('tr').remove()">Approve</button>
+                                <button class="btn btn-outline" onclick="this.closest('tr').remove()">Reject</button>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2. لوحة تحكم الاستقبال (صور 24 و 30) -->
+            <div id="view-reception" class="sub-view">
+                <div class="page-header">
+                    <div>
+                        <h1>Good evening, Mariam</h1>
+                        <p>Friday, 27 November 2026 · Branch 1</p>
+                    </div>
+                </div>
+
+                <div class="stats-grid-3">
+                    <div class="card stat-card">
+                        <div class="stat-label">Check-ins Today</div>
+                        <div class="stat-value">37</div>
+                        <div class="stat-sub">Peak 7–9 PM</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Outstanding Balances</div>
+                        <div class="stat-value">5</div>
+                        <div class="stat-sub">Collect on next visit</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">New Members Today</div>
+                        <div class="stat-value">3</div>
+                        <div class="stat-sub">Added by you</div>
+                    </div>
+                </div>
+
+                <div
+                    class="card"
+                    style="
+                        margin-bottom: 24px;
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        flex-wrap: wrap;
+                        gap: 12px;
+                    ">
+                    <div>
+                        <strong>QUICK ACTIONS</strong>
+                        <p style="font-size: 12px; color: var(--text-muted)">Only the actions your ID allows.</p>
+                    </div>
+                    <div style="display: flex; gap: 10px">
+                        <a href="checkin.html" class="btn btn-primary">New check-in</a>
+                        <a href="members.html" class="btn btn-outline">Add member</a>
+                        <a href="payments.html" class="btn btn-outline">Record payment</a>
+                    </div>
+                </div>
+
+                <div class="card table-container">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 12px">
+                        <strong>TODAY'S CHECK-INS</strong>
+                        <a
+                            href="checkin.html"
+                            style="font-size: 13px; color: var(--primary-btn); font-weight: 600; text-decoration: none"
+                            >Open Check-in</a
+                        >
+                    </div>
+                    <table>
+                        <tr>
+                            <td>Salma Adel</td>
+                            <td>9:12 PM</td>
+                            <td><span class="badge badge-green">Granted</span></td>
+                        </tr>
+                        <tr>
+                            <td>Karim Nabil</td>
+                            <td>8:47 PM</td>
+                            <td><span class="badge badge-yellow">Exception</span></td>
+                        </tr>
+                        <tr>
+                            <td>Nour Hassan</td>
+                            <td>8:20 PM</td>
+                            <td><span class="badge badge-blue">Frozen</span></td>
+                        </tr>
+                        <tr>
+                            <td>Omar Tarek</td>
+                            <td>7:31 PM</td>
+                            <td><span class="badge badge-red">Expired</span></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+            <!-- 3. لوحة تحكم المحاسب (صورة 31) -->
+            <div id="view-accountant" class="sub-view">
+                <div class="page-header">
+                    <div>
+                        <h1>Good evening, Dina</h1>
+                        <p>Friday, 27 November 2026 · Branch 1</p>
+                    </div>
+                    <a href="reports.html" class="btn btn-primary">Open Reports</a>
+                </div>
+                <div class="stats-grid-3">
+                    <div class="card stat-card">
+                        <div class="stat-label">Revenue · Nov</div>
+                        <div class="stat-value">86,400</div>
+                        <div class="stat-sub">EGP</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Expenses · Nov</div>
+                        <div class="stat-value">32,150</div>
+                        <div class="stat-sub">EGP</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Salaries Due</div>
+                        <div class="stat-value">9,000</div>
+                        <div class="stat-sub">EGP · 1 Dec</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. لوحة تحكم المدرب (صورة 32) -->
+            <div id="view-trainer" class="sub-view">
+                <div class="page-header">
+                    <div>
+                        <h1>Good evening, Hany</h1>
+                        <p>Friday, 27 November 2026 · Branch 1</p>
+                    </div>
+                    <a href="checkin.html" class="btn btn-primary">Mark attendance</a>
+                </div>
+                <div class="stats-grid-3">
+                    <div class="card stat-card">
+                        <div class="stat-label">My Classes Today</div>
+                        <div class="stat-value">4</div>
+                        <div class="stat-sub">Next: 6:00 PM Strength</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">My Members</div>
+                        <div class="stat-value">22</div>
+                        <div class="stat-sub">Assigned to you</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Check-ins in My Classes</div>
+                        <div class="stat-value">31</div>
+                        <div class="stat-sub">Today</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. شاشة حظر الوصول (صورة 33) -->
+            <div id="view-denied" class="sub-view">
+                <div class="card" style="max-width: 450px; margin: 60px auto; text-align: center; padding: 40px">
+                    <div style="font-size: 32px; margin-bottom: 12px">🔒</div>
+                    <h2 style="margin-bottom: 8px">Your ID can't open this page</h2>
+                    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 24px">
+                        The owner hasn't turned on this page for your ID.<br />Ask the owner if you need access.
+                    </p>
+                    <button
+                        class="btn btn-primary"
+                        onclick="changeDashboardRole(localStorage.getItem('gym_user_role') || 'OWN-01')">
+                        Back to dashboard
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <script src="../js/mock-data.js"></script>
+        <script src="../js/ui-helpers.js"></script>
+        <script src="../js/sidebar.js"></script>
+        <script>
+            const viewMap = {
+                "OWN-01": "view-owner",
+                "REC-01": "view-reception",
+                "ST-04": "view-accountant",
+                "ST-05": "view-trainer"
+            };
+
+            function changeDashboardRole(roleId) {
+                localStorage.setItem("gym_user_role", roleId);
+                renderSidebar(); // إعادة رسم القائمة الجانبية فوراً لتتطابق مع الدور
+
+                document.querySelectorAll(".role-switcher button").forEach((b) => b.classList.remove("active"));
+                const btn = document.getElementById("btn-" + roleId);
+                if (btn) btn.classList.add("active");
+
+                switchView(viewMap[roleId] || "view-owner");
+            }
+
+            document.addEventListener("DOMContentLoaded", () => {
+                const saved = localStorage.getItem("gym_user_role") || "OWN-01";
+                changeDashboardRole(saved);
+            });
+        </script>
+    </body>
+</html>
+

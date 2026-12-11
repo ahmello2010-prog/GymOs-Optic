@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <script src="../js/i18n.js"></script>
+        <meta charset="UTF-8" />
+        <title>GymOS - Subscriptions & Renewals</title>
+        <link rel="stylesheet" href="../css/variables.css" />
+        <link rel="stylesheet" href="../css/layout.css" />
+        <link rel="stylesheet" href="../css/components.css" />
+        <link rel="stylesheet" href="../css/rtl.css" />
+        <style>
+            .two-col {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 16px;
+            }
+            .duration-pills {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 8px;
+                margin-bottom: 16px;
+            }
+            .pill-opt {
+                padding: 8px;
+                text-align: center;
+                border: 1px solid var(--border-color);
+                border-radius: var(--radius-sm);
+                font-size: 13px;
+                cursor: pointer;
+                background: var(--bg-subtle);
+                font-weight: 600;
+            }
+            .pill-opt.selected {
+                background: #ffffff;
+                border-color: var(--primary-btn);
+                color: var(--primary-btn);
+            }
+        </style>
+    </head>
+    <body>
+        <!-- القائمة الجانبية الموحدة -->
+        <aside class="sidebar" id="app-sidebar"></aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h1>Subscriptions</h1>
+                    <p>Plans members can buy, and who is about to renew.</p>
+                </div>
+                <button class="btn btn-primary" onclick="openPlanModal('add')">+ Add plan</button>
+            </div>
+
+            <!-- التبويبات الرئيسية -->
+            <div class="tabs-bar">
+                <button class="tab-btn active" onclick="switchSubsTab(this, 'tab-plans')">Plans</button>
+                <button class="tab-btn" onclick="switchSubsTab(this, 'tab-renewals')">Renewals</button>
+            </div>
+
+            <!-- 1. تبويب الباقات (صورة 36) -->
+            <div id="tab-plans" class="subs-panel">
+                <div class="card table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Plan</th>
+                                <th>Duration</th>
+                                <th>Price</th>
+                                <th>Freeze Days</th>
+                                <th>Active Members</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="plans-table-body">
+                            <!-- يتم تعبئة البيانات تلقائياً من mock-data.js -->
+                        </tbody>
+                    </table>
+                </div>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                    Changing a price does not change subscriptions that are already running.
+                </p>
+            </div>
+            <!-- 2. تبويب التجديدات (صور 18، 34، 39) -->
+            <div id="tab-renewals" class="subs-panel" style="display: none">
+                <div class="stats-grid-3">
+                    <div class="card stat-card">
+                        <div class="stat-label">Expiring This Week</div>
+                        <div class="stat-value">12</div>
+                        <div class="stat-sub">members</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Expired, Not Renewed</div>
+                        <div class="stat-value">9</div>
+                        <div class="stat-sub">last 30 days</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Renewed This Month</div>
+                        <div class="stat-value">38</div>
+                        <div class="stat-sub" style="color: var(--green-text)">86% renewal rate</div>
+                    </div>
+                </div>
+
+                <div class="card table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Member</th>
+                                <th>Plan</th>
+                                <th>Ends</th>
+                                <th>Days Left</th>
+                                <th>Balance</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <strong>Karim Nabil</strong><br /><span
+                                        style="font-size: 12px; color: var(--text-muted)"
+                                        >01X 7712 3004</span
+                                    >
+                                </td>
+                                <td>Standard Plan</td>
+                                <td>20 Nov 2026</td>
+                                <td>Expired</td>
+                                <td>0 EGP</td>
+                                <td><span class="badge badge-red">Expired</span></td>
+                                <td style="text-align: right">
+                                    <a
+                                        href="subscription-details.html"
+                                        style="
+                                            color: var(--primary-btn);
+                                            font-weight: 600;
+                                            font-size: 13px;
+                                            text-decoration: none;
+                                        "
+                                        >Renew</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <strong>Huda Ali</strong><br /><span
+                                        style="font-size: 12px; color: var(--text-muted)"
+                                        >01X 9420 1133</span
+                                    >
+                                </td>
+                                <td>Monthly</td>
+                                <td>25 Nov 2026</td>
+                                <td>Expired</td>
+                                <td>0 EGP</td>
+                                <td><span class="badge badge-red">Expired</span></td>
+                                <td style="text-align: right">
+                                    <a
+                                        href="subscription-details.html"
+                                        style="
+                                            color: var(--primary-btn);
+                                            font-weight: 600;
+                                            font-size: 13px;
+                                            text-decoration: none;
+                                        "
+                                        >Renew</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <strong>Ibrahim Ashraf</strong><br /><span
+                                        style="font-size: 12px; color: var(--text-muted)"
+                                        >01X 3318 7720</span
+                                    >
+                                </td>
+                                <td>Monthly</td>
+                                <td>1 Dec 2026</td>
+                                <td>3 days</td>
+                                <td>0 EGP</td>
+                                <td><span class="badge badge-yellow">Ending soon</span></td>
+                                <td style="text-align: right">
+                                    <a
+                                        href="subscription-details.html"
+                                        style="
+                                            color: var(--primary-btn);
+                                            font-weight: 600;
+                                            font-size: 13px;
+                                            text-decoration: none;
+                                        "
+                                        >Renew</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <strong>Rana Samir</strong><br /><span
+                                        style="font-size: 12px; color: var(--text-muted)"
+                                        >01X 5540 8821</span
+                                    >
+                                </td>
+                                <td>3-Month Plan</td>
+                                <td>2 Dec 2026</td>
+                                <td>4 days</td>
+                                <td style="color: var(--yellow-text); font-weight: 700">600 EGP</td>
+                                <td><span class="badge badge-yellow">Ending soon</span></td>
+                                <td style="text-align: right">
+                                    <a
+                                        href="subscription-details.html"
+                                        style="
+                                            color: var(--primary-btn);
+                                            font-weight: 600;
+                                            font-size: 13px;
+                                            text-decoration: none;
+                                        "
+                                        >Renew</a
+                                    >
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <!-- نافذة إضافة / تعديل باقة (صور 37 و 38) -->
+        <div id="modal-plan" class="modal-overlay">
+            <div class="modal-box">
+                <h2 id="plan-modal-title" style="margin-bottom: 4px">Add plan</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px">
+                    Plans appear when staff add a subscription.
+                </p>
+
+                <form onsubmit="savePlan(event)">
+                    <div class="form-group">
+                        <label class="form-label">Plan Name</label>
+                        <input
+                            type="text"
+                            id="plan-name-input"
+                            class="form-control"
+                            placeholder="e.g. Summer 2-Month"
+                            required />
+                    </div>
+
+                    <label class="form-label">Duration</label>
+                    <div class="duration-pills" id="duration-group">
+                        <div class="pill-opt selected" onclick="selectDuration(this, '1 month')">1 month</div>
+                        <div class="pill-opt" onclick="selectDuration(this, '3 months')">3 months</div>
+                        <div class="pill-opt" onclick="selectDuration(this, '6 months')">6 months</div>
+                        <div class="pill-opt" onclick="selectDuration(this, '12 months')">12 months</div>
+                    </div>
+
+                    <div class="two-col">
+                        <div class="form-group">
+                            <label class="form-label">Price (EGP)</label>
+                            <input type="number" id="plan-price-input" class="form-control" value="400" required />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Freeze Days Allowed</label>
+                            <input type="number" id="plan-freeze-input" class="form-control" value="7" required />
+                        </div>
+                    </div>
+
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin: 12px 0 20px">
+                        <div>
+                            <strong style="font-size: 13px">Active, can be sold</strong><br />
+                            <span style="font-size: 12px; color: var(--text-muted)"
+                                >Turn off to hide this plan from new subscriptions</span
+                            >
+                        </div>
+                        <input
+                            type="checkbox"
+                            id="plan-active-check"
+                            checked
+                            style="width: 18px; height: 18px; accent-color: var(--primary-btn)" />
+                    </div>
+
+                    <div style="display: flex; gap: 10px; justify-content: flex-end">
+                        <button type="button" class="btn btn-outline" onclick="closeModal('modal-plan')">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save plan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <script src="../js/mock-data.js"></script>
+        <script src="../js/ui-helpers.js"></script>
+        <script src="../js/sidebar.js"></script>
+        <script>
+            let editingPlanIndex = -1;
+            let selectedDuration = "1 month";
+
+            function switchSubsTab(btn, panelId) {
+                document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                document.querySelectorAll(".subs-panel").forEach((p) => (p.style.display = "none"));
+                document.getElementById(panelId).style.display = "block";
+            }
+
+            function renderPlansTable() {
+                const tbody = document.getElementById("plans-table-body");
+                tbody.innerHTML = MOCK_DATA.plans
+                    .map(
+                        (p, index) => `
+        <tr>
+          <td><strong>${p.name}</strong></td>
+          <td>${p.duration}</td>
+          <td><strong>${p.price.toLocaleString()} EGP</strong></td>
+          <td>${p.freezeDays} days</td>
+          <td>${p.activeMembers}</td>
+          <td>${renderStatusBadge(p.status)}</td>
+          <td style="text-align:right;">
+            <a href="#" onclick="openPlanModal('edit', ${index}); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Edit</a>
+          </td>
+        </tr>
+      `
+                    )
+                    .join("");
+            }
+
+            function selectDuration(el, val) {
+                document.querySelectorAll(".pill-opt").forEach((opt) => opt.classList.remove("selected"));
+                el.classList.add("selected");
+                selectedDuration = val;
+            }
+
+            function openPlanModal(mode, index = -1) {
+                editingPlanIndex = index;
+                if (mode === "edit" && index >= 0) {
+                    const plan = MOCK_DATA.plans[index];
+                    document.getElementById("plan-modal-title").textContent = "Edit plan";
+                    document.getElementById("plan-name-input").value = plan.name;
+                    document.getElementById("plan-price-input").value = plan.price;
+                    document.getElementById("plan-freeze-input").value = plan.freezeDays;
+                    document.getElementById("plan-active-check").checked = plan.status === "Active";
+                } else {
+                    document.getElementById("plan-modal-title").textContent = "Add plan";
+                    document.getElementById("plan-name-input").value = "";
+                    document.getElementById("plan-price-input").value = 0;
+                    document.getElementById("plan-freeze-input").value = 7;
+                    document.getElementById("plan-active-check").checked = true;
+                }
+                openModal("modal-plan");
+            }
+
+            function savePlan(e) {
+                e.preventDefault();
+                const planObj = {
+                    id: "PL-0" + (MOCK_DATA.plans.length + 1),
+                    name: document.getElementById("plan-name-input").value,
+                    duration: selectedDuration,
+                    price: Number(document.getElementById("plan-price-input").value),
+                    freezeDays: Number(document.getElementById("plan-freeze-input").value),
+                    activeMembers: editingPlanIndex >= 0 ? MOCK_DATA.plans[editingPlanIndex].activeMembers : 0,
+                    status: document.getElementById("plan-active-check").checked ? "Active" : "Hidden"
+                };
+
+                if (editingPlanIndex >= 0) {
+                    MOCK_DATA.plans[editingPlanIndex] = planObj;
+                } else {
+                    MOCK_DATA.plans.push(planObj);
+                }
+                renderPlansTable();
+                closeModal("modal-plan");
+            }
+
+            document.addEventListener("DOMContentLoaded", renderPlansTable);
+        </script>
+    </body>
+</html>
+

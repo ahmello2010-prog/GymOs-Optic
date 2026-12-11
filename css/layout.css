@@ -1,0 +1,162 @@
+/* تصفير الهوامش الافتراضية وضبط الخط */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family:
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        sans-serif;
+}
+
+body {
+    background-color: var(--bg-main);
+    color: var(--text-dark);
+    display: flex;
+    min-height: 100vh;
+}
+
+/* القائمة الجانبية الثابتة */
+.sidebar {
+    width: var(--sidebar-width);
+    background-color: var(--sidebar-bg);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 24px 16px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    z-index: 100;
+}
+
+.brand h2 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+}
+.brand span {
+    font-size: 12px;
+    color: #d6c7b2;
+    display: block;
+    margin-top: 2px;
+}
+
+.nav-links {
+    list-style: none;
+    margin-top: 28px;
+    flex-grow: 1;
+    overflow-y: auto;
+}
+.nav-links li {
+    margin-bottom: 6px;
+}
+.nav-links a {
+    display: block;
+    padding: 11px 16px;
+    color: var(--text-sidebar);
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    transition:
+        background 0.2s,
+        color 0.2s;
+}
+.nav-links a:hover,
+.nav-links a.active {
+    background-color: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+/* تذييل القائمة الجانبية (الفرع والمستخدم) */
+.sidebar-footer {
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    padding-top: 16px;
+}
+.branch-select {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.25);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 8px 10px;
+    border-radius: 6px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    outline: none;
+}
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+.user-details div {
+    font-size: 13px;
+    font-weight: 600;
+}
+.user-details span {
+    font-size: 11px;
+    color: #d6c7b2;
+    display: block;
+}
+.signout-link {
+    display: block;
+    color: #d6c7b2;
+    font-size: 11px;
+    margin-top: 12px;
+    text-decoration: none;
+}
+.signout-link:hover {
+    color: #ffffff;
+}
+
+/* منطقة المحتوى الرئيسي */
+.main-content {
+    margin-left: var(--sidebar-width);
+    padding: 32px 40px;
+    width: calc(100% - var(--sidebar-width));
+}
+
+/* ترويسة الصفحة الموحدة */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 24px;
+    gap: 16px;
+}
+.page-header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+.page-header p {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+/* إخفاء وإظهار الأقسام الفرعية */
+.sub-view {
+    display: none;
+}
+.sub-view.active {
+    display: block;
+}

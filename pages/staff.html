@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <script src="../js/i18n.js"></script>
+        <meta charset="UTF-8" />
+        <title>GymOS - Staff & Access</title>
+        <link rel="stylesheet" href="../css/variables.css" />
+        <link rel="stylesheet" href="../css/layout.css" />
+        <link rel="stylesheet" href="../css/components.css" />
+        <link rel="stylesheet" href="../css/rtl.css" />
+        <style>
+            .staff-edit-grid {
+                display: grid;
+                grid-template-columns: 1fr 1.4fr 0.9fr;
+                gap: 20px;
+                align-items: start;
+            }
+            .toggle-row {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 10px 0;
+                border-bottom: 1px solid var(--bg-subtle);
+                font-size: 13px;
+            }
+            .toggle-row:last-child {
+                border-bottom: none;
+            }
+            .toggle-switch {
+                width: 38px;
+                height: 20px;
+                accent-color: var(--primary-btn);
+                cursor: pointer;
+            }
+            .preview-sidebar {
+                background: var(--sidebar-bg);
+                color: #fff;
+                border-radius: var(--radius-md);
+                padding: 16px;
+                margin-bottom: 12px;
+            }
+            .preview-item {
+                padding: 8px 12px;
+                border-radius: 6px;
+                font-size: 13px;
+                color: #e8dfd1;
+                margin-bottom: 4px;
+            }
+            .preview-item.active {
+                background: rgba(255, 255, 255, 0.16);
+                color: #fff;
+                font-weight: 600;
+            }
+            .quick-titles {
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+                margin-bottom: 16px;
+            }
+            .title-pill {
+                padding: 5px 12px;
+                border: 1px solid var(--border-color);
+                border-radius: 20px;
+                font-size: 12px;
+                cursor: pointer;
+                background: #fff;
+                font-weight: 600;
+            }
+            .title-pill.active {
+                background: var(--sidebar-bg);
+                color: #fff;
+                border-color: var(--sidebar-bg);
+            }
+        </style>
+    </head>
+    <body>
+        <!-- القائمة الجانبية الموحدة -->
+        <aside class="sidebar" id="app-sidebar"></aside>
+
+        <main class="main-content">
+            <!-- 1. الشاشة الرئيسية: جدول الموظفين (صورة 42) -->
+            <div id="view-staff-list" class="sub-view active">
+                <div class="page-header">
+                    <div>
+                        <h1>Staff & access</h1>
+                        <p>
+                            There are no fixed roles. Add any staff member and choose exactly what their ID can see and
+                            do.
+                        </p>
+                    </div>
+                    <button class="btn btn-primary" onclick="openStaffEditor('add')">+ Add staff (new ID)</button>
+                </div>
+
+                <div class="card table-container" style="margin-bottom: 24px">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Job Title</th>
+                                <th>Can Access</th>
+                                <th>Status</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="staff-table-body">
+                            <!-- يتم تعبئة الصفوف عبر الجافاسكريبت -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card" style="background: var(--bg-subtle)">
+                    <strong style="font-size: 12px; color: var(--sidebar-bg); display: block; margin-bottom: 8px"
+                        >HOW IT WORKS</strong
+                    >
+                    <ol style="font-size: 13px; color: var(--text-dark); padding-left: 18px; line-height: 1.8">
+                        <li>
+                            The owner adds a staff member (receptionist, trainer, accountant, cleaner, anyone) and gets
+                            a new ID.
+                        </li>
+                        <li>
+                            The owner picks the pages and actions that this ID can use. Two receptionists can have
+                            different access.
+                        </li>
+                        <li>Staff sign in with their ID and only see what the owner turned on.</li>
+                    </ol>
+                </div>
+            </div>
+            <!-- 2. الشاشة الفرعية: إضافة أو تعديل صلاحيات موظف -->
+            <div id="view-staff-editor" class="sub-view">
+                <div class="page-header">
+                    <div>
+                        <a
+                            href="#"
+                            onclick="switchView('view-staff-list'); return false;"
+                            style="font-size: 13px; color: var(--primary-btn); text-decoration: none; font-weight: 600"
+                            >← Staff & access</a
+                        >
+                        <h1 id="editor-heading" style="margin-top: 6px">Edit access · Mariam</h1>
+                        <p>Choose exactly what this ID can open and do. Same screen for any staff member.</p>
+                    </div>
+                </div>
+
+                <div class="staff-edit-grid">
+                    <!-- العمود 1: بيانات الموظف -->
+                    <div class="card">
+                        <div class="form-group">
+                            <label class="form-label">Full Name</label>
+                            <input type="text" id="st-name" class="form-control" value="Mariam" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Job Title</label>
+                            <input type="text" id="st-title" class="form-control" value="Receptionist" />
+                        </div>
+                        <div class="quick-titles">
+                            <span class="title-pill active" onclick="applyPreset(this, 'Receptionist')"
+                                >Receptionist</span
+                            >
+                            <span class="title-pill" onclick="applyPreset(this, 'Trainer')">Trainer</span>
+                            <span class="title-pill" onclick="applyPreset(this, 'Accountant')">Accountant</span>
+                            <span class="title-pill" onclick="applyPreset(this, 'Cleaner')">Cleaner</span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Staff ID</label>
+                            <strong id="st-id-display" style="font-size: 20px; color: var(--sidebar-bg)">ST-01</strong>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Branch</label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                value="Branch 1"
+                                readonly
+                                style="background: var(--bg-main)" />
+                        </div>
+                        <div style="display: flex; gap: 10px; margin-top: 16px">
+                            <button type="button" class="btn btn-primary" style="flex: 1" onclick="saveStaffData()">
+                                Save access
+                            </button>
+                            <button
+                                type="button"
+                                class="btn btn-outline"
+                                style="flex: 1"
+                                onclick="switchView('view-staff-list')">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- العمود 2: مفاتيح الصفحات والإجراءات الحساسة -->
+                    <div class="card">
+                        <span class="form-label" style="margin-bottom: 10px">PAGES THIS ID CAN OPEN</span>
+                        <div id="permissions-switches">
+                            <div class="toggle-row">
+                                <span>Members (registration)</span
+                                ><input
+                                    type="checkbox"
+                                    class="toggle-switch perm-check"
+                                    data-page="Members"
+                                    checked
+                                    onchange="updateLivePreview()" />
+                            </div>
+                            <div class="toggle-row">
+                                <span>Subscriptions</span
+                                ><input
+                                    type="checkbox"
+                                    class="toggle-switch perm-check"
+                                    data-page="Subscriptions"
+                                    onchange="updateLivePreview()" />
+                            </div>
+                            <div class="toggle-row">
+                                <span>Payments</span
+                                ><input
+                                    type="checkbox"
+                                    class="toggle-switch perm-check"
+                                    data-page="Payments"
+                                    checked
+                                    onchange="updateLivePreview()" />
+                            </div>
+                            <div class="toggle-row">
+                                <span>Check-in</span
+                                ><input
+                                    type="checkbox"
+                                    class="toggle-switch perm-check"
+                                    data-page="Check-in"
+                                    checked
+                                    onchange="updateLivePreview()" />
+                            </div>
+                            <div class="toggle-row">
+                                <span>Reports (profits)</span
+                                ><input
+                                    type="checkbox"
+                                    class="toggle-switch perm-check"
+                                    data-page="Reports"
+                                    onchange="updateLivePreview()" />
+                            </div>
+                            <div class="toggle-row">
+                                <span>Staff & access</span
+                                ><input
+                                    type="checkbox"
+                                    class="toggle-switch perm-check"
+                                    data-page="Staff & access"
+                                    onchange="updateLivePreview()" />
+                            </div>
+                            <div class="toggle-row">
+                                <span>Settings</span
+                                ><input
+                                    type="checkbox"
+                                    class="toggle-switch perm-check"
+                                    data-page="Settings"
+                                    onchange="updateLivePreview()" />
+                            </div>
+                        </div>
+
+                        <span class="form-label" style="margin: 18px 0 8px">SENSITIVE ACTIONS</span>
+                        <div class="toggle-row">
+                            <span>Delete a member</span><input type="checkbox" class="toggle-switch" />
+                        </div>
+                        <div class="toggle-row">
+                            <span>Give a discount</span><input type="checkbox" class="toggle-switch" />
+                        </div>
+                        <div class="toggle-row">
+                            <span>Refund a payment</span><input type="checkbox" class="toggle-switch" />
+                        </div>
+                    </div>
+
+                    <!-- العمود 3: المعاينة الحية للقائمة الجانبية كما يراها الموظف -->
+                    <div class="card">
+                        <span class="form-label" style="margin-bottom: 10px">WHAT THIS ID WILL SEE</span>
+                        <div class="preview-sidebar" id="live-sidebar-preview">
+                            <!-- يتم تحديثها تلقائياً -->
+                        </div>
+                        <p id="preview-count-text" style="font-size: 12px; color: var(--text-muted); line-height: 1.5">
+                            4 items instead of 8. Pages you switch off are hidden for this ID.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <script src="../js/mock-data.js"></script>
+        <script src="../js/ui-helpers.js"></script>
+        <script src="../js/sidebar.js"></script>
+        <script>
+            const staffList = [
+                {
+                    id: "OWN-01",
+                    name: "Ahmed",
+                    role: "Owner",
+                    access: [
+                        "Members",
+                        "Subscriptions",
+                        "Payments",
+                        "Check-in",
+                        "Reports",
+                        "Staff & access",
+                        "Settings"
+                    ],
+                    status: "Active"
+                },
+                {
+                    id: "ST-01",
+                    name: "Mariam",
+                    role: "Receptionist",
+                    access: ["Members", "Payments", "Check-in"],
+                    status: "Active"
+                },
+                {
+                    id: "ST-02",
+                    name: "Youssef",
+                    role: "Receptionist",
+                    access: ["Members", "Subscriptions"],
+                    status: "Active"
+                },
+                { id: "ST-03", name: "Sara", role: "Receptionist", access: ["Check-in"], status: "Active" },
+                { id: "ST-04", name: "Dina", role: "Accountant", access: ["Reports"], status: "Active" },
+                { id: "ST-05", name: "Hany", role: "Trainer", access: ["Members", "Check-in"], status: "Active" },
+                { id: "ST-06", name: "Mahmoud", role: "Cleaner", access: [], status: "Invited" }
+            ];
+
+            let currentEditingIndex = -1;
+
+            function renderStaffTable() {
+                const tbody = document.getElementById("staff-table-body");
+                tbody.innerHTML = staffList
+                    .map((st, idx) => {
+                        const initials = window.GYM_I18N.getInitials(st.name);
+                        const accessText =
+                            st.id === "OWN-01"
+                                ? "Everything"
+                                : st.access.length
+                                  ? st.access.join(", ")
+                                  : "No pages yet";
+                        const actionLink =
+                            st.id === "OWN-01"
+                                ? ""
+                                : `<a href="#" onclick="openStaffEditor('edit', ${idx}); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Edit access</a>`;
+                        return `
+          <tr>
+            <td><strong>${st.id}</strong></td>
+            <td>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div style="width:32px; height:32px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;">${initials}</div>
+                <strong>${st.name}</strong>
+              </div>
+            </td>
+            <td>${st.role}</td>
+            <td style="font-size:13px; color:var(--text-muted);">${accessText}</td>
+            <td>${renderStatusBadge(st.status === "Invited" ? "Pending" : "Active")}</td>
+            <td style="text-align:right;">${actionLink}</td>
+          </tr>
+        `;
+                    })
+                    .join("");
+            }
+
+            function openStaffEditor(mode, idx = -1) {
+                currentEditingIndex = idx;
+                if (mode === "edit" && idx >= 0) {
+                    const st = staffList[idx];
+                    document.getElementById("editor-heading").textContent = "Edit access · " + st.name;
+                    document.getElementById("st-name").value = st.name;
+                    document.getElementById("st-title").value = st.role;
+                    document.getElementById("st-id-display").textContent = st.id;
+                    document.querySelectorAll(".perm-check").forEach((chk) => {
+                        chk.checked = st.access.includes(chk.getAttribute("data-page"));
+                    });
+                } else {
+                    document.getElementById("editor-heading").textContent = "Add staff";
+                    document.getElementById("st-name").value = "Kareem Adel";
+                    document.getElementById("st-title").value = "Trainer";
+                    document.getElementById("st-id-display").textContent = "ST-0" + staffList.length;
+                    document.querySelectorAll(".perm-check").forEach((chk) => {
+                        chk.checked = ["Members", "Check-in"].includes(chk.getAttribute("data-page"));
+                    });
+                }
+                updateLivePreview();
+                switchView("view-staff-editor");
+            }
+
+            function applyPreset(el, presetRole) {
+                document.querySelectorAll(".title-pill").forEach((p) => p.classList.remove("active"));
+                el.classList.add("active");
+                document.getElementById("st-title").value = presetRole;
+
+                const presets = {
+                    Receptionist: ["Members", "Subscriptions", "Payments", "Check-in"],
+                    Trainer: ["Members", "Check-in"],
+                    Accountant: ["Reports"],
+                    Cleaner: []
+                };
+                const allowed = presets[presetRole] || [];
+                document.querySelectorAll(".perm-check").forEach((chk) => {
+                    chk.checked = allowed.includes(chk.getAttribute("data-page"));
+                });
+                updateLivePreview();
+            }
+
+            function updateLivePreview() {
+                const checkedPages = ["Dashboard"];
+                document.querySelectorAll(".perm-check:checked").forEach((chk) => {
+                    checkedPages.push(chk.getAttribute("data-page"));
+                });
+
+                const previewBox = document.getElementById("live-sidebar-preview");
+                previewBox.innerHTML = checkedPages
+                    .map((p, i) => `<div class="preview-item ${i === 0 ? "active" : ""}">${p}</div>`)
+                    .join("");
+                document.getElementById("preview-count-text").textContent =
+                    `${checkedPages.length} items instead of 8. Pages you switch off are hidden for this ID.`;
+            }
+
+            function saveStaffData() {
+                const selectedAccess = [];
+                document
+                    .querySelectorAll(".perm-check:checked")
+                    .forEach((chk) => selectedAccess.push(chk.getAttribute("data-page")));
+
+                const staffObj = {
+                    id: document.getElementById("st-id-display").textContent,
+                    name: document.getElementById("st-name").value,
+                    role: document.getElementById("st-title").value,
+                    access: selectedAccess,
+                    status: "Active"
+                };
+
+                if (currentEditingIndex >= 0) {
+                    staffList[currentEditingIndex] = staffObj;
+                } else {
+                    staffList.push(staffObj);
+                }
+                renderStaffTable();
+                switchView("view-staff-list");
+            }
+
+            document.addEventListener("DOMContentLoaded", renderStaffTable);
+        </script>
+    </body>
+</html>
+
