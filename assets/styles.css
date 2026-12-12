@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Readex+Pro:wght@160..700&family=Roboto+Condensed:ital,wght@0,100..900;1,100..900&display=swap");
+
 /* ============================================================
    Optic GymOS — Header, Pure Black & Moving Gold Orbs
    ============================================================ */
@@ -31,7 +33,7 @@ body {
   margin: 0;
   background: var(--bg-black);
   color: var(--cream);
-  font-family: "Cairo", "Segoe UI", Tahoma, system-ui, sans-serif;
+  font-family: "Roboto Condensed", "Readex Pro", "Segoe UI", Tahoma, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -85,7 +87,7 @@ body {
 .top-nav__links a {
   position: relative;
   color: var(--cream-dim);
-  font-family: "Montserrat", "Segoe UI", Arial, sans-serif;
+  font-family: "Playfair Display", "Readex Pro", Georgia, serif;
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -113,6 +115,34 @@ body {
   transition: transform 0.28s var(--ease);
 }
 
+.top-nav__links .top-nav__signup {
+  padding: 10px 18px;
+  border: 1px solid Black;
+  border-radius: 999px;
+  background: rgb(198, 158, 0);
+  color: #ffffff;
+  box-shadow: 0 5px 18px Black;
+  transition:
+    background 0.25s var(--ease),
+    border-color 0.25s var(--ease),
+    transform 0.25s var(--ease);
+}
+
+.top-nav__links .top-nav__signup:hover {
+  border-color: #1f1f1f;
+  background: #a96d00;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.top-nav__links .top-nav__signup::after {
+  display: none;
+}
+
+.top-nav__links .top-nav__signup:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
 .top-nav__links a:hover::after,
 .top-nav__links a.active::after {
   transform: scaleX(1);
@@ -342,7 +372,7 @@ body {
 }
 
 .title__hi {
-  font-family: "Montserrat", "Segoe UI", Arial, sans-serif;
+  font-family: "Playfair Display", "Readex Pro", Georgia, serif;
   font-size: clamp(28px, 2.9vw, 38px);
   font-weight: 700;
   line-height: 1.06;
@@ -352,7 +382,7 @@ body {
 
 .title__word {
   margin-top: 3px;
-  font-family: "Montserrat", "Segoe UI", Arial, sans-serif;
+  font-family: "Playfair Display", "Readex Pro", Georgia, serif;
   font-size: clamp(28px, 2.9vw, 38px);
   font-weight: 800;
   line-height: 1.02;
@@ -464,7 +494,7 @@ body {
 
 .platform-count__number {
   color: var(--gold-hi);
-  font-family: "Montserrat", "Segoe UI", Arial, sans-serif;
+  font-family: "Playfair Display", "Readex Pro", Georgia, serif;
   font-size: 30px;
   font-weight: 800;
   line-height: 1;

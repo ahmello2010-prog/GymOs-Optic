@@ -50,7 +50,7 @@
     };
 
     function getLanguage() {
-        return localStorage.getItem("gym_lang") === "ar" ? "ar" : "en";
+        return localStorage.getItem("gym_lang") === "en" ? "en" : "ar";
     }
 
     const phrases = {
