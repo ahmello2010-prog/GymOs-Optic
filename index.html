@@ -1,170 +1,94 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
     <head>
-        <script src="./js/i18n.js"></script>
-        <script src="./js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>GymOS - Sign In</title>
-        <link rel="stylesheet" href="css/variables.css" />
-        <link rel="stylesheet" href="css/layout.css" />
-        <link rel="stylesheet" href="css/components.css" />
-        <link rel="stylesheet" href="./css/rtl.css" />
-        <style>
-            body.login-page {
-                justify-content: center;
-                align-items: center;
-                background-color: var(--bg-login);
-                padding: 20px;
-            }
-            .login-box {
-                width: 100%;
-                max-width: 410px;
-                padding: 20px 32px;
-                text-align: center;
-                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-            }
+        <title>Optic GymOS — Your Gym, in Sync</title>
 
-            .login-box .form-group {
-                margin-bottom: 8px;
-            }
+        <!-- Google Fonts: Montserrat & Cairo -->
+        <link rel="preconnect" href="https://googleapis.com" />
+        <link rel="preconnect" href="https://gstatic.com" crossorigin />
+        <link href="https://googleapis.com" rel="stylesheet" />
 
-            .login-box .form-label {
-                margin-bottom: 4px;
-                font-size: 10px;
-            }
-
-            .login-box .form-control {
-                padding: 8px 12px;
-            }
-            .login-logo-image {
-                display: block;
-                width: min(220px, 75%);
-                height: auto;
-                margin: 0 auto 8px;
-            }
-            .login-title {
-                font-size: 20px;
-                font-weight: 700;
-                margin-bottom: 4px;
-            }
-            .login-desc {
-                font-size: 12px;
-                color: var(--text-muted);
-                margin-bottom: 12px;
-            }
-            .forgot-link {
-                display: block;
-                text-align: right;
-                font-size: 12px;
-                color: var(--primary-btn);
-                text-decoration: none;
-                margin-top: 4px;
-                font-weight: 600;
-            }
-            .w-100 {
-                width: 100%;
-                margin-top: 4px;
-                padding: 10px;
-                font-size: 14px;
-            }
-            .login-footer {
-                margin-top: 12px;
-                padding-top: 10px;
-                border-top: 1px solid var(--border-color);
-                font-size: 12px;
-                color: var(--text-muted);
-                line-height: 1.6;
-            }
-            .switch-btn {
-                background: none;
-                border: none;
-                color: var(--primary-btn);
-                cursor: pointer;
-                font-weight: 700;
-                font-size: 12px;
-                margin-top: 6px;
-                text-decoration: underline;
-            }
-        </style>
+        <!-- Main Stylesheet -->
+        <link rel="stylesheet" href="assets/styles.css" />
     </head>
-    <body class="login-page">
-        <div class="card login-box">
-            <img class="login-logo-image" src="assets/gymos-logo-square.svg" alt="Optic GymOS" />
-
-            <!-- الشاشة 1: الدخول بالبريد الإلكتروني (صورة 20) -->
-            <div id="email-login" class="sub-view active">
-                <div class="login-title">Welcome back</div>
-                <div class="login-desc">Sign in to your gym workspace</div>
-
-                <form onsubmit="handleLogin(event, 'owner')">
-                    <div class="form-group">
-                        <label class="form-label" for="email">Email</label>
-                        <input type="email" id="email" class="form-control" placeholder="أدخل بريدك الإلكتروني" required />
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="email-pass">Password</label>
-                        <input type="password" id="email-pass" class="form-control" placeholder="••••••••" required />
-                        <a href="#" class="forgot-link" onclick="alert(window.GYM_I18N.translate('Password reset link sent to your email.'))"
-                            >Forgot password?</a
-                        >
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100">Sign in</button>
-                </form>
-
-                <div class="login-footer">
-                    Reception and owner accounts use the same sign in.<br />
-                    Branch access is set by the owner.<br />
-                    <button type="button" class="switch-btn" onclick="switchView('staff-login')">
-                        Sign in with your staff ID →
-                    </button>
-                </div>
+    <body>
+        <!-- Top Navigation Header -->
+        <header class="top-nav">
+            <div class="top-nav__container">
+                <a href="#" class="top-nav__logo">
+                    <img src="assets/gymos-logo.svg" alt="Optic GymOS" />
+                </a>
+                <nav class="top-nav__links">
+                    <a href="#" class="active">Main Page</a>
+                    <a href="#">Knowledge</a>
+                    <a href="#">Teamwork</a>
+                </nav>
             </div>
-            <!-- الشاشة 2: الدخول برقم تعريف الموظف (صورة 29) -->
-            <div id="staff-login" class="sub-view">
-                <div class="login-title">Sign in with your staff ID</div>
-                <div class="login-desc">Your ID decides which screens you see.</div>
+        </header>
 
-                <form onsubmit="handleLogin(event, 'staff')">
-                    <div class="form-group">
-                        <label class="form-label" for="staff-id">Staff ID</label>
-                        <input
-                            type="text"
-                            id="staff-id"
-                            class="form-control"
-                            placeholder="REC-01"
-                            value="REC-01"
-                            required />
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="staff-pass">Password</label>
-                        <input type="password" id="staff-pass" class="form-control" placeholder="••••••••" required />
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100">Sign in</button>
-                </form>
+        <!-- Main Welcome Screen -->
+        <main class="welcome">
+            <!-- Left Side: Curtain Video Stage -->
+            <section class="stage" aria-label="Gym training showcase">
+                <canvas id="curtain" class="stage__canvas"></canvas>
+                <div class="stage__shadow"></div>
+                <div class="stage__grade"></div>
+                <video
+                    id="gymVideo"
+                    class="stage__source"
+                    src="assets/gymmm.mp4"
+                    poster="assets/gym-poster.jpg"
+                    muted
+                    loop
+                    playsinline
+                    preload="auto"></video>
+            </section>
 
-                <div class="login-footer">
-                    Forgot password? Ask the gym owner to reset it.<br />
-                    No ID yet? The owner creates one for you in Staff & access.<br />
-                    <button type="button" class="switch-btn" onclick="switchView('email-login')">
-                        ← Sign in with Email
-                    </button>
+            <!-- Right Side: Glassmorphism Cards Panel -->
+            <section class="panel">
+                <div class="panel__inner">
+                    <div class="welcome-card">
+                        <h1 class="title">
+                            <span class="title__hi">Your gym,</span>
+                            <span class="title__word">in sync.</span>
+                        </h1>
+                        <p class="lede">
+                            Great coaching deserves a great system. Bring your members, memberships, payments, and team
+                            together in one calm, clear workspace built to keep your gym moving forward.
+                        </p>
+                        <a href="login.html" class="cta">Enter your workspace</a>
+                    </div>
                 </div>
-            </div>
-        </div>
 
-        <script>
-            function handleLogin(event, loginType) {
-                event.preventDefault();
-                if (loginType === "staff") {
-                    const staffId = document.getElementById("staff-id").value.trim().toUpperCase();
-                    localStorage.setItem("gym_user_role", staffId);
-                } else {
-                    localStorage.setItem("gym_user_role", "OWN-01");
-                }
-                window.location.href = "pages/dashboard.html";
-            }
-        </script>
+                <div class="platform-count">
+                    <div class="platform-count__copy">
+                        <span class="platform-count__eyebrow">GYMOS PLATFORM</span>
+                        <div class="platform-count__main">
+                            <span class="platform-count__number">18</span>
+                            <div>
+                                <h2>Gyms subscribed</h2>
+                                <p>Growing stronger with GymOS</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="platform-count__icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M3 21h18" />
+                            <path d="M5 21V7l8-4v18" />
+                            <path d="M19 21V11l-6-4" />
+                            <path d="M9 9v.01" />
+                            <path d="M9 12v.01" />
+                            <path d="M9 15v.01" />
+                            <path d="M9 18v.01" />
+                        </svg>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Curtain Strips & Gold Orbs Script -->
+        <script src="assets/curtain.js"></script>
     </body>
 </html>
-
