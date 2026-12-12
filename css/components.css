@@ -60,7 +60,7 @@
     background-color: var(--primary-hover);
 }
 .btn-outline {
-    background-color: #ffffff;
+    background-color: var(--card-bg);
     border: 1px solid var(--border-color);
     color: var(--text-dark);
 }
@@ -83,7 +83,7 @@
     padding: 8px 16px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--border-color);
-    background: #ffffff;
+    background: var(--card-bg);
     color: var(--text-dark);
     font-size: 13px;
     font-weight: 600;
@@ -167,7 +167,7 @@ tr:last-child td {
     border-radius: var(--radius-sm);
     font-size: 14px;
     color: var(--text-dark);
-    background: #ffffff;
+    background: var(--card-bg);
     outline: none;
 }
 .form-control:focus {
@@ -189,7 +189,7 @@ tr:last-child td {
     padding: 20px;
 }
 .modal-box {
-    background: #ffffff;
+    background: var(--card-bg);
     border-radius: var(--radius-lg);
     padding: 32px;
     width: 100%;
@@ -224,7 +224,7 @@ tr:last-child td {
     padding: 5px 12px;
     border-radius: 6px;
     border: 1px solid var(--border-color);
-    background: #fff;
+    background: var(--card-bg);
     cursor: pointer;
     font-size: 12px;
     font-weight: 600;

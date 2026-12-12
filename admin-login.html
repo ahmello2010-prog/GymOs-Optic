@@ -2,6 +2,7 @@
 <html lang="en">
     <head>
         <script src="./js/i18n.js"></script>
+        <script src="./js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
         <title>GymOS - Platform Admin Sign In</title>
         <link rel="stylesheet" href="css/variables.css" />
@@ -21,11 +22,17 @@
                 padding: 36px 30px;
                 text-align: center;
             }
+            .admin-login-logo {
+                display: block;
+                width: min(200px, 75%);
+                height: auto;
+                margin: 0 auto 16px;
+            }
         </style>
     </head>
     <body class="admin-auth">
         <div class="card admin-box">
-            <h2 style="color: var(--sidebar-bg); font-weight: 800">GymOS</h2>
+            <img class="admin-login-logo" src="assets/gymos-logo-square.svg" alt="Optic GymOS" />
             <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 24px">Platform Administration Portal</p>
             <form onsubmit="event.preventDefault(); window.location.href='pages/super-admin.html';">
                 <div class="form-group">

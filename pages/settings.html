@@ -3,6 +3,7 @@
     <head>
         <!-- الجزء الأول: ربط ملفات المشروع والتنسيقات الخاصة بالصفحة -->
         <script src="../js/i18n.js"></script>
+        <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>GymOS - Settings</title>
@@ -21,7 +22,7 @@
                 display: grid;
                 gap: 6px;
                 padding: 8px;
-                background: #fff;
+                background: var(--card-bg);
                 border: 1px solid var(--border-color);
                 border-radius: var(--radius-md);
                 position: sticky;
@@ -43,7 +44,7 @@
             }
             .settings-tab.active {
                 background: var(--bg-login);
-                color: var(--sidebar-bg);
+                color: var(--primary-btn);
             }
             .settings-card {
                 min-width: 0;
@@ -154,10 +155,76 @@
                 gap: 8px;
                 flex-wrap: wrap;
             }
+            .appearance-options,
+            .language-list {
+                display: grid;
+                gap: 12px;
+                margin: 0;
+                padding: 0;
+                list-style: none;
+            }
+            .appearance-options {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .appearance-option,
+            .language-option {
+                width: 100%;
+                min-height: 72px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 14px;
+                padding: 14px 16px;
+                border: 1px solid var(--border-color);
+                border-radius: var(--radius-md);
+                background: var(--card-bg);
+                color: var(--text-dark);
+                text-align: start;
+                cursor: pointer;
+                transition:
+                    border-color 0.2s,
+                    background-color 0.2s;
+            }
+            .appearance-option:hover,
+            .language-option:hover {
+                border-color: var(--primary-btn);
+            }
+            .appearance-option.active,
             .language-option.active {
-                background: var(--sidebar-bg);
-                border-color: var(--sidebar-bg);
-                color: #fff;
+                border-color: var(--primary-btn);
+                background: var(--bg-subtle);
+            }
+            .appearance-option-copy,
+            .language-option-copy {
+                min-width: 0;
+            }
+            .appearance-option-copy strong,
+            .language-option-copy strong {
+                display: block;
+                margin-bottom: 4px;
+                font-size: 13px;
+            }
+            .appearance-description,
+            .language-description {
+                display: block;
+                color: var(--text-muted);
+                font-size: 12px;
+                line-height: 1.5;
+            }
+            .appearance-check,
+            .language-check {
+                flex: 0 0 auto;
+                color: var(--green-text);
+                font-size: 18px;
+                font-weight: 800;
+                opacity: 0;
+            }
+            .appearance-option.active .appearance-check,
+            .language-option.active .language-check {
+                opacity: 1;
+            }
+            .language-option.active {
+                color: var(--text-dark);
             }
             .settings-actions {
                 justify-content: flex-end;
@@ -175,7 +242,7 @@
                 padding: 18px;
                 border: 1px solid var(--border-color);
                 border-radius: var(--radius-md);
-                background: #fff;
+                background: var(--card-bg);
             }
             .branch-card p {
                 margin: 10px 0;
@@ -236,7 +303,7 @@
                 padding: 7px;
                 border: 1px solid var(--border-color);
                 border-radius: 6px;
-                background: #fff;
+                background: var(--card-bg);
                 color: var(--text-dark);
             }
             .method-icon {
@@ -272,7 +339,7 @@
                 border: 1px solid var(--border-color);
                 border-radius: var(--radius-sm);
                 color: var(--text-dark);
-                background: #fff;
+                background: var(--card-bg);
                 font: inherit;
                 font-size: 12px;
             }
@@ -312,7 +379,7 @@
                 border-bottom: 0;
             }
             .session-row.current-session {
-                background: #fff;
+                background: var(--card-bg);
             }
             .session-actions {
                 display: flex;
@@ -340,7 +407,9 @@
                 opacity: 0;
                 pointer-events: none;
                 transform: translateY(-8px);
-                transition: opacity 0.18s ease, transform 0.18s ease;
+                transition:
+                    opacity 0.18s ease,
+                    transform 0.18s ease;
             }
             .toast.visible {
                 opacity: 1;
@@ -446,7 +515,8 @@
                 .settings-grid-2,
                 .settings-grid-3,
                 .password-grid,
-                .branch-grid {
+                .branch-grid,
+                .appearance-options {
                     grid-template-columns: 1fr;
                 }
                 .settings-row,
@@ -493,9 +563,14 @@
         <main class="main-content" id="settings-app">
             <header class="page-header">
                 <div>
-                    <h1><span class="lang-en" data-i18n="Settings">Settings</span><span class="lang-ar" lang="ar">الإعدادات</span></h1>
+                    <h1>
+                        <span class="lang-en" data-i18n="Settings">Settings</span
+                        ><span class="lang-ar" lang="ar">الإعدادات</span>
+                    </h1>
                     <p>
-                        <span class="lang-en" data-i18n="Gym details, branches, payments and alerts. Owner only.">Gym details, branches, payments and alerts. Owner only.</span>
+                        <span class="lang-en" data-i18n="Gym details, branches, payments and alerts. Owner only."
+                            >Gym details, branches, payments and alerts. Owner only.</span
+                        >
                         <span class="lang-ar" lang="ar">تفاصيل الصالة وفروعها ومدفوعاتها وتنبيهاتها. للمالك فقط.</span>
                     </p>
                 </div>
@@ -503,68 +578,179 @@
 
             <div class="settings-layout">
                 <nav class="settings-tabs" aria-label="Settings sections" role="tablist">
-                    <button class="settings-tab active" type="button" role="tab" aria-selected="true" aria-controls="settings-gym" onclick="showSettingsTab(this, 'settings-gym')">
-                        <span class="lang-en" data-i18n="Gym information">Gym information</span><span class="lang-ar" lang="ar">معلومات الصالة</span>
+                    <button
+                        class="settings-tab active"
+                        type="button"
+                        role="tab"
+                        aria-selected="true"
+                        aria-controls="settings-gym"
+                        onclick="showSettingsTab(this, 'settings-gym')">
+                        <span class="lang-en" data-i18n="Gym information">Gym information</span
+                        ><span class="lang-ar" lang="ar">معلومات الصالة</span>
                     </button>
-                    <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-branches" onclick="showSettingsTab(this, 'settings-branches')">
-                        <span class="lang-en" data-i18n="Branches & hours">Branches & hours</span><span class="lang-ar" lang="ar">الفروع وساعات العمل</span>
+                    <button
+                        class="settings-tab"
+                        type="button"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="settings-branches"
+                        onclick="showSettingsTab(this, 'settings-branches')">
+                        <span class="lang-en" data-i18n="Branches & hours">Branches & hours</span
+                        ><span class="lang-ar" lang="ar">الفروع وساعات العمل</span>
                     </button>
-                    <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-payments" onclick="showSettingsTab(this, 'settings-payments')">
-                        <span class="lang-en" data-i18n="Payment settings">Payment settings</span><span class="lang-ar" lang="ar">إعدادات الدفع</span>
+                    <button
+                        class="settings-tab"
+                        type="button"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="settings-payments"
+                        onclick="showSettingsTab(this, 'settings-payments')">
+                        <span class="lang-en" data-i18n="Payment settings">Payment settings</span
+                        ><span class="lang-ar" lang="ar">إعدادات الدفع</span>
                     </button>
-                    <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-notifications" onclick="showSettingsTab(this, 'settings-notifications')">
-                        <span class="lang-en" data-i18n="Notifications">Notifications</span><span class="lang-ar" lang="ar">الإشعارات</span>
+                    <button
+                        class="settings-tab"
+                        type="button"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="settings-notifications"
+                        onclick="showSettingsTab(this, 'settings-notifications')">
+                        <span class="lang-en" data-i18n="Notifications">Notifications</span
+                        ><span class="lang-ar" lang="ar">الإشعارات</span>
                     </button>
-                    <button class="settings-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-security" onclick="showSettingsTab(this, 'settings-security')">
-                        <span class="lang-en" data-i18n="Security">Security</span><span class="lang-ar" lang="ar">الأمان والحماية</span>
+                    <button
+                        class="settings-tab"
+                        type="button"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="settings-security"
+                        onclick="showSettingsTab(this, 'settings-security')">
+                        <span class="lang-en" data-i18n="Security">Security</span
+                        ><span class="lang-ar" lang="ar">الأمان والحماية</span>
+                    </button>
+                    <button
+                        class="settings-tab"
+                        type="button"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="settings-preferences"
+                        onclick="showSettingsTab(this, 'settings-preferences')">
+                        <span class="lang-en" data-i18n="Preferences">Preferences</span
+                        ><span class="lang-ar" lang="ar">التفضيلات</span>
+                    </button>
+                    <button
+                        class="settings-tab"
+                        type="button"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="settings-language"
+                        onclick="showSettingsTab(this, 'settings-language')">
+                        <span class="lang-en" data-i18n="Language">Language</span
+                        ><span class="lang-ar" lang="ar">اللغة</span>
                     </button>
                 </nav>
 
                 <div class="card settings-card">
-                    <!-- الجزء الثالث: معلومات الصالة وشعارها ولغة الواجهة -->
+                    <!-- الجزء الثالث: معلومات الصالة وشعارها -->
                     <section class="settings-panel" id="settings-gym" role="tabpanel">
                         <form onsubmit="saveSettings(event)">
                             <h2 class="settings-section-heading">
-                                <span class="lang-en" data-i18n="Gym logo">Gym logo</span><span class="lang-ar" lang="ar">شعار الصالة</span>
+                                <span class="lang-en" data-i18n="Gym logo">Gym logo</span
+                                ><span class="lang-ar" lang="ar">شعار الصالة</span>
                             </h2>
                             <div class="logo-row">
                                 <div class="logo-mark" aria-label="Optic Gym logo">OG</div>
                                 <div class="settings-row-copy">
-                                    <strong><span class="lang-en" data-i18n="Gym logo">Gym logo</span><span class="lang-ar" lang="ar">شعار الصالة</span></strong>
-                                    <span><span class="lang-en" data-i18n="PNG or SVG, at least 256 px">PNG or SVG, at least 256 px</span><span class="lang-ar" lang="ar">PNG أو SVG، بدقة لا تقل عن 256 بكسل</span></span>
+                                    <strong
+                                        ><span class="lang-en" data-i18n="Gym logo">Gym logo</span
+                                        ><span class="lang-ar" lang="ar">شعار الصالة</span></strong
+                                    >
+                                    <span
+                                        ><span class="lang-en" data-i18n="PNG or SVG, at least 256 px"
+                                            >PNG or SVG, at least 256 px</span
+                                        ><span class="lang-ar" lang="ar"
+                                            >PNG أو SVG، بدقة لا تقل عن 256 بكسل</span
+                                        ></span
+                                    >
                                 </div>
                                 <label class="btn btn-outline" for="gym-logo-upload">
-                                    <span class="lang-en" data-i18n="Upload new">Upload new</span><span class="lang-ar" lang="ar">رفع شعار جديد</span>
+                                    <span class="lang-en" data-i18n="Upload new">Upload new</span
+                                    ><span class="lang-ar" lang="ar">رفع شعار جديد</span>
                                 </label>
                                 <input id="gym-logo-upload" type="file" accept="image/png,image/svg+xml" hidden />
                             </div>
 
                             <h2 class="settings-section-heading">
-                                <span class="lang-en" data-i18n="Gym information">Gym information</span><span class="lang-ar" lang="ar">معلومات الصالة</span>
+                                <span class="lang-en" data-i18n="Gym information">Gym information</span
+                                ><span class="lang-ar" lang="ar">معلومات الصالة</span>
                             </h2>
                             <div class="settings-grid-2">
                                 <div class="form-group settings-field">
-                                    <label class="settings-field-label" for="gym-name"><span class="lang-en" data-i18n="GYM NAME">GYM NAME</span><span class="lang-ar" lang="ar">اسم الصالة</span></label>
-                                    <input class="form-control" id="gym-name" name="gymName" data-setting="gymName" value="Optic Gym" />
+                                    <label class="settings-field-label" for="gym-name"
+                                        ><span class="lang-en" data-i18n="GYM NAME">GYM NAME</span
+                                        ><span class="lang-ar" lang="ar">اسم الصالة</span></label
+                                    >
+                                    <input
+                                        class="form-control"
+                                        id="gym-name"
+                                        name="gymName"
+                                        data-setting="gymName"
+                                        value="Optic Gym" />
                                 </div>
                                 <div class="form-group settings-field">
-                                    <label class="settings-field-label" for="gym-owner"><span class="lang-en" data-i18n="OWNER">OWNER</span><span class="lang-ar" lang="ar">المالك</span></label>
-                                    <input class="form-control" id="gym-owner" name="gymOwner" value="Ahmed · OWN-01" readonly />
+                                    <label class="settings-field-label" for="gym-owner"
+                                        ><span class="lang-en" data-i18n="OWNER">OWNER</span
+                                        ><span class="lang-ar" lang="ar">المالك</span></label
+                                    >
+                                    <input
+                                        class="form-control"
+                                        id="gym-owner"
+                                        name="gymOwner"
+                                        value="Ahmed · OWN-01"
+                                        readonly />
                                 </div>
                                 <div class="form-group settings-field">
-                                    <label class="settings-field-label" for="gym-phone"><span class="lang-en" data-i18n="PHONE">PHONE</span><span class="lang-ar" lang="ar">الهاتف</span></label>
-                                    <input class="form-control" id="gym-phone" name="gymPhone" data-setting="gymPhone" value="01X 2000 4500" />
+                                    <label class="settings-field-label" for="gym-phone"
+                                        ><span class="lang-en" data-i18n="PHONE">PHONE</span
+                                        ><span class="lang-ar" lang="ar">الهاتف</span></label
+                                    >
+                                    <input
+                                        class="form-control"
+                                        id="gym-phone"
+                                        name="gymPhone"
+                                        data-setting="gymPhone"
+                                        value="01X 2000 4500" />
                                 </div>
                                 <div class="form-group settings-field">
-                                    <label class="settings-field-label" for="gym-email"><span class="lang-en" data-i18n="EMAIL">EMAIL</span><span class="lang-ar" lang="ar">البريد الإلكتروني</span></label>
-                                    <input class="form-control" type="email" id="gym-email" name="gymEmail" data-setting="gymEmail" value="hello@opticgym.example" />
+                                    <label class="settings-field-label" for="gym-email"
+                                        ><span class="lang-en" data-i18n="EMAIL">EMAIL</span
+                                        ><span class="lang-ar" lang="ar">البريد الإلكتروني</span></label
+                                    >
+                                    <input
+                                        class="form-control"
+                                        type="email"
+                                        id="gym-email"
+                                        name="gymEmail"
+                                        data-setting="gymEmail"
+                                        value="hello@opticgym.example" />
                                 </div>
                                 <div class="form-group settings-field span-all">
-                                    <label class="settings-field-label" for="gym-address"><span class="lang-en" data-i18n="ADDRESS">ADDRESS</span><span class="lang-ar" lang="ar">العنوان</span></label>
-                                    <input class="form-control" id="gym-address" name="gymAddress" data-setting="gymAddress" value="12 El Gomhoria St, Mansoura" />
+                                    <label class="settings-field-label" for="gym-address"
+                                        ><span class="lang-en" data-i18n="ADDRESS">ADDRESS</span
+                                        ><span class="lang-ar" lang="ar">العنوان</span></label
+                                    >
+                                    <input
+                                        class="form-control"
+                                        id="gym-address"
+                                        name="gymAddress"
+                                        data-setting="gymAddress"
+                                        value="12 El Gomhoria St, Mansoura" />
                                 </div>
                                 <div class="form-group settings-field">
-                                    <label class="settings-field-label" for="gym-currency"><span class="lang-en" data-i18n="CURRENCY">CURRENCY</span><span class="lang-ar" lang="ar">العملة</span></label>
+                                    <label class="settings-field-label" for="gym-currency"
+                                        ><span class="lang-en" data-i18n="CURRENCY">CURRENCY</span
+                                        ><span class="lang-ar" lang="ar">العملة</span></label
+                                    >
                                     <select class="form-control" id="gym-currency" data-setting="gymCurrency">
                                         <option value="EGP" selected>EGP</option>
                                         <option value="USD">USD</option>
@@ -572,38 +758,38 @@
                                     </select>
                                 </div>
                                 <div class="form-group settings-field">
-                                    <label class="settings-field-label" for="gym-timezone"><span class="lang-en" data-i18n="TIME ZONE">TIME ZONE</span><span class="lang-ar" lang="ar">المنطقة الزمنية</span></label>
+                                    <label class="settings-field-label" for="gym-timezone"
+                                        ><span class="lang-en" data-i18n="TIME ZONE">TIME ZONE</span
+                                        ><span class="lang-ar" lang="ar">المنطقة الزمنية</span></label
+                                    >
                                     <select class="form-control" id="gym-timezone" data-setting="gymTimezone">
                                         <option value="Africa/Cairo" selected>Africa/Cairo · GMT+2</option>
                                         <option value="UTC">UTC</option>
                                     </select>
                                 </div>
                                 <div class="form-group settings-field span-all">
-                                    <label class="settings-field-label" for="receipt-footer"><span class="lang-en" data-i18n="RECEIPT FOOTER">RECEIPT FOOTER</span><span class="lang-ar" lang="ar">تذييل الإيصال</span></label>
-                                    <input class="form-control" id="receipt-footer" name="receiptFooter" data-setting="receiptFooter" value="Thank you for training with us." />
+                                    <label class="settings-field-label" for="receipt-footer"
+                                        ><span class="lang-en" data-i18n="RECEIPT FOOTER">RECEIPT FOOTER</span
+                                        ><span class="lang-ar" lang="ar">تذييل الإيصال</span></label
+                                    >
+                                    <input
+                                        class="form-control"
+                                        id="receipt-footer"
+                                        name="receiptFooter"
+                                        data-setting="receiptFooter"
+                                        value="Thank you for training with us." />
                                 </div>
                             </div>
 
-                            <h2 class="settings-section-heading">
-                                <span class="lang-en" data-i18n="Interface Language">Interface Language</span><span class="lang-ar" lang="ar">لغة الواجهة</span>
-                            </h2>
-                            <div class="language-row">
-                                <div class="settings-row-copy">
-                                    <strong><span class="lang-en" data-i18n="Interface Language">Interface Language</span><span class="lang-ar" lang="ar">لغة الواجهة</span></strong>
-                                    <span><span class="lang-en" data-i18n="Choose the language and reading direction for GymOS.">Choose the language and reading direction for GymOS.</span><span class="lang-ar" lang="ar">اختر لغة واجهة GymOS واتجاه القراءة.</span></span>
-                                </div>
-                                <div class="language-options" role="group" aria-label="Interface language">
-                                    <button class="btn btn-outline language-option" type="button" data-language="en" onclick="setGymLanguage('en')">
-                                        <span class="lang-en" data-i18n="English (LTR)">English (LTR)</span><span class="lang-ar" lang="ar">الإنجليزية (من اليسار لليمين)</span>
-                                    </button>
-                                    <button class="btn btn-outline language-option" type="button" data-language="ar" onclick="setGymLanguage('ar')">
-                                        <span class="lang-en" data-i18n="Arabic (RTL)">Arabic (RTL)</span><span class="lang-ar" lang="ar">العربية (من اليمين لليسار)</span>
-                                    </button>
-                                </div>
-                            </div>
                             <div class="settings-actions">
-                                <button class="btn btn-outline" type="button" onclick="cancelSettings(this.form)"><span class="lang-en" data-i18n="Cancel">Cancel</span><span class="lang-ar" lang="ar">إلغاء</span></button>
-                                <button class="btn btn-primary" type="submit"><span class="lang-en" data-i18n="Save changes">Save changes</span><span class="lang-ar" lang="ar">حفظ التغييرات</span></button>
+                                <button class="btn btn-outline" type="button" onclick="cancelSettings(this.form)">
+                                    <span class="lang-en" data-i18n="Cancel">Cancel</span
+                                    ><span class="lang-ar" lang="ar">إلغاء</span>
+                                </button>
+                                <button class="btn btn-primary" type="submit">
+                                    <span class="lang-en" data-i18n="Save changes">Save changes</span
+                                    ><span class="lang-ar" lang="ar">حفظ التغييرات</span>
+                                </button>
                             </div>
                         </form>
                     </section>
@@ -612,66 +798,333 @@
                     <section class="settings-panel" id="settings-branches" role="tabpanel" hidden>
                         <form onsubmit="saveSettings(event)">
                             <div class="branch-card-heading">
-                                <h2><span class="lang-en" data-i18n="Branches">Branches</span><span class="lang-ar" lang="ar">الفروع</span></h2>
-                                <button class="btn btn-outline" type="button" onclick="addBranch()">+ <span class="lang-en" data-i18n="Add branch">Add branch</span><span class="lang-ar" lang="ar">إضافة فرع</span></button>
+                                <h2>
+                                    <span class="lang-en" data-i18n="Branches">Branches</span
+                                    ><span class="lang-ar" lang="ar">الفروع</span>
+                                </h2>
+                                <button class="btn btn-outline" type="button" onclick="addBranch()">
+                                    + <span class="lang-en" data-i18n="Add branch">Add branch</span
+                                    ><span class="lang-ar" lang="ar">إضافة فرع</span>
+                                </button>
                             </div>
                             <div class="branch-grid" id="branch-grid">
                                 <article class="branch-card">
                                     <div class="branch-card-heading">
-                                        <h3><span class="lang-en" data-i18n="Branch 1">Branch 1</span><span class="lang-ar" lang="ar">الفرع 1</span></h3>
+                                        <h3>
+                                            <span class="lang-en" data-i18n="Branch 1">Branch 1</span
+                                            ><span class="lang-ar" lang="ar">الفرع 1</span>
+                                        </h3>
                                         <div class="branch-card-actions">
-                                            <span class="open-badge"><span class="lang-en" data-i18n="Open">Open</span><span class="lang-ar" lang="ar">مفتوح</span></span>
-                                            <button class="text-button" type="button" onclick="toggleBranchEdit(this)"><span class="lang-en" data-i18n="Edit">Edit</span><span class="lang-ar" lang="ar">تعديل</span></button>
+                                            <span class="open-badge"
+                                                ><span class="lang-en" data-i18n="Open">Open</span
+                                                ><span class="lang-ar" lang="ar">مفتوح</span></span
+                                            >
+                                            <button class="text-button" type="button" onclick="toggleBranchEdit(this)">
+                                                <span class="lang-en" data-i18n="Edit">Edit</span
+                                                ><span class="lang-ar" lang="ar">تعديل</span>
+                                            </button>
                                         </div>
                                     </div>
-                                    <p><span class="lang-en" data-i18n="12 El Gomhoria St, Mansoura">12 El Gomhoria St, Mansoura</span><span class="lang-ar" lang="ar">12 شارع الجمهورية، المنصورة</span><br /><span class="lang-en" data-i18n="Sat–Thu 06:00–23:00 · Fri 14:00–22:00">Sat–Thu 06:00–23:00 · Fri 14:00–22:00</span><span class="lang-ar" lang="ar">السبت–الخميس 06:00–23:00 · الجمعة 14:00–22:00</span></p>
-                                    <div class="branch-edit-note" hidden><span class="lang-en" data-i18n="Branch editing is ready for this demo.">Branch editing is ready for this demo.</span><span class="lang-ar" lang="ar">تحرير بيانات الفرع جاهز لهذه المحاكاة.</span></div>
+                                    <p>
+                                        <span class="lang-en" data-i18n="12 El Gomhoria St, Mansoura"
+                                            >12 El Gomhoria St, Mansoura</span
+                                        ><span class="lang-ar" lang="ar">12 شارع الجمهورية، المنصورة</span><br /><span
+                                            class="lang-en"
+                                            data-i18n="Sat–Thu 06:00–23:00 · Fri 14:00–22:00"
+                                            >Sat–Thu 06:00–23:00 · Fri 14:00–22:00</span
+                                        ><span class="lang-ar" lang="ar"
+                                            >السبت–الخميس 06:00–23:00 · الجمعة 14:00–22:00</span
+                                        >
+                                    </p>
+                                    <div class="branch-edit-note" hidden>
+                                        <span class="lang-en" data-i18n="Branch editing is ready for this demo."
+                                            >Branch editing is ready for this demo.</span
+                                        ><span class="lang-ar" lang="ar">تحرير بيانات الفرع جاهز لهذه المحاكاة.</span>
+                                    </div>
                                 </article>
                                 <article class="branch-card">
                                     <div class="branch-card-heading">
-                                        <h3><span class="lang-en" data-i18n="Branch 2">Branch 2</span><span class="lang-ar" lang="ar">الفرع 2</span></h3>
+                                        <h3>
+                                            <span class="lang-en" data-i18n="Branch 2">Branch 2</span
+                                            ><span class="lang-ar" lang="ar">الفرع 2</span>
+                                        </h3>
                                         <div class="branch-card-actions">
-                                            <span class="open-badge"><span class="lang-en" data-i18n="Open">Open</span><span class="lang-ar" lang="ar">مفتوح</span></span>
-                                            <button class="text-button" type="button" onclick="toggleBranchEdit(this)"><span class="lang-en" data-i18n="Edit">Edit</span><span class="lang-ar" lang="ar">تعديل</span></button>
+                                            <span class="open-badge"
+                                                ><span class="lang-en" data-i18n="Open">Open</span
+                                                ><span class="lang-ar" lang="ar">مفتوح</span></span
+                                            >
+                                            <button class="text-button" type="button" onclick="toggleBranchEdit(this)">
+                                                <span class="lang-en" data-i18n="Edit">Edit</span
+                                                ><span class="lang-ar" lang="ar">تعديل</span>
+                                            </button>
                                         </div>
                                     </div>
-                                    <p><span class="lang-en" data-i18n="El Mashaya St, Mansoura">El Mashaya St, Mansoura</span><span class="lang-ar" lang="ar">شارع المشاية، المنصورة</span><br /><span class="lang-en" data-i18n="Sat–Thu 07:00–22:00 · Fri closed">Sat–Thu 07:00–22:00 · Fri closed</span><span class="lang-ar" lang="ar">السبت–الخميس 07:00–22:00 · الجمعة مغلق</span></p>
-                                    <div class="branch-edit-note" hidden><span class="lang-en" data-i18n="Branch editing is ready for this demo.">Branch editing is ready for this demo.</span><span class="lang-ar" lang="ar">تحرير بيانات الفرع جاهز لهذه المحاكاة.</span></div>
+                                    <p>
+                                        <span class="lang-en" data-i18n="El Mashaya St, Mansoura"
+                                            >El Mashaya St, Mansoura</span
+                                        ><span class="lang-ar" lang="ar">شارع المشاية، المنصورة</span><br /><span
+                                            class="lang-en"
+                                            data-i18n="Sat–Thu 07:00–22:00 · Fri closed"
+                                            >Sat–Thu 07:00–22:00 · Fri closed</span
+                                        ><span class="lang-ar" lang="ar">السبت–الخميس 07:00–22:00 · الجمعة مغلق</span>
+                                    </p>
+                                    <div class="branch-edit-note" hidden>
+                                        <span class="lang-en" data-i18n="Branch editing is ready for this demo."
+                                            >Branch editing is ready for this demo.</span
+                                        ><span class="lang-ar" lang="ar">تحرير بيانات الفرع جاهز لهذه المحاكاة.</span>
+                                    </div>
                                 </article>
                             </div>
 
                             <h2 class="settings-section-heading">
-                                <span class="lang-en" data-i18n="WEEKLY HOURS · BRANCH 1">WEEKLY HOURS · BRANCH 1</span><span class="lang-ar" lang="ar">ساعات العمل الأسبوعية · الفرع 1</span>
+                                <span class="lang-en" data-i18n="WEEKLY HOURS · BRANCH 1">WEEKLY HOURS · BRANCH 1</span
+                                ><span class="lang-ar" lang="ar">ساعات العمل الأسبوعية · الفرع 1</span>
                             </h2>
                             <div class="form-group settings-field" style="max-width: 260px">
-                                <label class="settings-field-label" for="hours-branch"><span class="lang-en" data-i18n="Branch">Branch</span><span class="lang-ar" lang="ar">الفرع</span></label>
-                                <select id="hours-branch" class="form-control" data-setting="hoursBranch" onchange="loadBranchHours()">
+                                <label class="settings-field-label" for="hours-branch"
+                                    ><span class="lang-en" data-i18n="Branch">Branch</span
+                                    ><span class="lang-ar" lang="ar">الفرع</span></label
+                                >
+                                <select
+                                    id="hours-branch"
+                                    class="form-control"
+                                    data-setting="hoursBranch"
+                                    onchange="loadBranchHours()">
                                     <option value="Branch 1" data-i18n="branch.one">Branch 1</option>
                                     <option value="Branch 2" data-i18n="branch.two">Branch 2</option>
                                 </select>
                             </div>
                             <div class="table-container">
                                 <table class="hours-table">
-                                    <thead><tr>
-                                        <th><span class="lang-en" data-i18n="DAY">DAY</span><span class="lang-ar" lang="ar">اليوم</span></th>
-                                        <th><span class="lang-en" data-i18n="OPEN">OPEN</span><span class="lang-ar" lang="ar">الافتتاح</span></th>
-                                        <th><span class="lang-en" data-i18n="CLOSE">CLOSE</span><span class="lang-ar" lang="ar">الإغلاق</span></th>
-                                        <th><span class="lang-en" data-i18n="OPEN">OPEN</span><span class="lang-ar" lang="ar">مفتوح</span></th>
-                                    </tr></thead>
+                                    <thead>
+                                        <tr>
+                                            <th>
+                                                <span class="lang-en" data-i18n="DAY">DAY</span
+                                                ><span class="lang-ar" lang="ar">اليوم</span>
+                                            </th>
+                                            <th>
+                                                <span class="lang-en" data-i18n="OPEN">OPEN</span
+                                                ><span class="lang-ar" lang="ar">الافتتاح</span>
+                                            </th>
+                                            <th>
+                                                <span class="lang-en" data-i18n="CLOSE">CLOSE</span
+                                                ><span class="lang-ar" lang="ar">الإغلاق</span>
+                                            </th>
+                                            <th>
+                                                <span class="lang-en" data-i18n="OPEN">OPEN</span
+                                                ><span class="lang-ar" lang="ar">مفتوح</span>
+                                            </th>
+                                        </tr>
+                                    </thead>
                                     <tbody>
-                                        <tr data-hours-day="sat"><td><span class="lang-en" data-i18n="Saturday">Saturday</span><span class="lang-ar" lang="ar">السبت</span></td><td><input type="time" value="06:00" data-part="open" data-setting="hours-branch1-sat-open" /></td><td><input type="time" value="23:00" data-part="close" data-setting="hours-branch1-sat-close" /></td><td><input class="settings-switch" type="checkbox" checked data-setting="hours-branch1-sat-enabled" aria-label="Saturday open" /></td></tr>
-                                        <tr data-hours-day="sun"><td><span class="lang-en" data-i18n="Sunday">Sunday</span><span class="lang-ar" lang="ar">الأحد</span></td><td><input type="time" value="06:00" data-part="open" data-setting="hours-branch1-sun-open" /></td><td><input type="time" value="23:00" data-part="close" data-setting="hours-branch1-sun-close" /></td><td><input class="settings-switch" type="checkbox" checked data-setting="hours-branch1-sun-enabled" aria-label="Sunday open" /></td></tr>
-                                        <tr data-hours-day="mon"><td><span class="lang-en" data-i18n="Monday">Monday</span><span class="lang-ar" lang="ar">الإثنين</span></td><td><input type="time" value="06:00" data-part="open" data-setting="hours-branch1-mon-open" /></td><td><input type="time" value="23:00" data-part="close" data-setting="hours-branch1-mon-close" /></td><td><input class="settings-switch" type="checkbox" checked data-setting="hours-branch1-mon-enabled" aria-label="Monday open" /></td></tr>
-                                        <tr data-hours-day="tue"><td><span class="lang-en" data-i18n="Tuesday">Tuesday</span><span class="lang-ar" lang="ar">الثلاثاء</span></td><td><input type="time" value="06:00" data-part="open" data-setting="hours-branch1-tue-open" /></td><td><input type="time" value="23:00" data-part="close" data-setting="hours-branch1-tue-close" /></td><td><input class="settings-switch" type="checkbox" checked data-setting="hours-branch1-tue-enabled" aria-label="Tuesday open" /></td></tr>
-                                        <tr data-hours-day="wed"><td><span class="lang-en" data-i18n="Wednesday">Wednesday</span><span class="lang-ar" lang="ar">الأربعاء</span></td><td><input type="time" value="06:00" data-part="open" data-setting="hours-branch1-wed-open" /></td><td><input type="time" value="23:00" data-part="close" data-setting="hours-branch1-wed-close" /></td><td><input class="settings-switch" type="checkbox" checked data-setting="hours-branch1-wed-enabled" aria-label="Wednesday open" /></td></tr>
-                                        <tr data-hours-day="thu"><td><span class="lang-en" data-i18n="Thursday">Thursday</span><span class="lang-ar" lang="ar">الخميس</span></td><td><input type="time" value="06:00" data-part="open" data-setting="hours-branch1-thu-open" /></td><td><input type="time" value="23:00" data-part="close" data-setting="hours-branch1-thu-close" /></td><td><input class="settings-switch" type="checkbox" checked data-setting="hours-branch1-thu-enabled" aria-label="Thursday open" /></td></tr>
-                                        <tr data-hours-day="fri"><td><span class="lang-en" data-i18n="Friday">Friday</span><span class="lang-ar" lang="ar">الجمعة</span></td><td><input type="time" value="14:00" data-part="open" data-setting="hours-branch1-fri-open" /></td><td><input type="time" value="22:00" data-part="close" data-setting="hours-branch1-fri-close" /></td><td><input class="settings-switch" type="checkbox" checked data-setting="hours-branch1-fri-enabled" aria-label="Friday open" /></td></tr>
+                                        <tr data-hours-day="sat">
+                                            <td>
+                                                <span class="lang-en" data-i18n="Saturday">Saturday</span
+                                                ><span class="lang-ar" lang="ar">السبت</span>
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type="time"
+                                                    value="06:00"
+                                                    data-part="open"
+                                                    data-setting="hours-branch1-sat-open" />
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type="time"
+                                                    value="23:00"
+                                                    data-part="close"
+                                                    data-setting="hours-branch1-sat-close" />
+                                            </td>
+                                            <td>
+                                                <input
+                                                    class="settings-switch"
+                                                    type="checkbox"
+                                                    checked
+                                                    data-setting="hours-branch1-sat-enabled"
+                                                    aria-label="Saturday open" />
+                                            </td>
+                                        </tr>
+                                        <tr data-hours-day="sun">
+                                            <td>
+                                                <span class="lang-en" data-i18n="Sunday">Sunday</span
+                                                ><span class="lang-ar" lang="ar">الأحد</span>
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type="time"
+                                                    value="06:00"
+                                                    data-part="open"
+                                                    data-setting="hours-branch1-sun-open" />
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type="time"
+                                                    value="23:00"
+                                                    data-part="close"
+                                                    data-setting="hours-branch1-sun-close" />
+                                            </td>
+                                            <td>
+                                                <input
+                                                    class="settings-switch"
+                                                    type="checkbox"
+                                                    checked
+                                                    data-setting="hours-branch1-sun-enabled"
+                                                    aria-label="Sunday open" />
+                                            </td>
+                                        </tr>
+                                        <tr data-hours-day="mon">
+                                            <td>
+                                                <span class="lang-en" data-i18n="Monday">Monday</span
+                                                ><span class="lang-ar" lang="ar">الإثنين</span>
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type="time"
+                                                    value="06:00"
+                                                    data-part="open"
+                                                    data-setting="hours-branch1-mon-open" />
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type="time"
+                                                    value="23:00"
+                                                    data-part="close"
+                                                    data-setting="hours-branch1-mon-close" />
+                                            </td>
+                                            <td>
+                                                <input
+                                                    class="settings-switch"
+                                                    type="checkbox"
+                                                    checked
+                                                    data-setting="hours-branch1-mon-enabled"
+                                                    aria-label="Monday open" />
+                                            </td>
+                                        </tr>
+                                        <tr data-hours-day="tue">
+                                            <td>
+                                                <span class="lang-en" data-i18n="Tuesday">Tuesday</span
+                                                ><span class="lang-ar" lang="ar">الثلاثاء</span>
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type="time"
+                                                    value="06:00"
+                                                    data-part="open"
+                                                    data-setting="hours-branch1-tue-open" />
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type="time"
+                                                    value="23:00"
+                                                    data-part="close"
+                                                    data-setting="hours-branch1-tue-close" />
+                                            </td>
+                                            <td>
+                                                <input
+                                                    class="settings-switch"
+                                                    type="checkbox"
+                                                    checked
+                                                    data-setting="hours-branch1-tue-enabled"
+                                                    aria-label="Tuesday open" />
+                                            </td>
+                                        </tr>
+                                        <tr data-hours-day="wed">
+                                            <td>
+                                                <span class="lang-en" data-i18n="Wednesday">Wednesday</span
+                                                ><span class="lang-ar" lang="ar">الأربعاء</span>
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type="time"
+                                                    value="06:00"
+                                                    data-part="open"
+                                                    data-setting="hours-branch1-wed-open" />
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type="time"
+                                                    value="23:00"
+                                                    data-part="close"
+                                                    data-setting="hours-branch1-wed-close" />
+                                            </td>
+                                            <td>
+                                                <input
+                                                    class="settings-switch"
+                                                    type="checkbox"
+                                                    checked
+                                                    data-setting="hours-branch1-wed-enabled"
+                                                    aria-label="Wednesday open" />
+                                            </td>
+                                        </tr>
+                                        <tr data-hours-day="thu">
+                                            <td>
+                                                <span class="lang-en" data-i18n="Thursday">Thursday</span
+                                                ><span class="lang-ar" lang="ar">الخميس</span>
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type="time"
+                                                    value="06:00"
+                                                    data-part="open"
+                                                    data-setting="hours-branch1-thu-open" />
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type="time"
+                                                    value="23:00"
+                                                    data-part="close"
+                                                    data-setting="hours-branch1-thu-close" />
+                                            </td>
+                                            <td>
+                                                <input
+                                                    class="settings-switch"
+                                                    type="checkbox"
+                                                    checked
+                                                    data-setting="hours-branch1-thu-enabled"
+                                                    aria-label="Thursday open" />
+                                            </td>
+                                        </tr>
+                                        <tr data-hours-day="fri">
+                                            <td>
+                                                <span class="lang-en" data-i18n="Friday">Friday</span
+                                                ><span class="lang-ar" lang="ar">الجمعة</span>
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type="time"
+                                                    value="14:00"
+                                                    data-part="open"
+                                                    data-setting="hours-branch1-fri-open" />
+                                            </td>
+                                            <td>
+                                                <input
+                                                    type="time"
+                                                    value="22:00"
+                                                    data-part="close"
+                                                    data-setting="hours-branch1-fri-close" />
+                                            </td>
+                                            <td>
+                                                <input
+                                                    class="settings-switch"
+                                                    type="checkbox"
+                                                    checked
+                                                    data-setting="hours-branch1-fri-enabled"
+                                                    aria-label="Friday open" />
+                                            </td>
+                                        </tr>
                                     </tbody>
                                 </table>
                             </div>
                             <div class="settings-actions">
-                                <button class="btn btn-outline" type="button" onclick="cancelSettings(this.form)"><span class="lang-en" data-i18n="Cancel">Cancel</span><span class="lang-ar" lang="ar">إلغاء</span></button>
-                                <button class="btn btn-primary" type="submit"><span class="lang-en" data-i18n="Save changes">Save changes</span><span class="lang-ar" lang="ar">حفظ التغييرات</span></button>
+                                <button class="btn btn-outline" type="button" onclick="cancelSettings(this.form)">
+                                    <span class="lang-en" data-i18n="Cancel">Cancel</span
+                                    ><span class="lang-ar" lang="ar">إلغاء</span>
+                                </button>
+                                <button class="btn btn-primary" type="submit">
+                                    <span class="lang-en" data-i18n="Save changes">Save changes</span
+                                    ><span class="lang-ar" lang="ar">حفظ التغييرات</span>
+                                </button>
                             </div>
                         </form>
                     </section>
@@ -679,44 +1132,212 @@
                     <!-- الجزء الخامس: طرق الدفع وتفضيلاتها -->
                     <section class="settings-panel" id="settings-payments" role="tabpanel" hidden>
                         <form onsubmit="saveSettings(event)">
-                            <h2 class="settings-section-heading"><span class="lang-en" data-i18n="PAYMENT METHODS">PAYMENT METHODS</span><span class="lang-ar" lang="ar">طرق الدفع</span></h2>
+                            <h2 class="settings-section-heading">
+                                <span class="lang-en" data-i18n="PAYMENT METHODS">PAYMENT METHODS</span
+                                ><span class="lang-ar" lang="ar">طرق الدفع</span>
+                            </h2>
                             <div class="method-row">
-                                <div class="method-row-main"><div class="method-icon" aria-hidden="true">💵</div><div class="method-copy"><strong><span class="lang-en" data-i18n="Cash">Cash</span><span class="lang-ar" lang="ar">نقدًا</span></strong><span><span class="lang-en" data-i18n="Accepted at the front desk">Accepted at the front desk</span><span class="lang-ar" lang="ar">مقبول في مكتب الاستقبال</span></span></div></div>
-                                <input class="settings-switch" type="checkbox" checked data-setting="payCash" aria-label="Cash enabled" />
+                                <div class="method-row-main">
+                                    <div class="method-icon" aria-hidden="true">💵</div>
+                                    <div class="method-copy">
+                                        <strong
+                                            ><span class="lang-en" data-i18n="Cash">Cash</span
+                                            ><span class="lang-ar" lang="ar">نقدًا</span></strong
+                                        ><span
+                                            ><span class="lang-en" data-i18n="Accepted at the front desk"
+                                                >Accepted at the front desk</span
+                                            ><span class="lang-ar" lang="ar">مقبول في مكتب الاستقبال</span></span
+                                        >
+                                    </div>
+                                </div>
+                                <input
+                                    class="settings-switch"
+                                    type="checkbox"
+                                    checked
+                                    data-setting="payCash"
+                                    aria-label="Cash enabled" />
                             </div>
                             <div class="method-row">
-                                <div class="method-row-main"><div class="method-icon" aria-hidden="true">▣</div><div class="method-copy"><strong><span class="lang-en" data-i18n="Mobile wallets">Mobile wallets</span><span class="lang-ar" lang="ar">المحافظ الإلكترونية</span></strong><span><span class="lang-en" data-i18n="Vodafone Cash 01123456789 · e& money 01234565432">Vodafone Cash 01123456789 · e& money 01234565432</span><span class="lang-ar" lang="ar">فودافون كاش 01123456789 · إي آند موني 01234565432</span></span></div></div>
-                                <div class="method-actions"><button class="text-button" type="button" onclick="toggleMethodEdit(this)"><span class="lang-en" data-i18n="Edit">Edit</span><span class="lang-ar" lang="ar">تعديل</span></button><input class="settings-switch" type="checkbox" checked data-setting="payWallet" aria-label="Mobile wallets enabled" /></div>
+                                <div class="method-row-main">
+                                    <div class="method-icon" aria-hidden="true">▣</div>
+                                    <div class="method-copy">
+                                        <strong
+                                            ><span class="lang-en" data-i18n="Mobile wallets">Mobile wallets</span
+                                            ><span class="lang-ar" lang="ar">المحافظ الإلكترونية</span></strong
+                                        ><span
+                                            ><span
+                                                class="lang-en"
+                                                data-i18n="Vodafone Cash 01123456789 · e& money 01234565432"
+                                                >Vodafone Cash 01123456789 · e& money 01234565432</span
+                                            ><span class="lang-ar" lang="ar"
+                                                >فودافون كاش 01123456789 · إي آند موني 01234565432</span
+                                            ></span
+                                        >
+                                    </div>
+                                </div>
+                                <div class="method-actions">
+                                    <button class="text-button" type="button" onclick="toggleMethodEdit(this)">
+                                        <span class="lang-en" data-i18n="Edit">Edit</span
+                                        ><span class="lang-ar" lang="ar">تعديل</span></button
+                                    ><input
+                                        class="settings-switch"
+                                        type="checkbox"
+                                        checked
+                                        data-setting="payWallet"
+                                        aria-label="Mobile wallets enabled" />
+                                </div>
                             </div>
                             <div class="method-row">
-                                <div class="method-row-main"><div class="method-icon" aria-hidden="true">↗</div><div class="method-copy"><strong><span class="lang-en" data-i18n="InstaPay">InstaPay</span><span class="lang-ar" lang="ar">إنستاباي</span></strong><span>01123456789</span></div></div>
-                                <div class="method-actions"><button class="text-button" type="button" onclick="toggleMethodEdit(this)"><span class="lang-en" data-i18n="Edit">Edit</span><span class="lang-ar" lang="ar">تعديل</span></button><input class="settings-switch" type="checkbox" checked data-setting="payInstapay" aria-label="InstaPay enabled" /></div>
+                                <div class="method-row-main">
+                                    <div class="method-icon" aria-hidden="true">↗</div>
+                                    <div class="method-copy">
+                                        <strong
+                                            ><span class="lang-en" data-i18n="InstaPay">InstaPay</span
+                                            ><span class="lang-ar" lang="ar">إنستاباي</span></strong
+                                        ><span>01123456789</span>
+                                    </div>
+                                </div>
+                                <div class="method-actions">
+                                    <button class="text-button" type="button" onclick="toggleMethodEdit(this)">
+                                        <span class="lang-en" data-i18n="Edit">Edit</span
+                                        ><span class="lang-ar" lang="ar">تعديل</span></button
+                                    ><input
+                                        class="settings-switch"
+                                        type="checkbox"
+                                        checked
+                                        data-setting="payInstapay"
+                                        aria-label="InstaPay enabled" />
+                                </div>
                             </div>
                             <div class="method-row">
-                                <div class="method-row-main"><div class="method-icon" aria-hidden="true">◉</div><div class="method-copy"><strong><span class="lang-en" data-i18n="Fawry">Fawry</span><span class="lang-ar" lang="ar">فوري</span></strong><span><span class="lang-en" data-i18n="Off · not shown when adding a payment">Off · not shown when adding a payment</span><span class="lang-ar" lang="ar">متوقف · لا يظهر عند إضافة دفعة</span></span></div></div>
-                                <input class="settings-switch" type="checkbox" data-setting="payFawry" aria-label="Fawry enabled" />
+                                <div class="method-row-main">
+                                    <div class="method-icon" aria-hidden="true">◉</div>
+                                    <div class="method-copy">
+                                        <strong
+                                            ><span class="lang-en" data-i18n="Fawry">Fawry</span
+                                            ><span class="lang-ar" lang="ar">فوري</span></strong
+                                        ><span
+                                            ><span class="lang-en" data-i18n="Off · not shown when adding a payment"
+                                                >Off · not shown when adding a payment</span
+                                            ><span class="lang-ar" lang="ar">متوقف · لا يظهر عند إضافة دفعة</span></span
+                                        >
+                                    </div>
+                                </div>
+                                <input
+                                    class="settings-switch"
+                                    type="checkbox"
+                                    data-setting="payFawry"
+                                    aria-label="Fawry enabled" />
                             </div>
                             <div class="method-row">
-                                <div class="method-row-main"><div class="method-icon" aria-hidden="true">💳</div><div class="method-copy"><strong><span class="lang-en" data-i18n="Bank cards">Bank cards</span><span class="lang-ar" lang="ar">البطاقات البنكية</span></strong><span><span class="lang-en" data-i18n="Card machine at the desk">Card machine at the desk</span><span class="lang-ar" lang="ar">جهاز بطاقات في مكتب الاستقبال</span></span></div></div>
-                                <input class="settings-switch" type="checkbox" checked data-setting="payCard" aria-label="Bank cards enabled" />
+                                <div class="method-row-main">
+                                    <div class="method-icon" aria-hidden="true">💳</div>
+                                    <div class="method-copy">
+                                        <strong
+                                            ><span class="lang-en" data-i18n="Bank cards">Bank cards</span
+                                            ><span class="lang-ar" lang="ar">البطاقات البنكية</span></strong
+                                        ><span
+                                            ><span class="lang-en" data-i18n="Card machine at the desk"
+                                                >Card machine at the desk</span
+                                            ><span class="lang-ar" lang="ar">جهاز بطاقات في مكتب الاستقبال</span></span
+                                        >
+                                    </div>
+                                </div>
+                                <input
+                                    class="settings-switch"
+                                    type="checkbox"
+                                    checked
+                                    data-setting="payCard"
+                                    aria-label="Bank cards enabled" />
                             </div>
                             <div class="method-row">
-                                <div class="method-row-main"><div class="method-icon" aria-hidden="true">⇄</div><div class="method-copy"><strong><span class="lang-en" data-i18n="Bank transfer">Bank transfer</span><span class="lang-ar" lang="ar">تحويل بنكي</span></strong><span><span class="lang-en" data-i18n="Banque Misr 12345">Banque Misr 12345</span><span class="lang-ar" lang="ar">بنك مصر 12345</span></span></div></div>
-                                <div class="method-actions"><button class="text-button" type="button" onclick="toggleMethodEdit(this)"><span class="lang-en" data-i18n="Edit">Edit</span><span class="lang-ar" lang="ar">تعديل</span></button><input class="settings-switch" type="checkbox" checked data-setting="payBank" aria-label="Bank transfer enabled" /></div>
+                                <div class="method-row-main">
+                                    <div class="method-icon" aria-hidden="true">⇄</div>
+                                    <div class="method-copy">
+                                        <strong
+                                            ><span class="lang-en" data-i18n="Bank transfer">Bank transfer</span
+                                            ><span class="lang-ar" lang="ar">تحويل بنكي</span></strong
+                                        ><span
+                                            ><span class="lang-en" data-i18n="Banque Misr 12345">Banque Misr 12345</span
+                                            ><span class="lang-ar" lang="ar">بنك مصر 12345</span></span
+                                        >
+                                    </div>
+                                </div>
+                                <div class="method-actions">
+                                    <button class="text-button" type="button" onclick="toggleMethodEdit(this)">
+                                        <span class="lang-en" data-i18n="Edit">Edit</span
+                                        ><span class="lang-ar" lang="ar">تعديل</span></button
+                                    ><input
+                                        class="settings-switch"
+                                        type="checkbox"
+                                        checked
+                                        data-setting="payBank"
+                                        aria-label="Bank transfer enabled" />
+                                </div>
                             </div>
 
-                            <h2 class="settings-section-heading"><span class="lang-en" data-i18n="PREFERENCES">PREFERENCES</span><span class="lang-ar" lang="ar">التفضيلات</span></h2>
+                            <h2 class="settings-section-heading">
+                                <span class="lang-en" data-i18n="PREFERENCES">PREFERENCES</span
+                                ><span class="lang-ar" lang="ar">التفضيلات</span>
+                            </h2>
                             <div class="settings-row">
-                                <div class="settings-row-copy"><strong><span class="lang-en" data-i18n="Allow partial payments">Allow partial payments</span><span class="lang-ar" lang="ar">السماح بالدفع الجزئي</span></strong><span><span class="lang-en" data-i18n="A member can pay part of the price, the rest stays in Outstanding balances">A member can pay part of the price, the rest stays in Outstanding balances</span><span class="lang-ar" lang="ar">يمكن للعضو دفع جزء من السعر، ويظل الباقي ضمن الأرصدة المستحقة.</span></span></div>
-                                <input class="settings-switch" type="checkbox" checked data-setting="allowPartial" aria-label="Allow partial payments" />
+                                <div class="settings-row-copy">
+                                    <strong
+                                        ><span class="lang-en" data-i18n="Allow partial payments"
+                                            >Allow partial payments</span
+                                        ><span class="lang-ar" lang="ar">السماح بالدفع الجزئي</span></strong
+                                    ><span
+                                        ><span
+                                            class="lang-en"
+                                            data-i18n="A member can pay part of the price, the rest stays in Outstanding balances"
+                                            >A member can pay part of the price, the rest stays in Outstanding
+                                            balances</span
+                                        ><span class="lang-ar" lang="ar"
+                                            >يمكن للعضو دفع جزء من السعر، ويظل الباقي ضمن الأرصدة المستحقة.</span
+                                        ></span
+                                    >
+                                </div>
+                                <input
+                                    class="settings-switch"
+                                    type="checkbox"
+                                    checked
+                                    data-setting="allowPartial"
+                                    aria-label="Allow partial payments" />
                             </div>
                             <div class="settings-row">
-                                <div class="settings-row-copy"><strong><span class="lang-en" data-i18n="Require owner approval for refunds">Require owner approval for refunds</span><span class="lang-ar" lang="ar">اشتراط موافقة المالك على الاسترداد</span></strong><span><span class="lang-en" data-i18n="Receptionists send a request, the owner approves">Receptionists send a request, the owner approves</span><span class="lang-ar" lang="ar">يرسل موظفو الاستقبال طلبًا ويوافق عليه المالك.</span></span></div>
-                                <input class="settings-switch" type="checkbox" checked data-setting="refundApproval" aria-label="Refund approval required" />
+                                <div class="settings-row-copy">
+                                    <strong
+                                        ><span class="lang-en" data-i18n="Require owner approval for refunds"
+                                            >Require owner approval for refunds</span
+                                        ><span class="lang-ar" lang="ar"
+                                            >اشتراط موافقة المالك على الاسترداد</span
+                                        ></strong
+                                    ><span
+                                        ><span
+                                            class="lang-en"
+                                            data-i18n="Receptionists send a request, the owner approves"
+                                            >Receptionists send a request, the owner approves</span
+                                        ><span class="lang-ar" lang="ar"
+                                            >يرسل موظفو الاستقبال طلبًا ويوافق عليه المالك.</span
+                                        ></span
+                                    >
+                                </div>
+                                <input
+                                    class="settings-switch"
+                                    type="checkbox"
+                                    checked
+                                    data-setting="refundApproval"
+                                    aria-label="Refund approval required" />
                             </div>
                             <div class="settings-actions">
-                                <button class="btn btn-outline" type="button" onclick="cancelSettings(this.form)"><span class="lang-en" data-i18n="Cancel">Cancel</span><span class="lang-ar" lang="ar">إلغاء</span></button>
-                                <button class="btn btn-primary" type="submit"><span class="lang-en" data-i18n="Save changes">Save changes</span><span class="lang-ar" lang="ar">حفظ التغييرات</span></button>
+                                <button class="btn btn-outline" type="button" onclick="cancelSettings(this.form)">
+                                    <span class="lang-en" data-i18n="Cancel">Cancel</span
+                                    ><span class="lang-ar" lang="ar">إلغاء</span>
+                                </button>
+                                <button class="btn btn-primary" type="submit">
+                                    <span class="lang-en" data-i18n="Save changes">Save changes</span
+                                    ><span class="lang-ar" lang="ar">حفظ التغييرات</span>
+                                </button>
                             </div>
                         </form>
                     </section>
@@ -724,32 +1345,149 @@
                     <!-- الجزء السادس: تنبيهات المالك والملخص اليومي -->
                     <section class="settings-panel" id="settings-notifications" role="tabpanel" hidden>
                         <form onsubmit="saveSettings(event)">
-                            <h2 class="settings-section-heading"><span class="lang-en" data-i18n="OWNER ALERTS">OWNER ALERTS</span><span class="lang-ar" lang="ar">تنبيهات المالك</span></h2>
+                            <h2 class="settings-section-heading">
+                                <span class="lang-en" data-i18n="OWNER ALERTS">OWNER ALERTS</span
+                                ><span class="lang-ar" lang="ar">تنبيهات المالك</span>
+                            </h2>
                             <div class="settings-row">
-                                <div class="settings-row-copy"><strong><span class="lang-en" data-i18n="Large payment or cash withdrawal">Large payment or cash withdrawal</span><span class="lang-ar" lang="ar">دفعة كبيرة أو سحب نقدي</span></strong><span><span class="lang-en" data-i18n="Send an alert when a transaction reaches this amount.">Send an alert when a transaction reaches this amount.</span><span class="lang-ar" lang="ar">أرسل تنبيهًا عند بلوغ المعاملة هذا المبلغ.</span></span></div>
-                                <label class="settings-field-label" for="large-payment-limit"><span class="lang-en" data-i18n="ALERT FROM">ALERT FROM</span><span class="lang-ar" lang="ar">حد التنبيه</span><span class="settings-currency">EGP</span><input class="compact-field" id="large-payment-limit" type="number" value="5000" data-setting="largePaymentLimit" /></label>
-                                <input class="settings-switch" type="checkbox" checked data-setting="alertLargePayment" aria-label="Large payment alert" />
+                                <div class="settings-row-copy">
+                                    <strong
+                                        ><span class="lang-en" data-i18n="Large payment or cash withdrawal"
+                                            >Large payment or cash withdrawal</span
+                                        ><span class="lang-ar" lang="ar">دفعة كبيرة أو سحب نقدي</span></strong
+                                    ><span
+                                        ><span
+                                            class="lang-en"
+                                            data-i18n="Send an alert when a transaction reaches this amount."
+                                            >Send an alert when a transaction reaches this amount.</span
+                                        ><span class="lang-ar" lang="ar"
+                                            >أرسل تنبيهًا عند بلوغ المعاملة هذا المبلغ.</span
+                                        ></span
+                                    >
+                                </div>
+                                <label class="settings-field-label" for="large-payment-limit"
+                                    ><span class="lang-en" data-i18n="ALERT FROM">ALERT FROM</span
+                                    ><span class="lang-ar" lang="ar">حد التنبيه</span
+                                    ><span class="settings-currency">EGP</span
+                                    ><input
+                                        class="compact-field"
+                                        id="large-payment-limit"
+                                        type="number"
+                                        value="5000"
+                                        data-setting="largePaymentLimit"
+                                /></label>
+                                <input
+                                    class="settings-switch"
+                                    type="checkbox"
+                                    checked
+                                    data-setting="alertLargePayment"
+                                    aria-label="Large payment alert" />
                             </div>
                             <div class="settings-row">
-                                <div class="settings-row-copy"><strong><span class="lang-en" data-i18n="Overdue 30 days or more">Overdue 30 days or more</span><span class="lang-ar" lang="ar">متأخر 30 يومًا أو أكثر</span></strong><span><span class="lang-en" data-i18n="Notify when a member balance is overdue for 30 days.">Notify when a member balance is overdue for 30 days.</span><span class="lang-ar" lang="ar">أرسل تنبيهًا عندما يتأخر رصيد عضو لمدة 30 يومًا.</span></span></div>
-                                <input class="settings-switch" type="checkbox" checked data-setting="alertOverdue" aria-label="Overdue balance alert" />
+                                <div class="settings-row-copy">
+                                    <strong
+                                        ><span class="lang-en" data-i18n="Overdue 30 days or more"
+                                            >Overdue 30 days or more</span
+                                        ><span class="lang-ar" lang="ar">متأخر 30 يومًا أو أكثر</span></strong
+                                    ><span
+                                        ><span
+                                            class="lang-en"
+                                            data-i18n="Notify when a member balance is overdue for 30 days."
+                                            >Notify when a member balance is overdue for 30 days.</span
+                                        ><span class="lang-ar" lang="ar"
+                                            >أرسل تنبيهًا عندما يتأخر رصيد عضو لمدة 30 يومًا.</span
+                                        ></span
+                                    >
+                                </div>
+                                <input
+                                    class="settings-switch"
+                                    type="checkbox"
+                                    checked
+                                    data-setting="alertOverdue"
+                                    aria-label="Overdue balance alert" />
                             </div>
                             <div class="settings-row">
-                                <div class="settings-row-copy"><strong><span class="lang-en" data-i18n="Subscriptions ending within a week">Subscriptions ending within a week</span><span class="lang-ar" lang="ar">اشتراكات تنتهي خلال أسبوع</span></strong><span><span class="lang-en" data-i18n="Send a reminder before the subscription ends.">Send a reminder before the subscription ends.</span><span class="lang-ar" lang="ar">أرسل تذكيرًا قبل انتهاء الاشتراك.</span></span></div>
-                                <input class="settings-switch" type="checkbox" checked data-setting="alertEndingSubscriptions" aria-label="Subscription expiry alert" />
+                                <div class="settings-row-copy">
+                                    <strong
+                                        ><span class="lang-en" data-i18n="Subscriptions ending within a week"
+                                            >Subscriptions ending within a week</span
+                                        ><span class="lang-ar" lang="ar">اشتراكات تنتهي خلال أسبوع</span></strong
+                                    ><span
+                                        ><span class="lang-en" data-i18n="Send a reminder before the subscription ends."
+                                            >Send a reminder before the subscription ends.</span
+                                        ><span class="lang-ar" lang="ar">أرسل تذكيرًا قبل انتهاء الاشتراك.</span></span
+                                    >
+                                </div>
+                                <input
+                                    class="settings-switch"
+                                    type="checkbox"
+                                    checked
+                                    data-setting="alertEndingSubscriptions"
+                                    aria-label="Subscription expiry alert" />
                             </div>
                             <div class="settings-row">
-                                <div class="settings-row-copy"><strong><span class="lang-en" data-i18n="Payment edited or deleted by staff">Payment edited or deleted by staff</span><span class="lang-ar" lang="ar">تعديل موظف لدفعة أو حذفها</span></strong><span><span class="lang-en" data-i18n="Notify the owner about staff changes to payments.">Notify the owner about staff changes to payments.</span><span class="lang-ar" lang="ar">أبلغ المالك بتغييرات الموظفين على المدفوعات.</span></span></div>
-                                <input class="settings-switch" type="checkbox" checked data-setting="alertPaymentChanges" aria-label="Payment changes alert" />
+                                <div class="settings-row-copy">
+                                    <strong
+                                        ><span class="lang-en" data-i18n="Payment edited or deleted by staff"
+                                            >Payment edited or deleted by staff</span
+                                        ><span class="lang-ar" lang="ar">تعديل موظف لدفعة أو حذفها</span></strong
+                                    ><span
+                                        ><span
+                                            class="lang-en"
+                                            data-i18n="Notify the owner about staff changes to payments."
+                                            >Notify the owner about staff changes to payments.</span
+                                        ><span class="lang-ar" lang="ar"
+                                            >أبلغ المالك بتغييرات الموظفين على المدفوعات.</span
+                                        ></span
+                                    >
+                                </div>
+                                <input
+                                    class="settings-switch"
+                                    type="checkbox"
+                                    checked
+                                    data-setting="alertPaymentChanges"
+                                    aria-label="Payment changes alert" />
                             </div>
                             <div class="settings-row">
-                                <div class="settings-row-copy"><strong><span class="lang-en" data-i18n="Daily summary">Daily summary</span><span class="lang-ar" lang="ar">الملخص اليومي</span></strong><span><span class="lang-en" data-i18n="Payments, check-ins and renewals at the end of the day.">Payments, check-ins and renewals at the end of the day.</span><span class="lang-ar" lang="ar">ملخص المدفوعات والحضور والتجديدات في نهاية اليوم.</span></span></div>
-                                <label class="settings-field-label" for="daily-summary-time"><span class="lang-en" data-i18n="SEND AT">SEND AT</span><span class="lang-ar" lang="ar">وقت الإرسال</span><input class="compact-field" id="daily-summary-time" type="time" value="21:00" data-setting="dailySummaryTime" /></label>
-                                <input class="settings-switch" type="checkbox" data-setting="dailySummary" aria-label="Daily summary" />
+                                <div class="settings-row-copy">
+                                    <strong
+                                        ><span class="lang-en" data-i18n="Daily summary">Daily summary</span
+                                        ><span class="lang-ar" lang="ar">الملخص اليومي</span></strong
+                                    ><span
+                                        ><span
+                                            class="lang-en"
+                                            data-i18n="Payments, check-ins and renewals at the end of the day."
+                                            >Payments, check-ins and renewals at the end of the day.</span
+                                        ><span class="lang-ar" lang="ar"
+                                            >ملخص المدفوعات والحضور والتجديدات في نهاية اليوم.</span
+                                        ></span
+                                    >
+                                </div>
+                                <label class="settings-field-label" for="daily-summary-time"
+                                    ><span class="lang-en" data-i18n="SEND AT">SEND AT</span
+                                    ><span class="lang-ar" lang="ar">وقت الإرسال</span
+                                    ><input
+                                        class="compact-field"
+                                        id="daily-summary-time"
+                                        type="time"
+                                        value="21:00"
+                                        data-setting="dailySummaryTime"
+                                /></label>
+                                <input
+                                    class="settings-switch"
+                                    type="checkbox"
+                                    data-setting="dailySummary"
+                                    aria-label="Daily summary" />
                             </div>
                             <div class="settings-actions">
-                                <button class="btn btn-outline" type="button" onclick="cancelSettings(this.form)"><span class="lang-en" data-i18n="Cancel">Cancel</span><span class="lang-ar" lang="ar">إلغاء</span></button>
-                                <button class="btn btn-primary" type="submit"><span class="lang-en" data-i18n="Save changes">Save changes</span><span class="lang-ar" lang="ar">حفظ التغييرات</span></button>
+                                <button class="btn btn-outline" type="button" onclick="cancelSettings(this.form)">
+                                    <span class="lang-en" data-i18n="Cancel">Cancel</span
+                                    ><span class="lang-ar" lang="ar">إلغاء</span>
+                                </button>
+                                <button class="btn btn-primary" type="submit">
+                                    <span class="lang-en" data-i18n="Save changes">Save changes</span
+                                    ><span class="lang-ar" lang="ar">حفظ التغييرات</span>
+                                </button>
                             </div>
                         </form>
                     </section>
@@ -757,55 +1495,350 @@
                     <!-- الجزء السابع: كلمة المرور والمصادقة والجلسات -->
                     <section class="settings-panel" id="settings-security" role="tabpanel" hidden>
                         <div class="security-block">
-                            <h2 class="settings-section-heading"><span class="lang-en" data-i18n="CHANGE PASSWORD">CHANGE PASSWORD</span><span class="lang-ar" lang="ar">تغيير كلمة المرور</span></h2>
-                            <p><span class="lang-en" data-i18n="Choose a strong password to protect the owner account.">Choose a strong password to protect the owner account.</span><span class="lang-ar" lang="ar">اختر كلمة مرور قوية لحماية حساب المالك.</span></p>
+                            <h2 class="settings-section-heading">
+                                <span class="lang-en" data-i18n="CHANGE PASSWORD">CHANGE PASSWORD</span
+                                ><span class="lang-ar" lang="ar">تغيير كلمة المرور</span>
+                            </h2>
+                            <p>
+                                <span class="lang-en" data-i18n="Choose a strong password to protect the owner account."
+                                    >Choose a strong password to protect the owner account.</span
+                                ><span class="lang-ar" lang="ar">اختر كلمة مرور قوية لحماية حساب المالك.</span>
+                            </p>
                             <form onsubmit="updatePassword(event)">
                                 <div class="password-grid">
-                                    <div class="form-group settings-field"><label class="settings-field-label" for="current-password"><span class="lang-en" data-i18n="CURRENT PASSWORD">CURRENT PASSWORD</span><span class="lang-ar" lang="ar">كلمة المرور الحالية</span></label><input class="form-control" id="current-password" type="password" required autocomplete="current-password" /></div>
-                                    <div class="form-group settings-field"><label class="settings-field-label" for="new-password"><span class="lang-en" data-i18n="NEW PASSWORD">NEW PASSWORD</span><span class="lang-ar" lang="ar">كلمة المرور الجديدة</span></label><input class="form-control" id="new-password" type="password" required minlength="8" autocomplete="new-password" aria-describedby="password-hint" /><small id="password-hint"><span class="lang-en" data-i18n="At least 8 characters">At least 8 characters</span><span class="lang-ar" lang="ar">8 أحرف على الأقل</span></small></div>
-                                <div class="form-group settings-field"><label class="settings-field-label" for="confirm-password"><span class="lang-en" data-i18n="CONFIRM NEW PASSWORD">CONFIRM NEW PASSWORD</span><span class="lang-ar" lang="ar">تأكيد كلمة المرور الجديدة</span></label><input class="form-control" id="confirm-password" type="password" required minlength="8" autocomplete="new-password" data-i18n-placeholder="Repeat it" placeholder="Repeat it" /></div>
+                                    <div class="form-group settings-field">
+                                        <label class="settings-field-label" for="current-password"
+                                            ><span class="lang-en" data-i18n="CURRENT PASSWORD">CURRENT PASSWORD</span
+                                            ><span class="lang-ar" lang="ar">كلمة المرور الحالية</span></label
+                                        ><input
+                                            class="form-control"
+                                            id="current-password"
+                                            type="password"
+                                            required
+                                            autocomplete="current-password" />
+                                    </div>
+                                    <div class="form-group settings-field">
+                                        <label class="settings-field-label" for="new-password"
+                                            ><span class="lang-en" data-i18n="NEW PASSWORD">NEW PASSWORD</span
+                                            ><span class="lang-ar" lang="ar">كلمة المرور الجديدة</span></label
+                                        ><input
+                                            class="form-control"
+                                            id="new-password"
+                                            type="password"
+                                            required
+                                            minlength="8"
+                                            autocomplete="new-password"
+                                            aria-describedby="password-hint" /><small id="password-hint"
+                                            ><span class="lang-en" data-i18n="At least 8 characters"
+                                                >At least 8 characters</span
+                                            ><span class="lang-ar" lang="ar">8 أحرف على الأقل</span></small
+                                        >
+                                    </div>
+                                    <div class="form-group settings-field">
+                                        <label class="settings-field-label" for="confirm-password"
+                                            ><span class="lang-en" data-i18n="CONFIRM NEW PASSWORD"
+                                                >CONFIRM NEW PASSWORD</span
+                                            ><span class="lang-ar" lang="ar">تأكيد كلمة المرور الجديدة</span></label
+                                        ><input
+                                            class="form-control"
+                                            id="confirm-password"
+                                            type="password"
+                                            required
+                                            minlength="8"
+                                            autocomplete="new-password"
+                                            data-i18n-placeholder="Repeat it"
+                                            placeholder="Repeat it" />
+                                    </div>
                                 </div>
                                 <div id="password-feedback" class="inline-feedback" hidden></div>
-                                <div class="settings-actions"><button class="btn btn-primary" type="submit"><span class="lang-en" data-i18n="Update password">Update password</span><span class="lang-ar" lang="ar">تحديث كلمة المرور</span></button></div>
+                                <div class="settings-actions">
+                                    <button class="btn btn-primary" type="submit">
+                                        <span class="lang-en" data-i18n="Update password">Update password</span
+                                        ><span class="lang-ar" lang="ar">تحديث كلمة المرور</span>
+                                    </button>
+                                </div>
                             </form>
                         </div>
 
                         <div class="security-block">
-                            <h2 class="settings-section-heading"><span class="lang-en" data-i18n="TWO-FACTOR AUTHENTICATION">TWO-FACTOR AUTHENTICATION</span><span class="lang-ar" lang="ar">المصادقة الثنائية</span></h2>
+                            <h2 class="settings-section-heading">
+                                <span class="lang-en" data-i18n="TWO-FACTOR AUTHENTICATION"
+                                    >TWO-FACTOR AUTHENTICATION</span
+                                ><span class="lang-ar" lang="ar">المصادقة الثنائية</span>
+                            </h2>
                             <div class="settings-row">
-                                <div class="settings-row-copy"><strong><span class="lang-en" data-i18n="Two-Factor Authentication">Two-Factor Authentication</span><span class="lang-ar" lang="ar">المصادقة الثنائية</span> <span id="twofa-status" class="twofa-badge"><span class="lang-en" data-i18n="On">On</span><span class="lang-ar" lang="ar">مفعّلة</span></span></strong><span><span class="lang-en" data-i18n="Codes are sent by SMS to the owner's phone when a new device signs in.">Codes are sent by SMS to the owner's phone when a new device signs in.</span><span class="lang-ar" lang="ar">تُرسل الرموز برسالة نصية إلى هاتف المالك عند تسجيل الدخول من جهاز جديد.</span></span></div>
-                                <button class="text-button" type="button" onclick="togglePhoneEditor()"><span class="lang-en" data-i18n="Change phone number">Change phone number</span><span class="lang-ar" lang="ar">تغيير رقم الهاتف</span></button>
-                                <button class="text-button" id="twofa-toggle-button" type="button" onclick="toggleTwoFactor()"><span class="lang-en" data-i18n="Turn off">Turn off</span><span class="lang-ar" lang="ar">إيقاف</span></button>
+                                <div class="settings-row-copy">
+                                    <strong
+                                        ><span class="lang-en" data-i18n="Two-Factor Authentication"
+                                            >Two-Factor Authentication</span
+                                        ><span class="lang-ar" lang="ar">المصادقة الثنائية</span>
+                                        <span id="twofa-status" class="twofa-badge"
+                                            ><span class="lang-en" data-i18n="On">On</span
+                                            ><span class="lang-ar" lang="ar">مفعّلة</span></span
+                                        ></strong
+                                    ><span
+                                        ><span
+                                            class="lang-en"
+                                            data-i18n="Codes are sent by SMS to the owner's phone when a new device signs in."
+                                            >Codes are sent by SMS to the owner's phone when a new device signs
+                                            in.</span
+                                        ><span class="lang-ar" lang="ar"
+                                            >تُرسل الرموز برسالة نصية إلى هاتف المالك عند تسجيل الدخول من جهاز
+                                            جديد.</span
+                                        ></span
+                                    >
+                                </div>
+                                <button class="text-button" type="button" onclick="togglePhoneEditor()">
+                                    <span class="lang-en" data-i18n="Change phone number">Change phone number</span
+                                    ><span class="lang-ar" lang="ar">تغيير رقم الهاتف</span>
+                                </button>
+                                <button
+                                    class="text-button"
+                                    id="twofa-toggle-button"
+                                    type="button"
+                                    onclick="toggleTwoFactor()">
+                                    <span class="lang-en" data-i18n="Turn off">Turn off</span
+                                    ><span class="lang-ar" lang="ar">إيقاف</span>
+                                </button>
                             </div>
                             <div class="phone-editor" id="phone-editor" hidden>
-                                <label class="settings-field-label" for="twofa-phone"><span class="lang-en" data-i18n="NEW PHONE NUMBER">NEW PHONE NUMBER</span><span class="lang-ar" lang="ar">رقم الهاتف الجديد</span></label>
-                                <div class="language-options"><input class="form-control" style="max-width: 280px" id="twofa-phone" type="tel" value="01X 2000 4500" /><button class="btn btn-primary" type="button" onclick="saveTwoFactorPhone()"><span class="lang-en" data-i18n="Save phone">Save phone</span><span class="lang-ar" lang="ar">حفظ الرقم</span></button><button class="btn btn-outline" type="button" onclick="togglePhoneEditor()"><span class="lang-en" data-i18n="Cancel">Cancel</span><span class="lang-ar" lang="ar">إلغاء</span></button></div>
+                                <label class="settings-field-label" for="twofa-phone"
+                                    ><span class="lang-en" data-i18n="NEW PHONE NUMBER">NEW PHONE NUMBER</span
+                                    ><span class="lang-ar" lang="ar">رقم الهاتف الجديد</span></label
+                                >
+                                <div class="language-options">
+                                    <input
+                                        class="form-control"
+                                        style="max-width: 280px"
+                                        id="twofa-phone"
+                                        type="tel"
+                                        value="01X 2000 4500" /><button
+                                        class="btn btn-primary"
+                                        type="button"
+                                        onclick="saveTwoFactorPhone()">
+                                        <span class="lang-en" data-i18n="Save phone">Save phone</span
+                                        ><span class="lang-ar" lang="ar">حفظ الرقم</span></button
+                                    ><button class="btn btn-outline" type="button" onclick="togglePhoneEditor()">
+                                        <span class="lang-en" data-i18n="Cancel">Cancel</span
+                                        ><span class="lang-ar" lang="ar">إلغاء</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
                         <div class="security-block">
                             <div class="branch-card-heading">
-                                <h2 class="settings-section-heading"><span class="lang-en" data-i18n="ACTIVE SESSIONS">ACTIVE SESSIONS</span><span class="lang-ar" lang="ar">الجلسات النشطة</span></h2>
-                                <button class="btn btn-outline" type="button" onclick="signOutAll()"><span class="lang-en" data-i18n="Sign out all">Sign out all</span><span class="lang-ar" lang="ar">تسجيل الخروج من الجميع</span></button>
+                                <h2 class="settings-section-heading">
+                                    <span class="lang-en" data-i18n="ACTIVE SESSIONS">ACTIVE SESSIONS</span
+                                    ><span class="lang-ar" lang="ar">الجلسات النشطة</span>
+                                </h2>
+                                <button class="btn btn-outline" type="button" onclick="signOutAll()">
+                                    <span class="lang-en" data-i18n="Sign out all">Sign out all</span
+                                    ><span class="lang-ar" lang="ar">تسجيل الخروج من الجميع</span>
+                                </button>
                             </div>
                             <div id="sessions-list">
                                 <div class="session-row current-session">
-                                    <div class="session-copy"><strong><span class="lang-en" data-i18n="Windows PC · Chrome">Windows PC · Chrome</span><span class="lang-ar" lang="ar">كمبيوتر ويندوز · كروم</span></strong><span><span class="lang-en" data-i18n="Mansoura · Active now">Mansoura · Active now</span><span class="lang-ar" lang="ar">المنصورة · نشط الآن</span></span></div>
-                                    <div class="session-actions"><span class="current-badge"><span class="lang-en" data-i18n="This device">This device</span><span class="lang-ar" lang="ar">هذا الجهاز</span></span><button class="text-button revoke-button" type="button" onclick="revokeSession(this)"><span class="lang-en" data-i18n="Revoke">Revoke</span><span class="lang-ar" lang="ar">إنهاء</span></button></div>
+                                    <div class="session-copy">
+                                        <strong
+                                            ><span class="lang-en" data-i18n="Windows PC · Chrome"
+                                                >Windows PC · Chrome</span
+                                            ><span class="lang-ar" lang="ar">كمبيوتر ويندوز · كروم</span></strong
+                                        ><span
+                                            ><span class="lang-en" data-i18n="Mansoura · Active now"
+                                                >Mansoura · Active now</span
+                                            ><span class="lang-ar" lang="ar">المنصورة · نشط الآن</span></span
+                                        >
+                                    </div>
+                                    <div class="session-actions">
+                                        <span class="current-badge"
+                                            ><span class="lang-en" data-i18n="This device">This device</span
+                                            ><span class="lang-ar" lang="ar">هذا الجهاز</span></span
+                                        ><button
+                                            class="text-button revoke-button"
+                                            type="button"
+                                            onclick="revokeSession(this)">
+                                            <span class="lang-en" data-i18n="Revoke">Revoke</span
+                                            ><span class="lang-ar" lang="ar">إنهاء</span>
+                                        </button>
+                                    </div>
                                 </div>
                                 <div class="session-row">
-                                    <div class="session-copy"><strong><span class="lang-en" data-i18n="iPhone 12 · GymOS app">iPhone 12 · GymOS app</span><span class="lang-ar" lang="ar">آيفون 12 · تطبيق جيم أو إس</span></strong><span><span class="lang-en" data-i18n="Mansoura · 2 hours ago">Mansoura · 2 hours ago</span><span class="lang-ar" lang="ar">المنصورة · قبل ساعتين</span></span></div>
-                                    <button class="text-button revoke-button" type="button" onclick="revokeSession(this)"><span class="lang-en" data-i18n="Revoke">Revoke</span><span class="lang-ar" lang="ar">إنهاء</span></button>
+                                    <div class="session-copy">
+                                        <strong
+                                            ><span class="lang-en" data-i18n="iPhone 12 · GymOS app"
+                                                >iPhone 12 · GymOS app</span
+                                            ><span class="lang-ar" lang="ar">آيفون 12 · تطبيق جيم أو إس</span></strong
+                                        ><span
+                                            ><span class="lang-en" data-i18n="Mansoura · 2 hours ago"
+                                                >Mansoura · 2 hours ago</span
+                                            ><span class="lang-ar" lang="ar">المنصورة · قبل ساعتين</span></span
+                                        >
+                                    </div>
+                                    <button
+                                        class="text-button revoke-button"
+                                        type="button"
+                                        onclick="revokeSession(this)">
+                                        <span class="lang-en" data-i18n="Revoke">Revoke</span
+                                        ><span class="lang-ar" lang="ar">إنهاء</span>
+                                    </button>
                                 </div>
                                 <div class="session-row">
-                                    <div class="session-copy"><strong><span class="lang-en" data-i18n="Samsung A52 · Chrome">Samsung A52 · Chrome</span><span class="lang-ar" lang="ar">سامسونج A52 · كروم</span></strong><span><span class="lang-en" data-i18n="Cairo · 3 days ago">Cairo · 3 days ago</span><span class="lang-ar" lang="ar">القاهرة · قبل 3 أيام</span></span></div>
-                                    <button class="text-button revoke-button" type="button" onclick="revokeSession(this)"><span class="lang-en" data-i18n="Revoke">Revoke</span><span class="lang-ar" lang="ar">إنهاء</span></button>
+                                    <div class="session-copy">
+                                        <strong
+                                            ><span class="lang-en" data-i18n="Samsung A52 · Chrome"
+                                                >Samsung A52 · Chrome</span
+                                            ><span class="lang-ar" lang="ar">سامسونج A52 · كروم</span></strong
+                                        ><span
+                                            ><span class="lang-en" data-i18n="Cairo · 3 days ago"
+                                                >Cairo · 3 days ago</span
+                                            ><span class="lang-ar" lang="ar">القاهرة · قبل 3 أيام</span></span
+                                        >
+                                    </div>
+                                    <button
+                                        class="text-button revoke-button"
+                                        type="button"
+                                        onclick="revokeSession(this)">
+                                        <span class="lang-en" data-i18n="Revoke">Revoke</span
+                                        ><span class="lang-ar" lang="ar">إنهاء</span>
+                                    </button>
                                 </div>
                             </div>
                         </div>
                         <div class="settings-actions">
-                            <button class="btn btn-primary" type="button" onclick="saveSecuritySettings()"><span class="lang-en" data-i18n="Save changes">Save changes</span><span class="lang-ar" lang="ar">حفظ التغييرات</span></button>
+                            <button class="btn btn-primary" type="button" onclick="saveSecuritySettings()">
+                                <span class="lang-en" data-i18n="Save changes">Save changes</span
+                                ><span class="lang-ar" lang="ar">حفظ التغييرات</span>
+                            </button>
                         </div>
+                    </section>
+
+                    <section class="settings-panel" id="settings-preferences" role="tabpanel" hidden>
+                        <h2 class="settings-section-heading">
+                            <span class="lang-en" data-i18n="Appearance">Appearance</span
+                            ><span class="lang-ar" lang="ar">المظهر</span>
+                        </h2>
+                        <div class="settings-row-copy">
+                            <strong
+                                ><span class="lang-en" data-i18n="Theme">Theme</span
+                                ><span class="lang-ar" lang="ar">السمة</span></strong
+                            >
+                            <span
+                                ><span class="lang-en" data-i18n="Choose the look that is most comfortable for you."
+                                    >Choose the look that is most comfortable for you.</span
+                                ><span class="lang-ar" lang="ar">اختر المظهر الأنسب لك.</span></span
+                            >
+                        </div>
+                        <div class="appearance-options" role="group" aria-label="Appearance theme">
+                            <button
+                                class="appearance-option"
+                                type="button"
+                                data-theme-option="light"
+                                aria-pressed="false"
+                                onclick="setSettingsTheme('light')">
+                                <span class="appearance-option-copy">
+                                    <strong
+                                        ><span class="lang-en" data-i18n="Light Mode">Light Mode</span
+                                        ><span class="lang-ar" lang="ar">الوضع النهاري</span></strong
+                                    >
+                                    <span class="appearance-description"
+                                        ><span class="lang-en" data-i18n="Bright surfaces and the default colors."
+                                            >Bright surfaces and the default colors.</span
+                                        ><span class="lang-ar" lang="ar">ألوان الواجهة الفاتحة الافتراضية.</span></span
+                                    >
+                                </span>
+                                <span class="appearance-check" aria-hidden="true">✓</span>
+                            </button>
+                            <button
+                                class="appearance-option"
+                                type="button"
+                                data-theme-option="dark"
+                                aria-pressed="false"
+                                onclick="setSettingsTheme('dark')">
+                                <span class="appearance-option-copy">
+                                    <strong
+                                        ><span class="lang-en" data-i18n="Dark Mode">Dark Mode</span
+                                        ><span class="lang-ar" lang="ar">الوضع الليلي</span></strong
+                                    >
+                                    <span class="appearance-description"
+                                        ><span
+                                            class="lang-en"
+                                            data-i18n="Warm dark surfaces with the GymOS gold accent."
+                                            >Warm dark surfaces with the GymOS gold accent.</span
+                                        ><span class="lang-ar" lang="ar"
+                                            >ألوان داكنة دافئة مع لمسات جيم أو إس الذهبية.</span
+                                        ></span
+                                    >
+                                </span>
+                                <span class="appearance-check" aria-hidden="true">✓</span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="settings-panel" id="settings-language" role="tabpanel" hidden>
+                        <h2 class="settings-section-heading">
+                            <span class="lang-en" data-i18n="Interface language">Interface language</span
+                            ><span class="lang-ar" lang="ar">لغة الواجهة</span>
+                        </h2>
+                        <p class="settings-row-copy">
+                            <span
+                                ><span class="lang-en" data-i18n="Choose the language and reading direction for GymOS."
+                                    >Choose the language and reading direction for GymOS.</span
+                                ><span class="lang-ar" lang="ar">اختر لغة واجهة GymOS واتجاه القراءة.</span></span
+                            >
+                        </p>
+                        <ul class="language-list" aria-label="Interface language">
+                            <li>
+                                <button
+                                    class="language-option"
+                                    type="button"
+                                    data-language="en"
+                                    aria-pressed="false"
+                                    onclick="setSettingsLanguage('en')">
+                                    <span class="language-option-copy">
+                                        <strong
+                                            ><span class="lang-en" data-i18n="English · LTR">English · LTR</span
+                                            ><span class="lang-ar" lang="ar"
+                                                >الإنجليزية · من اليسار إلى اليمين</span
+                                            ></strong
+                                        >
+                                        <span class="language-description"
+                                            ><span class="lang-en" data-i18n="Use GymOS in English."
+                                                >Use GymOS in English.</span
+                                            ><span class="lang-ar" lang="ar"
+                                                >استخدم المنظومة باللغة الإنجليزية.</span
+                                            ></span
+                                        >
+                                    </span>
+                                    <span class="language-check" aria-hidden="true">✓</span>
+                                </button>
+                            </li>
+                            <li>
+                                <button
+                                    class="language-option"
+                                    type="button"
+                                    data-language="ar"
+                                    aria-pressed="false"
+                                    onclick="setSettingsLanguage('ar')">
+                                    <span class="language-option-copy">
+                                        <strong
+                                            ><span class="lang-en" data-i18n="Arabic · RTL">Arabic · RTL</span
+                                            ><span class="lang-ar" lang="ar"
+                                                >العربية · من اليمين إلى اليسار</span
+                                            ></strong
+                                        >
+                                        <span class="language-description"
+                                            ><span class="lang-en" data-i18n="Use GymOS in Arabic."
+                                                >Use GymOS in Arabic.</span
+                                            ><span class="lang-ar" lang="ar"
+                                                >استخدم المنظومة باللغة العربية.</span
+                                            ></span
+                                        >
+                                    </span>
+                                    <span class="language-check" aria-hidden="true">✓</span>
+                                </button>
+                            </li>
+                        </ul>
                     </section>
                 </div>
             </div>
@@ -813,18 +1846,35 @@
 
         <section class="toast" id="save-toast" role="status" aria-live="polite">
             <span class="toast-check" aria-hidden="true">✓</span>
-            <div class="toast-copy"><strong><span class="lang-en" data-i18n="Saved">Saved</span><span class="lang-ar" lang="ar">تم الحفظ</span></strong><span><span class="lang-en" data-i18n="Your changes were saved successfully">Your changes were saved successfully</span><span class="lang-ar" lang="ar">تم حفظ التغييرات بنجاح</span></span></div>
-            <button class="toast-close" type="button" onclick="hideSaveToast()"><span class="lang-en" data-i18n="Done">Done</span><span class="lang-ar" lang="ar">تم</span></button>
+            <div class="toast-copy">
+                <strong
+                    ><span class="lang-en" data-i18n="Saved">Saved</span
+                    ><span class="lang-ar" lang="ar">تم الحفظ</span></strong
+                ><span
+                    ><span class="lang-en" data-i18n="Your changes were saved successfully"
+                        >Your changes were saved successfully</span
+                    ><span class="lang-ar" lang="ar">تم حفظ التغييرات بنجاح</span></span
+                >
+            </div>
+            <button class="toast-close" type="button" onclick="hideSaveToast()">
+                <span class="lang-en" data-i18n="Done">Done</span><span class="lang-ar" lang="ar">تم</span>
+            </button>
         </section>
 
         <section class="card access-denied" id="settings-denied" hidden>
-            <h2><span class="lang-en" data-i18n="Owner access required">Owner access required</span><span class="lang-ar" lang="ar">هذه الصفحة متاحة للمالك فقط</span></h2>
-            <p><span class="lang-en" data-i18n="Ask the gym owner if you need access.">Ask the gym owner if you need access.</span><span class="lang-ar" lang="ar">اطلب من مالك الصالة منحك الصلاحية إذا احتجت إليها.</span></p>
+            <h2>
+                <span class="lang-en" data-i18n="Owner access required">Owner access required</span
+                ><span class="lang-ar" lang="ar">هذه الصفحة متاحة للمالك فقط</span>
+            </h2>
+            <p>
+                <span class="lang-en" data-i18n="Ask the gym owner if you need access."
+                    >Ask the gym owner if you need access.</span
+                ><span class="lang-ar" lang="ar">اطلب من مالك الصالة منحك الصلاحية إذا احتجت إليها.</span>
+            </p>
         </section>
 
         <!-- الجزء الثامن: سلوك التبويبات والحفظ واللغة والأمان -->
         <script src="../js/mock-data.js"></script>
-        <script src="../js/ui-helpers.js"></script>
         <script src="../js/sidebar.js"></script>
         <script>
             const SETTINGS_STORAGE_KEY = "gym_settings_data";
@@ -901,16 +1951,21 @@
                 const branchNumber = document.getElementById("hours-branch").value === "Branch 2" ? 2 : 1;
                 const savedData = getSettingsData();
                 const weekdays = ["sat", "sun", "mon", "tue", "wed", "thu", "fri"];
-                const defaults = branchNumber === 1
-                    ? { open: "06:00", close: "23:00", enabled: true }
-                    : { open: "07:00", close: "22:00", enabled: true };
+                const defaults =
+                    branchNumber === 1
+                        ? { open: "06:00", close: "23:00", enabled: true }
+                        : { open: "07:00", close: "22:00", enabled: true };
 
                 if (currentHoursBranch !== null && currentHoursBranch !== branchNumber) {
                     weekdays.forEach((day) => {
                         const row = document.querySelector(`[data-hours-day="${day}"]`);
                         const baseKey = `hours-branch${currentHoursBranch}-${day}`;
-                        branchHoursDrafts[`${baseKey}-open`] = row.querySelector('input[type="time"][data-part="open"]').value;
-                        branchHoursDrafts[`${baseKey}-close`] = row.querySelector('input[type="time"][data-part="close"]').value;
+                        branchHoursDrafts[`${baseKey}-open`] = row.querySelector(
+                            'input[type="time"][data-part="open"]'
+                        ).value;
+                        branchHoursDrafts[`${baseKey}-close`] = row.querySelector(
+                            'input[type="time"][data-part="close"]'
+                        ).value;
                         branchHoursDrafts[`${baseKey}-enabled`] = row.querySelector('input[type="checkbox"]').checked;
                     });
                 }
@@ -929,9 +1984,16 @@
                     openControl.dataset.setting = openKey;
                     closeControl.dataset.setting = closeKey;
                     enabledControl.dataset.setting = enabledKey;
-                    openControl.value = branchHoursDrafts[openKey] ?? savedData[openKey] ?? (branchNumber === 1 && day === "fri" ? "14:00" : defaults.open);
-                    closeControl.value = branchHoursDrafts[closeKey] ?? savedData[closeKey] ?? (branchNumber === 1 && day === "fri" ? "22:00" : defaults.close);
-                    enabledControl.checked = branchHoursDrafts[enabledKey] ?? savedData[enabledKey] ?? !isBranchTwoFriday;
+                    openControl.value =
+                        branchHoursDrafts[openKey] ??
+                        savedData[openKey] ??
+                        (branchNumber === 1 && day === "fri" ? "14:00" : defaults.open);
+                    closeControl.value =
+                        branchHoursDrafts[closeKey] ??
+                        savedData[closeKey] ??
+                        (branchNumber === 1 && day === "fri" ? "22:00" : defaults.close);
+                    enabledControl.checked =
+                        branchHoursDrafts[enabledKey] ?? savedData[enabledKey] ?? !isBranchTwoFriday;
                     enabledControl.disabled = false;
                     openControl.disabled = !enabledControl.checked;
                     closeControl.disabled = !enabledControl.checked;
@@ -967,6 +2029,25 @@
                     button.classList.toggle("active", button.dataset.language === selectedLanguage);
                     button.setAttribute("aria-pressed", String(button.dataset.language === selectedLanguage));
                 });
+            }
+
+            function setSettingsLanguage(language) {
+                window.GYM_I18N.setLanguage(language);
+                updateLanguageButtons();
+            }
+
+            function updateAppearanceOptions() {
+                const selectedTheme = document.documentElement.getAttribute("data-theme") || "light";
+                document.querySelectorAll(".appearance-option").forEach((button) => {
+                    const isActive = button.dataset.themeOption === selectedTheme;
+                    button.classList.toggle("active", isActive);
+                    button.setAttribute("aria-pressed", String(isActive));
+                });
+            }
+
+            function setSettingsTheme(theme) {
+                setTheme(theme);
+                updateAppearanceOptions();
             }
 
             function addBranch() {
@@ -1009,7 +2090,10 @@
             }
 
             function saveSecuritySettings() {
-                localStorage.setItem("gym_twofa_enabled", document.getElementById("twofa-status").dataset.enabled !== "false" ? "true" : "false");
+                localStorage.setItem(
+                    "gym_twofa_enabled",
+                    document.getElementById("twofa-status").dataset.enabled !== "false" ? "true" : "false"
+                );
                 localStorage.setItem("gym_twofa_phone", document.getElementById("twofa-phone").value);
                 showSaveToast();
             }
@@ -1020,15 +2104,17 @@
                 const confirmPassword = document.getElementById("confirm-password").value;
                 const feedback = document.getElementById("password-feedback");
                 if (newPassword.length < 8 || newPassword !== confirmPassword) {
-                    feedback.innerHTML = window.GYM_I18N.getLanguage() === "ar"
-                        ? "تأكد من تطابق كلمتي المرور وأن تتكون الجديدة من 8 أحرف على الأقل."
-                        : "Make sure both passwords match and the new one has at least 8 characters.";
+                    feedback.innerHTML =
+                        window.GYM_I18N.getLanguage() === "ar"
+                            ? "تأكد من تطابق كلمتي المرور وأن تتكون الجديدة من 8 أحرف على الأقل."
+                            : "Make sure both passwords match and the new one has at least 8 characters.";
                     feedback.hidden = false;
                     return;
                 }
-                feedback.innerHTML = window.GYM_I18N.getLanguage() === "ar"
-                    ? "تم التحقق من كلمة المرور في هذه المحاكاة."
-                    : "Password validated for this demo.";
+                feedback.innerHTML =
+                    window.GYM_I18N.getLanguage() === "ar"
+                        ? "تم التحقق من كلمة المرور في هذه المحاكاة."
+                        : "Password validated for this demo.";
                 feedback.hidden = false;
                 event.currentTarget.reset();
             }
@@ -1065,13 +2151,15 @@
             function revokeSession(button) {
                 button.closest(".session-row").remove();
                 if (!document.querySelector(".session-row")) {
-                    document.getElementById("sessions-list").innerHTML = `<p class="session-copy"><span class="lang-en" data-i18n="No active sessions">No active sessions</span><span class="lang-ar" lang="ar">لا توجد جلسات نشطة</span></p>`;
+                    document.getElementById("sessions-list").innerHTML =
+                        `<p class="session-copy"><span class="lang-en" data-i18n="No active sessions">No active sessions</span><span class="lang-ar" lang="ar">لا توجد جلسات نشطة</span></p>`;
                 }
             }
 
             function signOutAll() {
                 document.querySelectorAll(".session-row").forEach((row) => row.remove());
-                document.getElementById("sessions-list").innerHTML = `<p class="session-copy"><span class="lang-en" data-i18n="No active sessions">No active sessions</span><span class="lang-ar" lang="ar">لا توجد جلسات نشطة</span></p>`;
+                document.getElementById("sessions-list").innerHTML =
+                    `<p class="session-copy"><span class="lang-en" data-i18n="No active sessions">No active sessions</span><span class="lang-ar" lang="ar">لا توجد جلسات نشطة</span></p>`;
             }
 
             document.addEventListener("gym:languagechange", updateLanguageButtons);
@@ -1099,19 +2187,33 @@
                 const savedPhone = localStorage.getItem("gym_twofa_phone");
                 if (savedPhone) document.getElementById("twofa-phone").value = savedPhone;
                 document.querySelectorAll("[data-setting]").forEach((control) => {
-                    initialSettings.set(control.dataset.setting, control.type === "checkbox" ? control.checked : control.value);
+                    initialSettings.set(
+                        control.dataset.setting,
+                        control.type === "checkbox" ? control.checked : control.value
+                    );
                 });
                 updateSettingsLanguageValues();
                 updatePasswordPlaceholder();
                 updateLanguageButtons();
+                updateAppearanceOptions();
             });
 
             function updateSettingsLanguageValues() {
                 const language = window.GYM_I18N.getLanguage();
                 const localizableDefaults = [
                     { id: "gym-name", en: "Optic Gym", ar: "أوبتيك جيم", key: "gymName" },
-                    { id: "gym-address", en: "12 El Gomhoria St, Mansoura", ar: "12 شارع الجمهورية، المنصورة", key: "gymAddress" },
-                    { id: "receipt-footer", en: "Thank you for training with us.", ar: "شكرًا لتدربكم معنا.", key: "receiptFooter" }
+                    {
+                        id: "gym-address",
+                        en: "12 El Gomhoria St, Mansoura",
+                        ar: "12 شارع الجمهورية، المنصورة",
+                        key: "gymAddress"
+                    },
+                    {
+                        id: "receipt-footer",
+                        en: "Thank you for training with us.",
+                        ar: "شكرًا لتدربكم معنا.",
+                        key: "receiptFooter"
+                    }
                 ];
                 const savedData = getSettingsData();
                 localizableDefaults.forEach((item) => {
@@ -1146,5 +2248,3 @@
         </script>
     </body>
 </html>
-
-

@@ -33,3 +33,31 @@
     --radius-md: 12px;
     --radius-lg: 16px;
 }
+
+/* ألوان الوضع الليلي */
+[data-theme="dark"] {
+    color-scheme: dark;
+
+    --bg-main: #141210;
+    --bg-login: #1a1714;
+    --bg-subtle: #26221e;
+    --card-bg: #1e1b18;
+
+    --sidebar-bg: #2b1c08;
+    --primary-btn: #b87a1e;
+    --primary-hover: #9c6514;
+
+    --border-color: #332e29;
+    --text-dark: #f5f2ee;
+    --text-muted: #a8a29e;
+    --text-sidebar: #e8dfd1;
+
+    --green-bg: #173323;
+    --green-text: #86d6a0;
+    --red-bg: #3a201e;
+    --red-text: #f2a39d;
+    --yellow-bg: #3a2f1b;
+    --yellow-text: #f2cb76;
+    --blue-bg: #1d2c3d;
+    --blue-text: #9cc6f5;
+}

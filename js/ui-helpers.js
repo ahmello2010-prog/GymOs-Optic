@@ -1,3 +1,20 @@
+// تطبيق الثيم المحفوظ عند تحميل الملف في رأس الصفحة.
+function initializeTheme() {
+    const savedTheme = localStorage.getItem("gym_theme");
+    const theme = savedTheme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", theme);
+}
+
+// تغيير الثيم وحفظ اختيار المستخدم.
+function setTheme(theme) {
+    if (theme !== "light" && theme !== "dark") return;
+
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("gym_theme", theme);
+}
+
+initializeTheme();
+
 // دوال التحكم في النوافذ المنبثقة (Modals)
 function openModal(modalId) {
     const modal = document.getElementById(modalId);

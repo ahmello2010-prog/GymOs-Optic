@@ -48,8 +48,7 @@ function renderSidebar() {
     sidebarEl.innerHTML = `
     <div>
       <div class="brand">
-        <h2>GymOS</h2>
-        <span>Optic Gem</span>
+        <img class="brand-logo" src="../assets/gymos-logo.svg" alt="Optic GymOS">
       </div>
       <ul class="nav-links">${linksMarkup}</ul>
     </div>
