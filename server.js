@@ -10,7 +10,8 @@ const BLOCKED_PATHS = [
   "/package.json",
   "/package-lock.json",
   "/metadata.json",
-  "/jsconfig.json"
+  "/jsconfig.json",
+  "/vercel.json"
 ];
 
 app.use((req, res, next) => {
