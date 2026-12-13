@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+    <head>
+        <script src="../js/i18n.js"></script>
+        <script src="../js/ui-helpers.js"></script>
+        <meta charset="UTF-8" />
+        <title>GymOS - Renewals</title>
+        <link rel="stylesheet" href="../css/variables.css" />
+        <link rel="stylesheet" href="../css/layout.css" />
+        <link rel="stylesheet" href="../css/components.css" />
+        <link rel="stylesheet" href="../css/rtl.css" />
+    </head>
+    <body>
+        <aside class="sidebar" id="app-sidebar"></aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h1>Renewals</h1>
+                    <p>Memberships expiring soon or already expired · Branch 1</p>
+                </div>
+            </div>
+
+            <div class="stats-grid-3">
+                <div class="card stat-card">
+                    <div class="stat-label">EXPIRING IN 7 DAYS</div>
+                    <div class="stat-value">6</div>
+                    <div class="stat-sub">2 already contacted</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-label">EXPIRING IN 14 DAYS</div>
+                    <div class="stat-value">11</div>
+                    <div class="stat-sub">Renewal rate 78%</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-label">EXPIRED, UNPAID</div>
+                    <div class="stat-value" style="color: var(--red-text)">4</div>
+                    <div class="stat-sub">Oldest: 24 days</div>
+                </div>
+            </div>
+
+            <div class="card table-container">
+                <div
+                    style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        margin-bottom: 16px;
+                        gap: 12px;
+                        flex-wrap: wrap;
+                    ">
+                    <div class="tabs-bar" style="margin-bottom: 0; border-bottom: none">
+                        <button class="tab-btn active" onclick="filterRenewals(this, 'all')">All</button>
+                        <button class="tab-btn" onclick="filterRenewals(this, 'Expiring soon')">Expiring soon</button>
+                        <button class="tab-btn" onclick="filterRenewals(this, 'Expired')">Expired</button>
+                    </div>
+                    <input
+                        type="text"
+                        id="renewals-search"
+                        class="form-control"
+                        style="max-width: 280px"
+                        placeholder="Search member..."
+                        onkeyup="applyRenewalsFilter()" />
+                </div>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Member</th>
+                            <th>Plan</th>
+                            <th>Ends</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="renewals-table-body"></tbody>
+                </table>
+            </div>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                Renewals are recorded under Payments with the cashier's name.
+            </p>
+        </main>
+
+        <script src="../js/mock-data.js"></script>
+        <script src="../js/sidebar.js"></script>
+        <script>
+            const renewalRows = [
+                { id: "M-1088", member: "Salma Adel", plan: "Standard Plan", ends: "30 Nov 2026", price: "450 EGP", status: "Expiring soon" },
+                { id: "M-1093", member: "Menna Samy", plan: "Annual Plan", ends: "2 Dec 2026", price: "4,200 EGP", status: "Expiring soon" },
+                { id: "M-1102", member: "Yara Sami", plan: "6-Month Plan", ends: "5 Dec 2026", price: "2,400 EGP", status: "Expiring soon" },
+                { id: "M-1048", member: "Nour Hassan", plan: "Standard Plan", ends: "12 Dec 2026", price: "450 EGP", status: "Frozen" },
+                { id: "M-0412", member: "Omar Tarek", plan: "Standard Plan", ends: "3 Nov 2026", price: "450 EGP", status: "Expired" },
+                { id: "M-1004", member: "Huda Ali", plan: "Standard Plan", ends: "10 Nov 2026", price: "450 EGP", status: "Expired" }
+            ];
+
+            let currentRenewalsTab = "all";
+
+            function renderRenewals(list) {
+                const tbody = document.getElementById("renewals-table-body");
+                tbody.innerHTML = list
+                    .map((r) => {
+                        const initials = window.GYM_I18N.getInitials(r.member);
+                        const badgeStatus = r.status === "Expiring soon" ? "Ending soon" : r.status;
+                        const badgeHtml =
+                            r.status === "Expiring soon"
+                                ? '<span class="badge badge-yellow">Expiring soon</span>'
+                                : renderStatusBadge(badgeStatus);
+                        return `
+          <tr>
+            <td>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div style="width:34px; height:34px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;">${initials}</div>
+                <div><strong>${r.member}</strong><br><span style="font-size:12px; color:var(--text-muted);">${r.id}</span></div>
+              </div>
+            </td>
+            <td>${r.plan}</td>
+            <td>${r.ends}</td>
+            <td><strong>${r.price}</strong></td>
+            <td>${badgeHtml}</td>
+            <td style="text-align:right;">
+              <a href="payments.html" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Renew</a>
+            </td>
+          </tr>
+        `;
+                    })
+                    .join("");
+            }
+
+            function filterRenewals(btn, status) {
+                currentRenewalsTab = status;
+                btn.parentElement.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                applyRenewalsFilter();
+            }
+
+            function applyRenewalsFilter() {
+                const q = (document.getElementById("renewals-search").value || "").toLowerCase();
+                const filtered = renewalRows.filter((r) => {
+                    const matchTab = currentRenewalsTab === "all" || r.status === currentRenewalsTab;
+                    const matchQuery = r.member.toLowerCase().includes(q) || r.id.toLowerCase().includes(q);
+                    return matchTab && matchQuery;
+                });
+                renderRenewals(filtered);
+            }
+
+            document.addEventListener("DOMContentLoaded", () => renderRenewals(renewalRows));
+        </script>
+    </body>
+</html>

@@ -100,12 +100,12 @@
                 <form onsubmit="handleLogin(event, 'owner')">
                     <div class="form-group">
                         <label class="form-label" for="email">Email</label>
-                        <input type="email" id="email" class="form-control" placeholder="أدخل بريدك الإلكتروني" required />
+                        <input type="email" id="email" class="form-control" placeholder="name@gym.com" required />
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="email-pass">Password</label>
                         <input type="password" id="email-pass" class="form-control" placeholder="••••••••" required />
-                        <a href="#" class="forgot-link" onclick="alert(window.GYM_I18N.translate('Password reset link sent to your email.'))"
+                        <a href="#" class="forgot-link" onclick="switchView('reset-password'); return false;"
                             >Forgot password?</a
                         >
                     </div>
@@ -151,6 +151,43 @@
                     </button>
                 </div>
             </div>
+
+            <!-- الشاشة 3: إعادة تعيين كلمة المرور (PDF p.8) -->
+            <div id="reset-password" class="sub-view">
+                <div class="login-title">Reset your password</div>
+                <div class="login-desc">Enter the email on your account and we will send you a reset link.</div>
+
+                <form onsubmit="handleResetRequest(event)">
+                    <div class="form-group">
+                        <label class="form-label" for="reset-email">Email</label>
+                        <input type="email" id="reset-email" class="form-control" placeholder="you@gymos.app" required />
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Send reset link</button>
+                </form>
+
+                <div class="login-footer">
+                    <button type="button" class="switch-btn" onclick="switchView('email-login')">
+                        Back to sign in
+                    </button>
+                </div>
+            </div>
+
+            <!-- الشاشة 4: تم إرسال رابط إعادة التعيين (PDF p.10) -->
+            <div id="reset-sent" class="sub-view">
+                <div class="login-title">Link sent</div>
+                <div class="login-desc" id="reset-sent-desc">Check you@gymos.app. The link works for 30 minutes.</div>
+                <div class="login-footer" style="border-top: none; margin-top: 4px; padding-top: 0">
+                    <strong>Check your email</strong><br />
+                    If the address is on a GymOS account, the reset link is on its way.
+                </div>
+                <button type="button" class="btn btn-primary w-100" onclick="switchView('email-login')">
+                    Back to sign in
+                </button>
+                <div class="login-footer">
+                    Did not get it?
+                    <button type="button" class="switch-btn" onclick="switchView('reset-password')">Send again</button>
+                </div>
+            </div>
         </div>
 
         <script>
@@ -163,6 +200,14 @@
                     localStorage.setItem("gym_user_role", "OWN-01");
                 }
                 window.location.href = "pages/dashboard.html";
+            }
+
+            function handleResetRequest(event) {
+                event.preventDefault();
+                const emailVal = document.getElementById("reset-email").value.trim() || "you@gymos.app";
+                document.getElementById("reset-sent-desc").textContent =
+                    `Check ${emailVal}. The link works for 30 minutes.`;
+                switchView("reset-sent");
             }
         </script>
     </body>

@@ -82,7 +82,7 @@
                     type="text"
                     id="checkin-search"
                     class="search-input"
-                    placeholder="Name, phone or member ID... (Type Omar, Nour, Salma & press Enter)"
+                    placeholder="Name, phone or member ID…"
                     onkeyup="if(event.key==='Enter') simulateSearch()" />
                 <button class="btn btn-primary" onclick="openModal('modal-qr')" style="padding: 12px 24px">
                     Scan QR
@@ -122,7 +122,7 @@
                     <a
                         href="members.html"
                         style="font-size: 13px; color: var(--primary-btn); font-weight: 600; text-decoration: none"
-                        >View all members</a
+                        >View all</a
                     >
                 </div>
                 <table>
@@ -199,6 +199,7 @@
                         </tr>
                     </tbody>
                 </table>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">Showing 6 of 128 check-ins</p>
             </div>
         </main>
         <!-- النافذة 1: مسح رمز QR (صورة 5) -->
@@ -232,10 +233,11 @@
                 <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 20px">
                     Last visit: 3 days ago · 9 visits this month
                 </p>
-                <div style="display: flex; gap: 10px">
+                <div style="display: flex; gap: 10px; margin-bottom: 12px">
                     <button class="btn btn-primary" style="flex: 1" onclick="closeModal('modal-granted')">Done</button>
                     <a href="member-profile.html?id=M-0412" class="btn btn-outline" style="flex: 1">Open profile</a>
                 </div>
+                <p style="font-size: 12px; color: var(--text-muted)">Checked in at 10:14 AM · QR</p>
             </div>
         </div>
 
@@ -249,7 +251,8 @@
                     <div style="display: flex; justify-content: space-between">
                         <strong>Standard Plan</strong><span class="badge badge-red">Expired</span>
                     </div>
-                    <span style="font-size: 12px; color: var(--red-text)">Ended 21 days ago · 3 Nov 2026</span>
+                    <span style="font-size: 12px; color: var(--red-text)">Ended 21 days ago · 3 Nov 2026</span><br />
+                    <span style="font-size: 12px; color: var(--text-muted)">Grace period used on 10 Nov</span>
                 </div>
                 <div class="alert-red">Outstanding balance: 450 EGP</div>
                 <div style="display: flex; gap: 10px; margin-bottom: 12px">
@@ -266,6 +269,9 @@
                     onclick="closeModal('modal-expired')">
                     Cancel
                 </button>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px">
+                    Renewals are recorded under Payments
+                </p>
             </div>
         </div>
         <!-- النافذة 4: عضوية مجمدة (صورة 8) -->
@@ -279,7 +285,7 @@
                         <strong>Premium Plan</strong><span class="badge badge-blue">Frozen</span>
                     </div>
                     <span style="font-size: 12px; color: var(--text-muted)"
-                        >Frozen until 15 Jan 2027 · 19 days left</span
+                        >Frozen until 15 Jan 2027 · 19 days left<br />Freeze days used: 11 of 30</span
                     >
                 </div>
                 <div class="alert-blue">Frozen members can't check in until unfrozen</div>
@@ -297,6 +303,9 @@
                     onclick="closeModal('modal-frozen')">
                     Cancel
                 </button>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px">
+                    Only the owner can unfreeze before the end date
+                </p>
             </div>
         </div>
 
@@ -324,6 +333,18 @@
                         value="Mariam (Reception)"
                         readonly
                         style="background: var(--bg-main)" />
+                    <span style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 4px"
+                        >Prefilled with the logged-in staff member</span
+                    >
+                </div>
+                <div class="form-group">
+                    <label class="form-label">NOTE (OPTIONAL)</label>
+                    <textarea class="form-control" rows="2">Member promised to renew at reception tomorrow.</textarea>
+                </div>
+                <div class="info-box" style="font-size: 12px; color: var(--text-muted)">
+                    <strong style="color: var(--text-dark)">Owner approval required for expired subscriptions</strong><br />
+                    Sent to owner · 10:12 AM<br />
+                    Entry logged at 10:14 AM · visible in Attendance
                 </div>
                 <div style="display: flex; gap: 10px">
                     <button
@@ -345,7 +366,7 @@
                 <div class="modal-icon" style="background: var(--yellow-bg); color: var(--yellow-text)">?</div>
                 <h2>Member not found</h2>
                 <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
-                    No member matches your search.<br />Check the number, or add them as a new member.
+                    No member matches “01X XXXX 9910”.<br />Check the number, or add them as a new member.
                 </p>
                 <div class="alert-red" style="font-weight: 500; font-size: 12px">
                     2 failed attempts today · repeated failures are logged
@@ -361,6 +382,9 @@
                     onclick="closeModal('modal-notfound')">
                     Cancel
                 </button>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px">
+                    New members are added from the Members page too
+                </p>
             </div>
         </div>
 

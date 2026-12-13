@@ -215,9 +215,62 @@
                                     >
                                 </td>
                             </tr>
+                            <tr>
+                                <td>
+                                    <strong>Omar Fathy</strong><br /><span
+                                        style="font-size: 12px; color: var(--text-muted)"
+                                        >01X 9902 3315</span
+                                    >
+                                </td>
+                                <td>Monthly</td>
+                                <td>4 Dec 2026</td>
+                                <td>6 days</td>
+                                <td style="color: var(--yellow-text); font-weight: 700">400 EGP</td>
+                                <td><span class="badge badge-yellow">Ending soon</span></td>
+                                <td style="text-align: right">
+                                    <a
+                                        href="subscription-details.html"
+                                        style="
+                                            color: var(--primary-btn);
+                                            font-weight: 600;
+                                            font-size: 13px;
+                                            text-decoration: none;
+                                        "
+                                        >Renew</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <strong>Nour Hassan</strong><br /><span
+                                        style="font-size: 12px; color: var(--text-muted)"
+                                        >01X 4417 6650</span
+                                    >
+                                </td>
+                                <td>3-Month Plan</td>
+                                <td>6 Dec 2026</td>
+                                <td>8 days</td>
+                                <td style="color: var(--yellow-text); font-weight: 700">300 EGP</td>
+                                <td><span class="badge badge-yellow">Ending soon</span></td>
+                                <td style="text-align: right">
+                                    <a
+                                        href="subscription-details.html"
+                                        style="
+                                            color: var(--primary-btn);
+                                            font-weight: 600;
+                                            font-size: 13px;
+                                            text-decoration: none;
+                                        "
+                                        >Renew</a
+                                    >
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                    Renew opens the add-subscription form for that member.
+                </p>
             </div>
         </main>
 
@@ -257,6 +310,15 @@
                             <label class="form-label">Freeze Days Allowed</label>
                             <input type="number" id="plan-freeze-input" class="form-control" value="7" required />
                         </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Note (Optional)</label>
+                        <input
+                            type="text"
+                            id="plan-note-input"
+                            class="form-control"
+                            placeholder="Visible to staff only" />
                     </div>
 
                     <div
@@ -329,14 +391,21 @@
                     document.getElementById("plan-name-input").value = plan.name;
                     document.getElementById("plan-price-input").value = plan.price;
                     document.getElementById("plan-freeze-input").value = plan.freezeDays;
+                    document.getElementById("plan-note-input").value = plan.note || "";
                     document.getElementById("plan-active-check").checked = plan.status === "Active";
+                    selectedDuration = plan.duration;
                 } else {
                     document.getElementById("plan-modal-title").textContent = "Add plan";
                     document.getElementById("plan-name-input").value = "";
                     document.getElementById("plan-price-input").value = 0;
                     document.getElementById("plan-freeze-input").value = 7;
+                    document.getElementById("plan-note-input").value = "";
                     document.getElementById("plan-active-check").checked = true;
+                    selectedDuration = "1 month";
                 }
+                document.querySelectorAll(".pill-opt").forEach((opt) => {
+                    opt.classList.toggle("selected", opt.textContent.trim() === selectedDuration);
+                });
                 openModal("modal-plan");
             }
 

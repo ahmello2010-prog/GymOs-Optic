@@ -103,19 +103,27 @@
                             id="pay-search"
                             class="form-control"
                             style="max-width: 340px"
-                            placeholder="Search member or phone..."
+                            placeholder="Search member, ID or receipt no."
                             onkeyup="filterPayments()" />
-                        <select
-                            id="pay-method-filter"
-                            class="form-control"
-                            style="width: auto"
-                            onchange="filterPayments()">
-                            <option value="all">All methods</option>
-                            <option value="Cash">Cash</option>
-                            <option value="Card">Card</option>
-                            <option value="Transfer">Transfer</option>
-                            <option value="Wallet">Wallet</option>
-                        </select>
+                        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+                            <select
+                                id="pay-method-filter"
+                                class="form-control"
+                                style="width: auto"
+                                onchange="filterPayments()">
+                                <option value="all">All methods</option>
+                                <option value="Cash">Cash</option>
+                                <option value="Card">Card</option>
+                                <option value="Transfer">Transfer</option>
+                                <option value="Wallet">Wallet</option>
+                            </select>
+                            <select id="pay-month-filter" class="form-control" style="width: auto">
+                                <option value="Nov 2026">Nov 2026</option>
+                                <option value="Oct 2026">Oct 2026</option>
+                                <option value="Sep 2026">Sep 2026</option>
+                            </select>
+                            <button type="button" class="btn btn-outline">Export</button>
+                        </div>
                     </div>
 
                     <table>
@@ -134,6 +142,29 @@
                             <!-- يتم تعبئة الصفوف تلقائياً من mock-data.js -->
                         </tbody>
                     </table>
+
+                    <div
+                        style="
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            margin-top: 14px;
+                            font-size: 12px;
+                            color: var(--text-muted);
+                        ">
+                        <span>Showing 6 of 248 payments · Nov 2026</span>
+                        <div style="display: flex; gap: 6px">
+                            <button type="button" class="btn btn-primary" style="padding: 4px 10px; font-size: 12px">
+                                1
+                            </button>
+                            <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 12px">
+                                2
+                            </button>
+                            <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 12px">
+                                3
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
             <!-- 2. الشاشة الفرعية: الأرصدة المستحقة (صور 28 و 49) -->
@@ -171,6 +202,31 @@
                 </div>
 
                 <div class="card table-container">
+                    <div
+                        style="
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            margin-bottom: 16px;
+                            gap: 12px;
+                            flex-wrap: wrap;
+                        ">
+                        <div class="tabs-bar" style="margin-bottom: 0; border-bottom: none">
+                            <button class="tab-btn active" onclick="filterBalances(this, 'all')">All balances</button>
+                            <button class="tab-btn" onclick="filterBalances(this, 'overdue')">Overdue 30+ days</button>
+                            <button class="tab-btn" onclick="filterBalances(this, 'partial')">Partial payments</button>
+                        </div>
+                        <div style="display: flex; gap: 8px; align-items: center">
+                            <input
+                                type="text"
+                                id="bal-search"
+                                class="form-control"
+                                style="max-width: 240px"
+                                placeholder="Search member or ID"
+                                onkeyup="searchBalances()" />
+                            <button type="button" class="btn btn-outline">Export</button>
+                        </div>
+                    </div>
                     <table>
                         <thead>
                             <tr>
@@ -236,7 +292,7 @@
                                     >
                                 </td>
                             </tr>
-                            <tr>
+                            <tr data-bal-type="overdue">
                                 <td>
                                     <strong>Omar Fathy</strong><br /><span
                                         style="font-size: 12px; color: var(--text-muted)"
@@ -262,7 +318,33 @@
                                     >
                                 </td>
                             </tr>
-                            <tr>
+                            <tr data-bal-type="partial">
+                                <td>
+                                    <strong>Nour Hassan</strong><br /><span
+                                        style="font-size: 12px; color: var(--text-muted)"
+                                        >01X 4417 6650</span
+                                    >
+                                </td>
+                                <td>3-Month Plan</td>
+                                <td>1,200 EGP</td>
+                                <td>900 EGP</td>
+                                <td><strong>300 EGP</strong></td>
+                                <td>19 Nov 2026</td>
+                                <td style="text-align: right">
+                                    <a
+                                        href="#"
+                                        onclick="openQuickRecord('Nour Hassan', 300); return false;"
+                                        style="
+                                            color: var(--primary-btn);
+                                            font-weight: 700;
+                                            font-size: 13px;
+                                            text-decoration: none;
+                                        "
+                                        >Record</a
+                                    >
+                                </td>
+                            </tr>
+                            <tr data-bal-type="overdue">
                                 <td>
                                     <strong>Hala Samir</strong><br /><span
                                         style="font-size: 12px; color: var(--text-muted)"
@@ -288,8 +370,54 @@
                                     >
                                 </td>
                             </tr>
+                            <tr data-bal-type="partial">
+                                <td>
+                                    <strong>Karim Adel</strong><br /><span
+                                        style="font-size: 12px; color: var(--text-muted)"
+                                        >01X 1123 9987</span
+                                    >
+                                </td>
+                                <td>Monthly</td>
+                                <td>400 EGP</td>
+                                <td>200 EGP</td>
+                                <td><strong>200 EGP</strong></td>
+                                <td>21 Nov 2026</td>
+                                <td style="text-align: right">
+                                    <a
+                                        href="#"
+                                        onclick="openQuickRecord('Karim Adel', 200); return false;"
+                                        style="
+                                            color: var(--primary-btn);
+                                            font-weight: 700;
+                                            font-size: 13px;
+                                            text-decoration: none;
+                                        "
+                                        >Record</a
+                                    >
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
+
+                    <div
+                        style="
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            margin-top: 14px;
+                            font-size: 12px;
+                            color: var(--text-muted);
+                        ">
+                        <span>Balances older than 30 days are flagged for the owner.</span>
+                        <div style="display: flex; gap: 6px">
+                            <button type="button" class="btn btn-primary" style="padding: 4px 10px; font-size: 12px">
+                                1
+                            </button>
+                            <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 12px">
+                                2
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </main>
@@ -298,8 +426,8 @@
         <div id="modal-record-payment" class="modal-overlay">
             <div class="modal-box">
                 <h2 style="margin-bottom: 4px">Record a payment</h2>
-                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px">
-                    Enter payment details collected at the desk.
+                <p id="rec-modal-subtitle" style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px">
+                    Mariam Hassan · 01X 8842 5910 · 3-Month Plan
                 </p>
 
                 <form onsubmit="saveNewPayment(event)">
@@ -345,6 +473,15 @@
                             <option value="Monthly">Monthly · 27 Nov 2026 – 27 Dec 2026</option>
                             <option value="6-Month Plan">6-Month Plan · 27 Nov 2026 – 27 May 2027</option>
                         </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Note (Optional)</label>
+                        <input
+                            type="text"
+                            id="rec-note"
+                            class="form-control"
+                            placeholder="e.g. paid at the front desk" />
                     </div>
 
                     <div
@@ -424,9 +561,41 @@
                 selectedMethod = method;
             }
 
+            let activeBalanceFilter = "all";
+
+            function filterBalances(btn, type) {
+                activeBalanceFilter = type;
+                btn.parentElement.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                searchBalances();
+            }
+
+            function searchBalances() {
+                const q = (document.getElementById("bal-search")?.value || "").toLowerCase();
+                document.querySelectorAll("#view-balances tbody tr").forEach((row) => {
+                    const textMatch = row.textContent.toLowerCase().includes(q);
+                    const rowType = row.getAttribute("data-bal-type") || "partial";
+                    const tabMatch = activeBalanceFilter === "all" || rowType === activeBalanceFilter;
+                    row.style.display = textMatch && tabMatch ? "" : "none";
+                });
+            }
+
+            function updateBalancePreview() {
+                const amt = Number(document.getElementById("rec-amount").value || 0);
+                const planVal = document.getElementById("rec-plan").value;
+                const total = planVal === "Monthly" ? 400 : planVal === "6-Month Plan" ? 2400 : 1200;
+                const rem = Math.max(0, total - amt);
+                document.getElementById("rec-balance-text").textContent =
+                    rem === 0
+                        ? "0 EGP · subscription becomes Active"
+                        : `${rem.toLocaleString()} EGP remaining · Partial payment`;
+            }
+
             function openQuickRecord(memberName, remainingAmount) {
                 document.getElementById("rec-member-name").value = memberName;
                 document.getElementById("rec-amount").value = remainingAmount;
+                document.getElementById("rec-modal-subtitle").textContent = `${memberName} · Remaining ${remainingAmount.toLocaleString()} EGP`;
+                updateBalancePreview();
                 openModal("modal-record-payment");
             }
 

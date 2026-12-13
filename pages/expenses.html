@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+    <head>
+        <script src="../js/i18n.js"></script>
+        <script src="../js/ui-helpers.js"></script>
+        <meta charset="UTF-8" />
+        <title>GymOS - Expenses</title>
+        <link rel="stylesheet" href="../css/variables.css" />
+        <link rel="stylesheet" href="../css/layout.css" />
+        <link rel="stylesheet" href="../css/components.css" />
+        <link rel="stylesheet" href="../css/rtl.css" />
+        <style>
+            .expenses-grid {
+                display: grid;
+                grid-template-columns: 1.7fr 1fr;
+                gap: 20px;
+                align-items: start;
+            }
+            @media (max-width: 900px) {
+                .expenses-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <aside class="sidebar" id="app-sidebar"></aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h1>Expenses</h1>
+                    <p id="expenses-subtitle">Track what the gym spends, so Reports can show real profit.</p>
+                </div>
+                <div id="expenses-header-btn">
+                    <button type="button" class="btn btn-primary" onclick="focusNewExpenseForm()">+ Add expense</button>
+                </div>
+            </div>
+
+            <div class="tabs-bar">
+                <button class="tab-btn active" onclick="switchExpensesSection(this, 'sec-admin-expenses')">
+                    Administrative expenses
+                </button>
+                <button class="tab-btn" onclick="switchExpensesSection(this, 'sec-salaries')">Salaries</button>
+            </div>
+
+            <!-- 1. المصروفات الإدارية (PDF p.82) -->
+            <div id="sec-admin-expenses" class="exp-section">
+                <div class="tabs-bar" style="margin-bottom: 18px">
+                    <button class="tab-btn active" onclick="selectPeriodTab(this)">This month</button>
+                    <button class="tab-btn" onclick="selectPeriodTab(this)">Last month</button>
+                    <button class="tab-btn" onclick="selectPeriodTab(this)">Custom range</button>
+                </div>
+
+                <div class="stats-grid-4">
+                    <div class="card stat-card">
+                        <div class="stat-label">Total expenses</div>
+                        <div class="stat-value">18,450 EGP</div>
+                        <div class="stat-sub">November</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Salaries</div>
+                        <div class="stat-value">12,000 EGP</div>
+                        <div class="stat-sub">3 staff</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Administrative</div>
+                        <div class="stat-value">4,250 EGP</div>
+                        <div class="stat-sub">Bills and supplies</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Equipment</div>
+                        <div class="stat-value">2,200 EGP</div>
+                        <div class="stat-sub">One-time purchases</div>
+                    </div>
+                </div>
+
+                <div class="expenses-grid">
+                    <div class="card table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Category</th>
+                                    <th>Description</th>
+                                    <th>Amount</th>
+                                    <th>Method</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-expenses-body">
+                                <tr>
+                                    <td>05 Nov</td>
+                                    <td>Electricity</td>
+                                    <td>October bill</td>
+                                    <td><strong>900 EGP</strong></td>
+                                    <td>Cash</td>
+                                </tr>
+                                <tr>
+                                    <td>03 Nov</td>
+                                    <td>Water</td>
+                                    <td>October bill</td>
+                                    <td><strong>350 EGP</strong></td>
+                                    <td>Bank transfer</td>
+                                </tr>
+                                <tr>
+                                    <td>29 Oct</td>
+                                    <td>Equipment</td>
+                                    <td>Dumbbell set</td>
+                                    <td><strong>2,200 EGP</strong></td>
+                                    <td>Bank transfer</td>
+                                </tr>
+                                <tr>
+                                    <td>20 Oct</td>
+                                    <td>Cleaning</td>
+                                    <td>Cleaning supplies</td>
+                                    <td><strong>420 EGP</strong></td>
+                                    <td>Cash</td>
+                                </tr>
+                                <tr>
+                                    <td>18 Oct</td>
+                                    <td>Internet</td>
+                                    <td>Monthly line</td>
+                                    <td><strong>380 EGP</strong></td>
+                                    <td>Cash</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="card" id="new-expense-card">
+                        <h3 style="font-size: 16px; margin-bottom: 4px">New expense</h3>
+                        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px">
+                            Everything with * is required
+                        </p>
+                        <form onsubmit="saveAdminExpense(event)" novalidate>
+                            <div class="form-group">
+                                <label class="form-label">Category *</label>
+                                <select id="new-exp-cat" class="form-control">
+                                    <option value="Electricity">Electricity</option>
+                                    <option value="Water">Water</option>
+                                    <option value="Equipment">Equipment</option>
+                                    <option value="Cleaning">Cleaning</option>
+                                    <option value="Internet">Internet</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Description</label>
+                                <input
+                                    type="text"
+                                    id="new-exp-desc"
+                                    class="form-control"
+                                    placeholder="e.g. October bill" />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Amount (EGP) *</label>
+                                <input type="number" id="new-exp-amount" class="form-control" value="0" min="0" />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Date *</label>
+                                <input type="text" id="new-exp-date" class="form-control" value="28 Nov 2026" />
+                            </div>
+                            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
+                                <span id="new-exp-error" style="font-size: 12px; color: var(--red-text); font-weight: 600"
+                                    >Amount is required</span
+                                >
+                                <button type="submit" class="btn btn-primary">Save expense</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. الرواتب (PDF p.83) -->
+            <div id="sec-salaries" class="exp-section" style="display: none">
+                <div class="tabs-bar" style="margin-bottom: 18px">
+                    <button class="tab-btn active" onclick="filterSalaries(this, 'all')">All</button>
+                    <button class="tab-btn" onclick="filterSalaries(this, 'Paid')">Paid</button>
+                    <button class="tab-btn" onclick="filterSalaries(this, 'Pending')">Pending</button>
+                </div>
+
+                <div class="card table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Staff</th>
+                                <th>Role</th>
+                                <th>Period</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                                <th>Paid On</th>
+                            </tr>
+                        </thead>
+                        <tbody id="exp-salaries-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <!-- نافذة تسجيل راتب -->
+        <div id="modal-record-salary" class="modal-overlay">
+            <div class="modal-box">
+                <h2 style="margin-bottom: 4px">Record salary</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
+                    Salaries and administrative expenses
+                </p>
+                <form onsubmit="saveSalaryRecord(event)">
+                    <div class="form-group">
+                        <label class="form-label">Staff</label>
+                        <input type="text" id="rec-sal-staff" class="form-control" value="Sample Staff C" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Role</label>
+                        <input type="text" id="rec-sal-role" class="form-control" value="Trainer" required />
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+                        <div class="form-group">
+                            <label class="form-label">Period</label>
+                            <input type="text" id="rec-sal-period" class="form-control" value="Nov 2026" required />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Amount (EGP)</label>
+                            <input type="number" id="rec-sal-amount" class="form-control" value="4000" required />
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px; justify-content: flex-end">
+                        <button type="button" class="btn btn-outline" onclick="closeModal('modal-record-salary')">
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn btn-primary">Record salary</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script src="../js/mock-data.js"></script>
+        <script src="../js/sidebar.js"></script>
+        <script>
+            const salaryRows = [
+                { staff: "Omar Tarek", role: "Trainer", period: "Nov 2026", amount: "4,500 EGP", status: "Paid", paidOn: "28 Nov" },
+                { staff: "Sample Staff B", role: "Reception", period: "Nov 2026", amount: "3,500 EGP", status: "Paid", paidOn: "28 Nov" },
+                { staff: "Sample Staff C", role: "Trainer", period: "Nov 2026", amount: "4,000 EGP", status: "Pending", paidOn: "—" }
+            ];
+
+            let currentSalaryFilter = "all";
+
+            function switchExpensesSection(btn, sectionId) {
+                btn.parentElement.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                document.querySelectorAll(".exp-section").forEach((s) => (s.style.display = "none"));
+                document.getElementById(sectionId).style.display = "block";
+
+                const subtitle = document.getElementById("expenses-subtitle");
+                const headerBtn = document.getElementById("expenses-header-btn");
+                if (sectionId === "sec-salaries") {
+                    subtitle.textContent = "Salaries and administrative expenses";
+                    headerBtn.innerHTML =
+                        '<button type="button" class="btn btn-primary" onclick="openModal(\'modal-record-salary\')">+ Record salary</button>';
+                } else {
+                    subtitle.textContent = "Track what the gym spends, so Reports can show real profit.";
+                    headerBtn.innerHTML =
+                        '<button type="button" class="btn btn-primary" onclick="focusNewExpenseForm()">+ Add expense</button>';
+                }
+            }
+
+            function selectPeriodTab(btn) {
+                btn.parentElement.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+            }
+
+            function focusNewExpenseForm() {
+                document.getElementById("new-exp-desc").focus();
+            }
+
+            function saveAdminExpense(e) {
+                e.preventDefault();
+                const amountVal = Number(document.getElementById("new-exp-amount").value);
+                const errEl = document.getElementById("new-exp-error");
+                if (!amountVal || amountVal <= 0) {
+                    errEl.textContent = "Amount is required";
+                    errEl.style.display = "inline";
+                    return;
+                }
+                errEl.style.display = "none";
+                const cat = document.getElementById("new-exp-cat").value;
+                const desc = document.getElementById("new-exp-desc").value || "General expense";
+                const dateStr = document.getElementById("new-exp-date").value.replace(" 2026", "");
+                const row = `<tr><td>${dateStr}</td><td>${cat}</td><td>${desc}</td><td><strong>${amountVal.toLocaleString()} EGP</strong></td><td>Cash</td></tr>`;
+                document.getElementById("admin-expenses-body").insertAdjacentHTML("afterbegin", row);
+                document.getElementById("new-exp-desc").value = "";
+                document.getElementById("new-exp-amount").value = "0";
+            }
+
+            function renderSalaries() {
+                const tbody = document.getElementById("exp-salaries-body");
+                const list =
+                    currentSalaryFilter === "all"
+                        ? salaryRows
+                        : salaryRows.filter((s) => s.status === currentSalaryFilter);
+                tbody.innerHTML = list
+                    .map(
+                        (s) => `
+          <tr>
+            <td><strong>${s.staff}</strong></td>
+            <td>${s.role}</td>
+            <td>${s.period}</td>
+            <td><strong>${s.amount}</strong></td>
+            <td>${renderStatusBadge(s.status)}</td>
+            <td>${s.paidOn}</td>
+          </tr>
+        `
+                    )
+                    .join("");
+            }
+
+            function filterSalaries(btn, status) {
+                currentSalaryFilter = status;
+                btn.parentElement.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                renderSalaries();
+            }
+
+            function saveSalaryRecord(e) {
+                e.preventDefault();
+                salaryRows.unshift({
+                    staff: document.getElementById("rec-sal-staff").value,
+                    role: document.getElementById("rec-sal-role").value,
+                    period: document.getElementById("rec-sal-period").value,
+                    amount: `${Number(document.getElementById("rec-sal-amount").value).toLocaleString()} EGP`,
+                    status: "Paid",
+                    paidOn: "28 Nov"
+                });
+                renderSalaries();
+                closeModal("modal-record-salary");
+            }
+
+            document.addEventListener("DOMContentLoaded", renderSalaries);
+        </script>
+    </body>
+</html>

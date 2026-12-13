@@ -65,8 +65,142 @@
 
                 <!-- شريط التبويبات -->
                 <div class="tabs-bar">
+                    <button class="tab-btn" onclick="switchMembersTab(this, 'tab-all')">All</button>
                     <button class="tab-btn active" onclick="switchMembersTab(this, 'tab-members')">Gym members</button>
+                    <button class="tab-btn" onclick="switchMembersTab(this, 'tab-staff')">Staff</button>
                     <button class="tab-btn" onclick="switchMembersTab(this, 'tab-leads')">Leads</button>
+                </div>
+
+                <!-- تبويب الكل: الأعضاء والموظفون (PDF p.66) -->
+                <div id="tab-all" class="tab-panel" style="display: none">
+                    <div class="stats-grid-4">
+                        <div class="card stat-card">
+                            <div class="stat-label">Gym Members</div>
+                            <div class="stat-value">248</div>
+                            <div class="stat-sub">active and frozen</div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="stat-label">Staff</div>
+                            <div class="stat-value">6</div>
+                            <div class="stat-sub">with app access</div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="stat-label">Expiring Soon</div>
+                            <div class="stat-value">14</div>
+                            <div class="stat-sub">within 7 days</div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="stat-label">Frozen</div>
+                            <div class="stat-value">6</div>
+                            <div class="stat-sub">memberships paused</div>
+                        </div>
+                    </div>
+
+                    <div class="card table-container">
+                        <div style="margin-bottom: 12px"><span class="form-label">ALL PEOPLE</span></div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Member</th>
+                                    <th>Type</th>
+                                    <th>Plan / Job Title</th>
+                                    <th>Branch</th>
+                                    <th>Joined</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr onclick="window.location.href='member-profile.html'" style="cursor: pointer">
+                                    <td><strong>Mariam Hassan</strong></td>
+                                    <td>Gym member</td>
+                                    <td>3-Month Plan</td>
+                                    <td>Branch 1</td>
+                                    <td>27 Nov 2026</td>
+                                    <td><span class="badge badge-green">Active</span></td>
+                                </tr>
+                                <tr onclick="window.location.href='member-profile.html'" style="cursor: pointer">
+                                    <td><strong>Youssef Adel</strong></td>
+                                    <td>Gym member</td>
+                                    <td>Monthly</td>
+                                    <td>Branch 1</td>
+                                    <td>27 Nov 2026</td>
+                                    <td><span class="badge badge-green">Active</span></td>
+                                </tr>
+                                <tr onclick="window.location.href='member-profile.html'" style="cursor: pointer">
+                                    <td><strong>Sara Ibrahim</strong></td>
+                                    <td>Gym member</td>
+                                    <td>6-Month Plan</td>
+                                    <td>Branch 2</td>
+                                    <td>26 Nov 2026</td>
+                                    <td><span class="badge badge-green">Active</span></td>
+                                </tr>
+                                <tr onclick="window.location.href='member-profile.html'" style="cursor: pointer">
+                                    <td><strong>Dina Kamal</strong></td>
+                                    <td>Gym member</td>
+                                    <td>3-Month Plan</td>
+                                    <td>Branch 2</td>
+                                    <td>26 Nov 2026</td>
+                                    <td><span class="badge badge-green">Active</span></td>
+                                </tr>
+                                <tr onclick="window.location.href='staff.html'" style="cursor: pointer">
+                                    <td><strong>Mariam · ST-01</strong></td>
+                                    <td>Staff</td>
+                                    <td>Receptionist</td>
+                                    <td>Branch 1</td>
+                                    <td>14 Mar 2026</td>
+                                    <td><span class="badge badge-green">Active</span></td>
+                                </tr>
+                                <tr onclick="window.location.href='staff.html'" style="cursor: pointer">
+                                    <td><strong>Youssef · ST-02</strong></td>
+                                    <td>Staff</td>
+                                    <td>Trainer</td>
+                                    <td>Branch 2</td>
+                                    <td>02 Apr 2026</td>
+                                    <td><span class="badge badge-green">Active</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                            Showing 6 of 254 · 248 gym members and 6 staff IDs. Tap a row to open the profile.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- تبويب الموظفين (PDF p.66) -->
+                <div id="tab-staff" class="tab-panel" style="display: none">
+                    <div class="card table-container">
+                        <div style="margin-bottom: 12px"><span class="form-label">STAFF</span></div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Member</th>
+                                    <th>Type</th>
+                                    <th>Job Title</th>
+                                    <th>Branch</th>
+                                    <th>Joined</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr onclick="window.location.href='staff.html'" style="cursor: pointer">
+                                    <td><strong>Mariam · ST-01</strong></td>
+                                    <td>Staff</td>
+                                    <td>Receptionist</td>
+                                    <td>Branch 1</td>
+                                    <td>14 Mar 2026</td>
+                                    <td><span class="badge badge-green">Active</span></td>
+                                </tr>
+                                <tr onclick="window.location.href='staff.html'" style="cursor: pointer">
+                                    <td><strong>Youssef · ST-02</strong></td>
+                                    <td>Staff</td>
+                                    <td>Trainer</td>
+                                    <td>Branch 2</td>
+                                    <td>02 Apr 2026</td>
+                                    <td><span class="badge badge-green">Active</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <!-- تبويب الأعضاء -->
@@ -138,6 +272,9 @@
                                 <!-- يتم تعبئة الصفوف تلقائياً من mock-data.js -->
                             </tbody>
                         </table>
+                        <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                            Add a member, then start their subscription from the member profile.
+                        </p>
                     </div>
                 </div>
                 <!-- تبويب العملاء المحتملين -->
@@ -188,7 +325,7 @@
                                     <td><span class="badge badge-yellow">Follow up</span></td>
                                     <td>
                                         <button class="btn btn-outline" onclick="switchView('view-add-member')">
-                                            Convert
+                                            Open
                                         </button>
                                     </td>
                                 </tr>
@@ -206,7 +343,7 @@
                                     <td><span class="badge badge-yellow">Follow up</span></td>
                                     <td>
                                         <button class="btn btn-outline" onclick="switchView('view-add-member')">
-                                            Convert
+                                            Open
                                         </button>
                                     </td>
                                 </tr>
@@ -224,12 +361,69 @@
                                     <td><span class="badge badge-blue">Interested</span></td>
                                     <td>
                                         <button class="btn btn-outline" onclick="switchView('view-add-member')">
-                                            Convert
+                                            Open
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <strong>Adel Wahba</strong><br /><span
+                                            style="font-size: 12px; color: var(--text-muted)"
+                                            >01X 2209 3358</span
+                                        >
+                                    </td>
+                                    <td>Facebook</td>
+                                    <td>Monthly</td>
+                                    <td>22 Nov 2026</td>
+                                    <td>—</td>
+                                    <td><span class="badge badge-blue">Cold</span></td>
+                                    <td>
+                                        <button class="btn btn-outline" onclick="switchView('view-add-member')">
+                                            Open
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <strong>Salma Hany</strong><br /><span
+                                            style="font-size: 12px; color: var(--text-muted)"
+                                            >01X 7765 1204</span
+                                        >
+                                    </td>
+                                    <td>Instagram</td>
+                                    <td>Yearly</td>
+                                    <td>21 Nov 2026</td>
+                                    <td>30 Nov 2026</td>
+                                    <td><span class="badge badge-yellow">Follow up</span></td>
+                                    <td>
+                                        <button class="btn btn-outline" onclick="switchView('view-add-member')">
+                                            Open
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <strong>Mostafa Zaki</strong><br /><span
+                                            style="font-size: 12px; color: var(--text-muted)"
+                                            >01X 3317 6609</span
+                                        >
+                                    </td>
+                                    <td>Walk-in</td>
+                                    <td>3-Month Plan</td>
+                                    <td>20 Nov 2026</td>
+                                    <td>—</td>
+                                    <td><span class="badge badge-green">Joined</span></td>
+                                    <td>
+                                        <button class="btn btn-outline" onclick="switchView('view-add-member')">
+                                            Open
                                         </button>
                                     </td>
                                 </tr>
                             </tbody>
                         </table>
+                        <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                            A lead becomes a member when staff add a subscription for them.
+                        </p>
                     </div>
                 </div>
             </div>
@@ -251,6 +445,13 @@
 
                 <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start">
                     <form class="card" onsubmit="saveNewMember(event)">
+                        <span class="form-label" style="margin-bottom: 12px">PROFILE</span>
+                        <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 18px">
+                            <div class="member-initials">+</div>
+                            <label class="btn btn-outline" for="new-photo">+ Upload photo</label>
+                            <input type="file" id="new-photo" accept="image/*" hidden />
+                        </div>
+
                         <div class="form-grid-2">
                             <div class="form-group">
                                 <label class="form-label">Full Name *</label>
@@ -275,7 +476,7 @@
                         <div class="form-grid-2">
                             <div class="form-group">
                                 <label class="form-label">Email</label>
-                                <input type="email" id="new-email" class="form-control" placeholder="أدخل البريد الإلكتروني" />
+                                <input type="email" id="new-email" class="form-control" placeholder="name@email.com" />
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Date of Birth</label>
@@ -287,6 +488,7 @@
                             <div class="form-group">
                                 <label class="form-label">Gender</label>
                                 <select id="new-gender" class="form-control">
+                                    <option value="">Select</option>
                                     <option value="Male">Male</option>
                                     <option value="Female">Female</option>
                                 </select>
@@ -302,13 +504,24 @@
                             </div>
                         </div>
 
-                        <div class="form-group">
-                            <label class="form-label">Emergency Contact (Name & Phone)</label>
-                            <input
-                                type="text"
-                                id="new-emergency"
-                                class="form-control"
-                                placeholder="e.g. Mona Tarek · 0111 222 3344" />
+                        <span class="form-label" style="margin-top: 4px; margin-bottom: 8px">EMERGENCY CONTACT</span>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label class="form-label">Name</label>
+                                <input
+                                    type="text"
+                                    id="new-emergency-name"
+                                    class="form-control"
+                                    placeholder="Full name" />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Phone</label>
+                                <input
+                                    type="text"
+                                    id="new-emergency-phone"
+                                    class="form-control"
+                                    placeholder="01X XXXX XXXX" />
+                            </div>
                         </div>
 
                         <div class="form-group">
@@ -385,6 +598,14 @@
                             <label class="form-label">Next Follow-up</label>
                             <input type="text" id="lead-date" class="form-control" value="28 Nov 2026" />
                         </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Note (Optional)</label>
+                        <textarea
+                            id="lead-note"
+                            class="form-control"
+                            rows="2"
+                            placeholder="Wants evening classes"></textarea>
                     </div>
                     <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px">
                         <button type="button" class="btn btn-outline" onclick="closeModal('modal-add-lead')">
@@ -473,7 +694,7 @@
           <td>Today</td>
           <td>${document.getElementById("lead-date").value}</td>
           <td><span class="badge badge-yellow">Follow up</span></td>
-          <td><button class="btn btn-outline" onclick="switchView('view-add-member')">Convert</button></td>
+          <td><button class="btn btn-outline" onclick="switchView('view-add-member')">Open</button></td>
         </tr>
       `;
                 tbody.insertAdjacentHTML("afterbegin", row);

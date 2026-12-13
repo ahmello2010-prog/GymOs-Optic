@@ -611,6 +611,11 @@
                                 <span class="lang-en" data-i18n="Gym information">Gym information</span
                                 ><span class="lang-ar" lang="ar">معلومات الصالة</span>
                             </h2>
+                            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px">
+                                <span class="lang-en" data-i18n="Shown on receipts and in the member app."
+                                    >Shown on receipts and in the member app.</span
+                                ><span class="lang-ar" lang="ar">تظهر في الإيصالات وفي تطبيق الأعضاء.</span>
+                            </p>
                             <div class="settings-grid-2">
                                 <div class="form-group settings-field">
                                     <label class="settings-field-label" for="gym-name"
@@ -679,7 +684,7 @@
                                         ><span class="lang-ar" lang="ar">العملة</span></label
                                     >
                                     <select class="form-control" id="gym-currency" data-setting="gymCurrency">
-                                        <option value="EGP" selected>EGP</option>
+                                        <option value="EGP" selected>EGP · Egyptian pound</option>
                                         <option value="USD">USD</option>
                                         <option value="SAR">SAR</option>
                                     </select>
@@ -725,10 +730,17 @@
                     <section class="settings-panel" id="settings-branches" role="tabpanel" hidden>
                         <form onsubmit="saveSettings(event)">
                             <div class="branch-card-heading">
-                                <h2>
-                                    <span class="lang-en" data-i18n="Branches">Branches</span
-                                    ><span class="lang-ar" lang="ar">الفروع</span>
-                                </h2>
+                                <div>
+                                    <h2>
+                                        <span class="lang-en" data-i18n="Branches & hours">Branches & hours</span
+                                        ><span class="lang-ar" lang="ar">الفروع وساعات العمل</span>
+                                    </h2>
+                                    <p style="font-size: 12px; color: var(--text-muted); margin: 4px 0 12px">
+                                        <span class="lang-en" data-i18n="Each branch has its own working hours."
+                                            >Each branch has its own working hours.</span
+                                        ><span class="lang-ar" lang="ar">لكل فرع ساعات عمل خاصة به.</span>
+                                    </p>
+                                </div>
                                 <button class="btn btn-outline" type="button" onclick="addBranch()">
                                     + <span class="lang-en" data-i18n="Add branch">Add branch</span
                                     ><span class="lang-ar" lang="ar">إضافة فرع</span>
@@ -1276,6 +1288,11 @@
                                 <span class="lang-en" data-i18n="OWNER ALERTS">OWNER ALERTS</span
                                 ><span class="lang-ar" lang="ar">تنبيهات المالك</span>
                             </h2>
+                            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px">
+                                <span class="lang-en" data-i18n="Choose which alerts the owner receives."
+                                    >Choose which alerts the owner receives.</span
+                                ><span class="lang-ar" lang="ar">اختر التنبيهات التي يستلمها المالك.</span>
+                            </p>
                             <div class="settings-row">
                                 <div class="settings-row-copy">
                                     <strong
@@ -1285,10 +1302,10 @@
                                     ><span
                                         ><span
                                             class="lang-en"
-                                            data-i18n="Send an alert when a transaction reaches this amount."
-                                            >Send an alert when a transaction reaches this amount.</span
+                                            data-i18n="Alert the owner when a single payment or cash withdrawal is at or above this amount."
+                                            >Alert the owner when a single payment or cash withdrawal is at or above this amount.</span
                                         ><span class="lang-ar" lang="ar"
-                                            >أرسل تنبيهًا عند بلوغ المعاملة هذا المبلغ.</span
+                                            >تنبيه المالك عند بلوغ دفعة واحدة أو سحب نقدي هذا المبلغ أو أكثر.</span
                                         ></span
                                     >
                                 </div>
@@ -1319,10 +1336,10 @@
                                     ><span
                                         ><span
                                             class="lang-en"
-                                            data-i18n="Notify when a member balance is overdue for 30 days."
-                                            >Notify when a member balance is overdue for 30 days.</span
+                                            data-i18n="Alert when a member's balance stays unpaid for 30 days or longer."
+                                            >Alert when a member's balance stays unpaid for 30 days or longer.</span
                                         ><span class="lang-ar" lang="ar"
-                                            >أرسل تنبيهًا عندما يتأخر رصيد عضو لمدة 30 يومًا.</span
+                                            >تنبيه عندما يبقى رصيد عضو غير مدفوع لمدة 30 يومًا أو أكثر.</span
                                         ></span
                                     >
                                 </div>
@@ -1340,9 +1357,9 @@
                                             >Subscriptions ending within a week</span
                                         ><span class="lang-ar" lang="ar">اشتراكات تنتهي خلال أسبوع</span></strong
                                     ><span
-                                        ><span class="lang-en" data-i18n="Send a reminder before the subscription ends."
-                                            >Send a reminder before the subscription ends.</span
-                                        ><span class="lang-ar" lang="ar">أرسل تذكيرًا قبل انتهاء الاشتراك.</span></span
+                                        ><span class="lang-en" data-i18n="Alert when subscriptions end within the next 7 days."
+                                            >Alert when subscriptions end within the next 7 days.</span
+                                        ><span class="lang-ar" lang="ar">تنبيه عند انتهاء الاشتراكات خلال الأيام السبعة القادمة.</span></span
                                     >
                                 </div>
                                 <input
@@ -1361,10 +1378,10 @@
                                     ><span
                                         ><span
                                             class="lang-en"
-                                            data-i18n="Notify the owner about staff changes to payments."
-                                            >Notify the owner about staff changes to payments.</span
+                                            data-i18n="Alert when a staff member edits or deletes a payment."
+                                            >Alert when a staff member edits or deletes a payment.</span
                                         ><span class="lang-ar" lang="ar"
-                                            >أبلغ المالك بتغييرات الموظفين على المدفوعات.</span
+                                            >تنبيه عند تعديل أو حذف موظف لإحدى المدفوعات.</span
                                         ></span
                                     >
                                 </div>
@@ -1383,10 +1400,10 @@
                                     ><span
                                         ><span
                                             class="lang-en"
-                                            data-i18n="Payments, check-ins and renewals at the end of the day."
-                                            >Payments, check-ins and renewals at the end of the day.</span
+                                            data-i18n="A short end-of-day summary of payments, check-ins and renewals."
+                                            >A short end-of-day summary of payments, check-ins and renewals.</span
                                         ><span class="lang-ar" lang="ar"
-                                            >ملخص المدفوعات والحضور والتجديدات في نهاية اليوم.</span
+                                            >ملخص مختصر بنهاية اليوم للمدفوعات والحضور والتجديدات.</span
                                         ></span
                                     >
                                 </div>
@@ -1478,7 +1495,12 @@
                                     </div>
                                 </div>
                                 <div id="password-feedback" class="inline-feedback" hidden></div>
-                                <div class="settings-actions">
+                                <div class="settings-actions" style="justify-content: space-between">
+                                    <span style="font-size: 12px; color: var(--text-muted)">
+                                        <span class="lang-en" data-i18n="Passwords were last changed 2 months ago."
+                                            >Passwords were last changed 2 months ago.</span
+                                        ><span class="lang-ar" lang="ar">آخر تغيير لكلمة المرور كان منذ شهرين.</span>
+                                    </span>
                                     <button class="btn btn-primary" type="submit">
                                         <span class="lang-en" data-i18n="Update password">Update password</span
                                         ><span class="lang-ar" lang="ar">تحديث كلمة المرور</span>

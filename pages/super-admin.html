@@ -45,7 +45,7 @@
                         <span>SA-01 · Platform</span>
                     </div>
                 </div>
-                <a href="admin-login.html" class="signout-link">← Back to main page</a>
+                <a href="../admin-login.html" class="signout-link">← Back to main page</a>
             </div>
         </aside>
 
@@ -74,12 +74,12 @@
                     </div>
                     <div class="card stat-card">
                         <div class="stat-label">Active</div>
-                        <div class="stat-value">16</div>
+                        <div class="stat-value" id="sa-active-gyms">16</div>
                         <div class="stat-sub">gyms running</div>
                     </div>
                     <div class="card stat-card">
                         <div class="stat-label">Suspended</div>
-                        <div class="stat-value" style="color: var(--red-text)">2</div>
+                        <div class="stat-value" id="sa-suspended-gyms" style="color: var(--red-text)">2</div>
                         <div class="stat-sub">payment overdue</div>
                     </div>
                     <div class="card stat-card">
@@ -91,7 +91,7 @@
 
                 <div class="card table-container">
                     <div style="margin-bottom: 12px"><span class="form-label">ALL GYMS</span></div>
-                    <table>
+                    <table id="gyms-table">
                         <thead>
                             <tr>
                                 <th>Gym</th>
@@ -107,10 +107,122 @@
                             <!-- يتم تعبئتها عبر JS -->
                         </tbody>
                     </table>
+                    <div id="gyms-empty-state" style="display: none; text-align: center; padding: 36px 16px">
+                        <strong id="gyms-empty-title" style="display: block; font-size: 15px; margin-bottom: 6px"
+                            >No active gyms right now</strong
+                        >
+                        <p id="gyms-empty-desc" style="font-size: 13px; color: var(--text-muted)">
+                            Gyms appear here once they are live on the platform.
+                        </p>
+                    </div>
                 </div>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                    Showing 6 of 18 gyms. Tap a row to open the gym.
+                </p>
             </div>
 
-            <!-- 2. شاشة إضافة صالة جديدة (صورة 11) -->
+            <!-- 1B. شاشة تفاصيل الصالة (PDF p.27) -->
+            <div id="sec-gym-details" class="sub-view">
+                <div class="page-header">
+                    <div>
+                        <a
+                            href="#"
+                            onclick="switchView('sec-gyms'); return false;"
+                            style="font-size: 13px; color: var(--primary-btn); text-decoration: none; font-weight: 600"
+                            >← Gyms</a
+                        >
+                        <div style="display: flex; align-items: center; gap: 10px; margin-top: 6px">
+                            <h1 id="gd-name">Iron House</h1>
+                            <span id="gd-status-badge" class="badge badge-green">Active</span>
+                        </div>
+                        <p id="gd-meta">Al Mansurah · Branch 1 · GYM-01</p>
+                    </div>
+                    <div style="display: flex; gap: 10px">
+                        <button type="button" class="btn btn-outline" onclick="openModal('modal-edit-gym')">
+                            Edit gym
+                        </button>
+                        <button
+                            type="button"
+                            class="btn btn-danger"
+                            onclick="openModal('modal-suspend-gym')">
+                            Suspend
+                        </button>
+                    </div>
+                </div>
+
+                <div class="stats-grid-4">
+                    <div class="card stat-card">
+                        <div class="stat-label">Plan</div>
+                        <div class="stat-value" id="gd-plan" style="font-size: 18px">Standard Plan</div>
+                        <div class="stat-sub">450 EGP / month</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Members</div>
+                        <div class="stat-value">248</div>
+                        <div class="stat-sub">active &amp; expired</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Revenue · Nov</div>
+                        <div class="stat-value">86,400 EGP</div>
+                        <div class="stat-sub">collected</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Joined</div>
+                        <div class="stat-value" id="gd-joined" style="font-size: 20px">03 Nov 2026</div>
+                        <div class="stat-sub">on platform</div>
+                    </div>
+                </div>
+
+                <div class="card table-container">
+                    <div style="margin-bottom: 12px"><span class="form-label">MEMBERS OF THIS GYM</span></div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Member</th>
+                                <th>Phone</th>
+                                <th>Plan</th>
+                                <th>Status</th>
+                                <th>Joined</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Omar Tarek</strong></td>
+                                <td>0102 345 6789</td>
+                                <td>Standard</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td>01 Nov 2026</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Huda Ali</strong></td>
+                                <td>0101 221 9087</td>
+                                <td>Standard</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td>12 Oct 2026</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Nour Hassan</strong></td>
+                                <td>0100 156 7623</td>
+                                <td>Standard</td>
+                                <td><span class="badge badge-red">Expired</span></td>
+                                <td>08 Sep 2026</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Karim Nabil</strong></td>
+                                <td>0102 887 1190</td>
+                                <td>Standard</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td>15 Aug 2026</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                    Showing 4 of 248 members. Open Members for the full list.
+                </p>
+            </div>
+
+            <!-- 2. شاشة إضافة صالة جديدة (صورة 11 / PDF p.4) -->
             <div id="sec-add-gym" class="sub-view">
                 <div class="page-header">
                     <div>
@@ -126,12 +238,12 @@
 
                 <form class="card" style="max-width: 650px" onsubmit="saveNewGym(event)">
                     <div class="form-group">
-                        <label class="form-label">Gym Name</label
+                        <label class="form-label">Gym name</label
                         ><input
                             type="text"
                             id="gym-name"
                             class="form-control"
-                            placeholder="e.g. Titans Fitness"
+                            placeholder="Enter gym name"
                             required />
                     </div>
                     <div class="form-group">
@@ -140,31 +252,44 @@
                             type="text"
                             id="gym-owner"
                             class="form-control"
-                            placeholder="e.g. Tarek Mahmoud"
+                            placeholder="Select owner"
                             required />
                     </div>
                     <div class="form-group">
                         <label class="form-label">Phone</label
-                        ><input type="text" id="gym-phone" class="form-control" placeholder="0100 000 0000" required />
+                        ><input
+                            type="text"
+                            id="gym-phone"
+                            class="form-control"
+                            placeholder="Enter phone number"
+                            required />
                     </div>
                     <div class="form-group">
                         <label class="form-label">City</label
-                        ><input type="text" id="gym-city" class="form-control" placeholder="Cairo" required />
+                        ><input type="text" id="gym-city" class="form-control" placeholder="Select city" required />
                     </div>
                     <div class="form-group">
                         <label class="form-label">Plan</label>
-                        <select id="gym-plan" class="form-control">
+                        <select id="gym-plan" class="form-control" required>
+                            <option value="" disabled selected>Select plan</option>
                             <option value="Pro">Pro (2,000 EGP)</option>
                             <option value="Basic">Basic (1,000 EGP)</option>
+                            <option value="Standard Plan">Standard Plan (450 EGP)</option>
                         </select>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Branches</label
-                        ><input type="text" id="gym-branches" class="form-control" value="1 branch" required />
+                        ><input
+                            type="text"
+                            id="gym-branches"
+                            class="form-control"
+                            placeholder="Select branches"
+                            required />
                     </div>
                     <div class="form-group">
                         <label class="form-label">Status</label>
-                        <select id="gym-status" class="form-control">
+                        <select id="gym-status" class="form-control" required>
+                            <option value="" disabled selected>Select status</option>
                             <option value="Active">Active</option>
                             <option value="Suspended">Suspended</option>
                         </select>
@@ -176,14 +301,20 @@
                 </form>
             </div>
 
-            <!-- 3. شاشة اشتراكات الصالات (صورة 17) -->
+            <!-- 3. شاشة اشتراكات الصالات (صورة 17 / PDF p.18, 33, 40) -->
             <div id="sec-subs" class="sub-view">
                 <div class="page-header">
                     <div>
                         <h1>Subscriptions</h1>
                         <p>Gym plans on the platform. Renew, change or open a plan to see its details.</p>
                     </div>
-                    <button class="btn btn-primary" onclick="switchView('sec-add-gym')">+ Add subscription</button>
+                    <button class="btn btn-primary" onclick="switchView('sec-add-sub')">+ Add subscription</button>
+                </div>
+
+                <div class="tabs-bar">
+                    <button class="tab-btn active" onclick="filterSubs(this, 'all')">All</button>
+                    <button class="tab-btn" onclick="filterSubs(this, 'Active')">Active</button>
+                    <button class="tab-btn" onclick="filterSubs(this, 'Expired')">Expired</button>
                 </div>
 
                 <div class="stats-grid-4">
@@ -210,7 +341,8 @@
                 </div>
 
                 <div class="card table-container">
-                    <table>
+                    <div style="margin-bottom: 12px"><span class="form-label">ALL SUBSCRIPTIONS</span></div>
+                    <table id="subs-table">
                         <thead>
                             <tr>
                                 <th>Gym</th>
@@ -221,160 +353,498 @@
                                 <th>Status</th>
                             </tr>
                         </thead>
+                        <tbody id="subs-table-body">
+                            <!-- يتم تعبئتها عبر JS -->
+                        </tbody>
+                    </table>
+                    <div id="subs-empty-state" style="display: none; text-align: center; padding: 36px 16px">
+                        <strong id="subs-empty-title" style="display: block; font-size: 15px; margin-bottom: 6px"
+                            >No active plans right now</strong
+                        >
+                        <p id="subs-empty-desc" style="font-size: 13px; color: var(--text-muted)">
+                            Plans appear here once a gym is subscribed.
+                        </p>
+                    </div>
+                </div>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                    Showing 6 of 18 subscriptions. Tap a row to open the plan.
+                </p>
+            </div>
+
+            <!-- 3B. شاشة إضافة اشتراك لصالة (PDF p.7) -->
+            <div id="sec-add-sub" class="sub-view">
+                <div class="page-header">
+                    <div>
+                        <a
+                            href="#"
+                            onclick="switchView('sec-subs'); return false;"
+                            style="font-size: 13px; color: var(--primary-btn); text-decoration: none; font-weight: 600"
+                            >← Subscriptions</a
+                        >
+                        <h1 style="margin-top: 6px">Add subscription</h1>
+                        <p>Link a gym to a plan and take the first payment.</p>
+                    </div>
+                </div>
+
+                <form class="card" style="max-width: 650px" onsubmit="saveNewPlatformSub(event)">
+                    <div style="margin-bottom: 14px"><span class="form-label">SUBSCRIPTION</span></div>
+                    <div class="form-group">
+                        <label class="form-label">Gym</label>
+                        <select id="sub-gym-select" class="form-control">
+                            <option value="Iron House">Iron House</option>
+                            <option value="Peak Fitness">Peak Fitness</option>
+                            <option value="Nile Fit Club">Nile Fit Club</option>
+                            <option value="Atlas Gym">Atlas Gym</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Plan</label>
+                        <select id="sub-plan-select" class="form-control">
+                            <option value="Standard Plan">Standard Plan · 450 EGP / month</option>
+                            <option value="Pro">Pro · 2,000 EGP / month</option>
+                            <option value="Basic">Basic · 1,000 EGP / month</option>
+                        </select>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+                        <div class="form-group">
+                            <label class="form-label">Start date</label>
+                            <input type="text" id="sub-start-date" class="form-control" value="06 Dec 2026" required />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">First payment</label>
+                            <input type="text" id="sub-first-pay" class="form-control" value="450 EGP · Cash" required />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Note (optional)</label>
+                        <textarea
+                            id="sub-note"
+                            class="form-control"
+                            rows="3"
+                            placeholder="Add anything the gym should know about this subscription."></textarea>
+                    </div>
+                    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px">
+                        The plan price is charged every month on the start date.
+                    </p>
+                    <div style="display: flex; gap: 10px">
+                        <button type="submit" class="btn btn-primary">Add subscription</button>
+                        <button type="button" class="btn btn-outline" onclick="switchView('sec-subs')">Cancel</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 3C. شاشة تفاصيل الباقة (PDF p.6) -->
+            <div id="sec-plan-details" class="sub-view">
+                <div class="page-header">
+                    <div>
+                        <a
+                            href="#"
+                            onclick="switchView('sec-subs'); return false;"
+                            style="font-size: 13px; color: var(--primary-btn); text-decoration: none; font-weight: 600"
+                            >← Subscriptions</a
+                        >
+                        <div style="display: flex; align-items: center; gap: 10px; margin-top: 6px">
+                            <h1 id="pd-name">Standard Plan</h1>
+                            <span id="pd-status" class="badge badge-green">Active</span>
+                        </div>
+                        <p id="pd-meta">PLAN-02 · Monthly · Created 03 Nov 2026</p>
+                    </div>
+                    <div style="display: flex; gap: 10px">
+                        <button type="button" class="btn btn-outline" onclick="openModal('modal-edit-plan')">
+                            Edit plan
+                        </button>
+                        <button type="button" class="btn btn-danger" onclick="openModal('modal-archive-plan')">
+                            Archive
+                        </button>
+                    </div>
+                </div>
+
+                <div class="stats-grid-4">
+                    <div class="card stat-card">
+                        <div class="stat-label">Price</div>
+                        <div class="stat-value" id="pd-price" style="font-size: 20px">450 EGP / month</div>
+                        <div class="stat-sub">recurring</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Gyms on plan</div>
+                        <div class="stat-value">3</div>
+                        <div class="stat-sub">512 members</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Revenue · Nov</div>
+                        <div class="stat-value">172,800 EGP</div>
+                        <div class="stat-sub">platform total</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Renewals due</div>
+                        <div class="stat-value">37</div>
+                        <div class="stat-sub">upcoming</div>
+                    </div>
+                </div>
+
+                <div class="card table-container">
+                    <div style="margin-bottom: 12px"><span class="form-label">GYMS ON THIS PLAN</span></div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Gym</th>
+                                <th>Branch</th>
+                                <th>Members</th>
+                                <th>Status</th>
+                                <th>Renews</th>
+                            </tr>
+                        </thead>
                         <tbody>
                             <tr>
-                                <td><strong>Iron House Gym</strong></td>
-                                <td>Ahmed Samir</td>
-                                <td><strong>2,000 EGP</strong></td>
-                                <td>Pro</td>
+                                <td><strong>Iron House</strong></td>
+                                <td>Branch 1</td>
+                                <td>248</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td>01 Dec 2026</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Nile Fit</strong></td>
+                                <td>Branch 2</td>
+                                <td>176</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td>01 Dec 2026</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Delta Gym</strong></td>
+                                <td>Branch 3</td>
+                                <td>88</td>
+                                <td><span class="badge badge-red">Expired</span></td>
                                 <td>03 Nov 2026</td>
-                                <td><span class="badge badge-green">Active</span></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Peak Fitness</strong></td>
-                                <td>Mona Khaled</td>
-                                <td><strong>1,000 EGP</strong></td>
-                                <td>Basic</td>
-                                <td>17 Oct 2026</td>
-                                <td><span class="badge badge-green">Active</span></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Nile Fit Club</strong></td>
-                                <td>Omar Hassan</td>
-                                <td><strong>2,000 EGP</strong></td>
-                                <td>Pro</td>
-                                <td>02 Oct 2026</td>
-                                <td><span class="badge badge-green">Active</span></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Atlas Gym</strong></td>
-                                <td>Sara Adel</td>
-                                <td><strong>2,000 EGP</strong></td>
-                                <td>Basic</td>
-                                <td>21 Sep 2026</td>
-                                <td><span class="badge badge-red">Expired</span></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Core Studio</strong></td>
-                                <td>Karim Nabil</td>
-                                <td><strong>2,000 EGP</strong></td>
-                                <td>Pro</td>
-                                <td>08 Sep 2026</td>
-                                <td><span class="badge badge-green">Active</span></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Delta Strength</strong></td>
-                                <td>Hana Youssef</td>
-                                <td><strong>1,000 EGP</strong></td>
-                                <td>Basic</td>
-                                <td>15 Aug 2026</td>
-                                <td><span class="badge badge-red">Expired</span></td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                    Showing 3 of 3 gyms on this plan.
+                </p>
             </div>
 
-            <!-- 4. شاشة إعدادات المنصة العامة (صورة 22) -->
+            <!-- 4. شاشة إعدادات المنصة العامة (PDF p.19-21, 29-30) -->
             <div id="sec-settings" class="sub-view">
                 <div class="page-header">
                     <div>
                         <h1>Settings</h1>
                         <p>Platform-wide settings for GymOS.</p>
                     </div>
-                    <button class="btn btn-primary" onclick="alert(window.GYM_I18N.translate('Platform settings saved!'))">Save changes</button>
+                    <button type="button" id="sa-save-settings-btn" class="btn btn-primary" onclick="savePlatformSettings()">
+                        Save changes
+                    </button>
                 </div>
 
-                <div class="stats-grid-4">
-                    <div class="card stat-card">
-                        <div class="stat-label">Platform Name</div>
-                        <div class="stat-value" style="font-size: 22px">GymOS</div>
-                        <div class="stat-sub">shown to all gyms</div>
+                <div class="tabs-bar">
+                    <button class="tab-btn active" onclick="switchPlatformSettingsTab(this, 'sa-set-general')">
+                        General
+                    </button>
+                    <button class="tab-btn" onclick="switchPlatformSettingsTab(this, 'sa-set-plans')">Plans</button>
+                    <button class="tab-btn" onclick="switchPlatformSettingsTab(this, 'sa-set-alerts')">Alerts</button>
+                </div>
+
+                <!-- تبويب General (PDF p.19) -->
+                <div id="sa-set-general" class="sa-set-panel">
+                    <div class="card" style="max-width: 760px; margin-bottom: 16px">
+                        <div style="margin-bottom: 14px"><span class="form-label">GENERAL</span></div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+                            <div class="form-group">
+                                <label class="form-label">Platform name</label>
+                                <input type="text" class="form-control" value="GymOS" />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Language</label>
+                                <select class="form-control">
+                                    <option selected>EN / AR</option>
+                                    <option>EN</option>
+                                    <option>AR</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Currency</label>
+                                <select class="form-control">
+                                    <option selected>EGP</option>
+                                    <option>USD</option>
+                                    <option>SAR</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Time zone</label>
+                                <select class="form-control">
+                                    <option selected>Cairo</option>
+                                    <option>UTC</option>
+                                </select>
+                            </div>
+                        </div>
                     </div>
-                    <div class="card stat-card">
-                        <div class="stat-label">Currency</div>
-                        <div class="stat-value" style="font-size: 22px">EGP</div>
-                        <div class="stat-sub">all amounts</div>
-                    </div>
-                    <div class="card stat-card">
-                        <div class="stat-label">Language</div>
-                        <div class="stat-value" style="font-size: 22px">EN / AR</div>
-                        <div class="stat-sub">app languages</div>
-                    </div>
-                    <div class="card stat-card">
-                        <div class="stat-label">Time Zone</div>
-                        <div class="stat-value" style="font-size: 22px">Cairo</div>
-                        <div class="stat-sub">GMT+2</div>
+
+                    <div class="card" style="max-width: 760px">
+                        <div style="margin-bottom: 12px"><span class="form-label">SYSTEM</span></div>
+                        <div
+                            style="
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                padding: 12px 0;
+                                border-bottom: 1px solid var(--bg-subtle);
+                            ">
+                            <div>
+                                <strong style="font-size: 13px; display: block">Test mode</strong>
+                                <span style="font-size: 12px; color: var(--text-muted)"
+                                    >Payments run as a simulation, nothing is charged.</span
+                                >
+                            </div>
+                            <input type="checkbox" class="toggle-switch" />
+                        </div>
+                        <div
+                            style="
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                padding: 12px 0 0;
+                            ">
+                            <div>
+                                <strong style="font-size: 13px; display: block">Maintenance mode</strong>
+                                <span style="font-size: 12px; color: var(--text-muted)"
+                                    >Members see a notice and check-in pauses.</span
+                                >
+                            </div>
+                            <input type="checkbox" class="toggle-switch" />
+                        </div>
                     </div>
                 </div>
 
-                <div class="card table-container">
-                    <div style="margin-bottom: 12px"><span class="form-label">PLATFORM SETTINGS</span></div>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Setting</th>
-                                <th>Value</th>
-                                <th>Scope</th>
-                                <th>Changed By</th>
-                                <th>Updated</th>
-                                <th>Status</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>Platform name</strong></td>
-                                <td>GymOS</td>
-                                <td>Platform</td>
-                                <td>Super Admin</td>
-                                <td>03 Nov 2026</td>
-                                <td><span class="badge badge-green">Active</span></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Language</strong></td>
-                                <td>EN / AR</td>
-                                <td>Platform</td>
-                                <td>Super Admin</td>
-                                <td>17 Oct 2026</td>
-                                <td><span class="badge badge-green">Active</span></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Currency</strong></td>
-                                <td>EGP</td>
-                                <td>Platform</td>
-                                <td>Super Admin</td>
-                                <td>02 Oct 2026</td>
-                                <td><span class="badge badge-green">Active</span></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Test mode</strong></td>
-                                <td>Off</td>
-                                <td>Platform</td>
-                                <td>Super Admin</td>
-                                <td>21 Sep 2026</td>
-                                <td><span class="badge badge-red">Off</span></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Time zone</strong></td>
-                                <td>Cairo</td>
-                                <td>Platform</td>
-                                <td>Super Admin</td>
-                                <td>08 Sep 2026</td>
-                                <td><span class="badge badge-green">Active</span></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Maintenance mode</strong></td>
-                                <td>Off</td>
-                                <td>Platform</td>
-                                <td>Super Admin</td>
-                                <td>15 Aug 2026</td>
-                                <td><span class="badge badge-red">Off</span></td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <!-- تبويب Plans (PDF p.20, 29) -->
+                <div id="sa-set-plans" class="sa-set-panel" style="display: none">
+                    <div class="card" style="max-width: 760px">
+                        <div style="margin-bottom: 14px"><span class="form-label">PLANS</span></div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+                            <div class="form-group">
+                                <label class="form-label">Default plan for new gyms</label>
+                                <select class="form-control">
+                                    <option selected>Standard Plan</option>
+                                    <option>Pro</option>
+                                    <option>Basic</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Trial period</label>
+                                <input type="text" class="form-control" value="14 days" />
+                            </div>
+                        </div>
+                        <div
+                            style="
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                padding: 12px 0;
+                                border-top: 1px solid var(--bg-subtle);
+                                border-bottom: 1px solid var(--bg-subtle);
+                                margin-bottom: 16px;
+                            ">
+                            <strong style="font-size: 13px">Proration when a gym upgrades mid-month</strong>
+                            <input type="checkbox" class="toggle-switch" checked />
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+                            <div class="form-group">
+                                <label class="form-label">Failed payment retries</label>
+                                <input type="text" class="form-control" value="3 attempts, 2 days apart" />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Grace period before a plan expires</label>
+                                <input type="text" class="form-control" value="7 days" />
+                            </div>
+                        </div>
+                        <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px">
+                            Changes apply to new subscriptions only.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- تبويب Alerts (PDF p.21, 30) -->
+                <div id="sa-set-alerts" class="sa-set-panel" style="display: none">
+                    <div class="card" style="max-width: 760px">
+                        <div style="margin-bottom: 12px"><span class="form-label">ALERTS</span></div>
+                        <div
+                            style="
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                padding: 12px 0;
+                                border-bottom: 1px solid var(--bg-subtle);
+                            ">
+                            <strong style="font-size: 13px">Email me when a gym is suspended</strong>
+                            <input type="checkbox" class="toggle-switch" checked />
+                        </div>
+                        <div
+                            style="
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                padding: 12px 0;
+                                border-bottom: 1px solid var(--bg-subtle);
+                            ">
+                            <strong style="font-size: 13px">Email me on failed payments</strong>
+                            <input type="checkbox" class="toggle-switch" checked />
+                        </div>
+                        <div
+                            style="
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                padding: 12px 0;
+                                border-bottom: 1px solid var(--bg-subtle);
+                            ">
+                            <strong style="font-size: 13px">Email me when a new gym signs up</strong>
+                            <input type="checkbox" class="toggle-switch" checked />
+                        </div>
+                        <div
+                            style="
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                padding: 12px 0;
+                                border-bottom: 1px solid var(--bg-subtle);
+                                margin-bottom: 16px;
+                            ">
+                            <strong style="font-size: 13px">Weekly summary every Monday</strong>
+                            <input type="checkbox" class="toggle-switch" />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Alerts email</label>
+                            <input type="email" class="form-control" value="admin@gymos.app" />
+                        </div>
+                        <p style="font-size: 12px; color: var(--text-muted)">Alerts go to this address only.</p>
+                    </div>
                 </div>
             </div>
         </main>
+
+        <!-- نافذة تعديل الصالة (PDF p.22) -->
+        <div id="modal-edit-gym" class="modal-overlay">
+            <div class="modal-box">
+                <h2 style="margin-bottom: 4px">Edit gym</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px">
+                    Update the gym record. Changes apply immediately.
+                </p>
+                <form onsubmit="saveEditedGym(event)">
+                    <div class="form-group">
+                        <label class="form-label">Gym name</label>
+                        <input type="text" id="edit-gym-name" class="form-control" value="Iron House Gym" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Address</label>
+                        <input
+                            type="text"
+                            id="edit-gym-address"
+                            class="form-control"
+                            value="Al Mansurah · Branch 1"
+                            required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Contact number</label>
+                        <input
+                            type="text"
+                            id="edit-gym-phone"
+                            class="form-control"
+                            value="0102 345 6789"
+                            required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Subscription type</label>
+                        <select id="edit-gym-subtype" class="form-control">
+                            <option selected>Monthly</option>
+                            <option>Quarterly</option>
+                            <option>Yearly</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; gap: 10px; justify-content: flex-end">
+                        <button type="button" class="btn btn-outline" onclick="closeModal('modal-edit-gym')">
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn btn-primary">Save gym</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- نافذة إيقاف الصالة (PDF p.41) -->
+        <div id="modal-suspend-gym" class="modal-overlay">
+            <div class="modal-box">
+                <h2 style="margin-bottom: 8px">Suspend gym</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.6">
+                    Suspending stops check-ins, renewals and member access right away. You can resume the gym at any
+                    time.
+                </p>
+                <div style="display: flex; gap: 10px; justify-content: flex-end">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('modal-suspend-gym')">
+                        Cancel
+                    </button>
+                    <button type="button" class="btn btn-danger" onclick="confirmSuspendGym()">Suspend gym</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- نافذة تعديل الباقة (PDF p.28) -->
+        <div id="modal-edit-plan" class="modal-overlay">
+            <div class="modal-box">
+                <h2 style="margin-bottom: 4px">Edit plan</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px">
+                    Changes apply to new subscriptions only.
+                </p>
+                <form onsubmit="saveEditedPlan(event)">
+                    <div class="form-group">
+                        <label class="form-label">Plan name</label>
+                        <input type="text" id="edit-plan-name" class="form-control" value="Standard Plan" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Price (EGP / month)</label>
+                        <input type="number" id="edit-plan-price" class="form-control" value="450" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Duration</label>
+                        <select id="edit-plan-duration" class="form-control">
+                            <option selected>Monthly</option>
+                            <option>Quarterly</option>
+                            <option>Yearly</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Members on plan</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            value="512 members"
+                            readonly
+                            style="background: var(--bg-main)" />
+                    </div>
+                    <div style="display: flex; gap: 10px; justify-content: flex-end">
+                        <button type="button" class="btn btn-outline" onclick="closeModal('modal-edit-plan')">
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn btn-primary">Save plan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- نافذة أرشفة الباقة (PDF p.42) -->
+        <div id="modal-archive-plan" class="modal-overlay">
+            <div class="modal-box">
+                <h2 style="margin-bottom: 8px">Archive plan</h2>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.6">
+                    The 18 gyms already on this plan keep their price until they switch. Archiving cannot be undone from
+                    this screen.
+                </p>
+                <div style="display: flex; gap: 10px; justify-content: flex-end">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('modal-archive-plan')">
+                        Cancel
+                    </button>
+                    <button type="button" class="btn btn-danger" onclick="confirmArchivePlan()">Archive plan</button>
+                </div>
+            </div>
+        </div>
 
         <script>
             const platformGyms = [
@@ -428,6 +898,19 @@
                 }
             ];
 
+            const platformSubs = [
+                { gym: "Iron House Gym", owner: "Ahmed Samir", price: "2,000 EGP", plan: "Pro", date: "03 Nov 2026", status: "Active" },
+                { gym: "Peak Fitness", owner: "Mona Khaled", price: "1,000 EGP", plan: "Basic", date: "17 Oct 2026", status: "Active" },
+                { gym: "Nile Fit Club", owner: "Omar Hassan", price: "2,000 EGP", plan: "Pro", date: "02 Oct 2026", status: "Active" },
+                { gym: "Atlas Gym", owner: "Sara Adel", price: "2,000 EGP", plan: "Basic", date: "21 Sep 2026", status: "Expired" },
+                { gym: "Core Studio", owner: "Karim Nabil", price: "2,000 EGP", plan: "Pro", date: "08 Sep 2026", status: "Active" },
+                { gym: "Delta Strength", owner: "Hana Youssef", price: "1,000 EGP", plan: "Basic", date: "15 Aug 2026", status: "Expired" }
+            ];
+
+            let currentGymFilter = "all";
+            let currentSubFilter = "all";
+            let selectedGymIndex = 0;
+
             function switchAdminSection(linkEl, sectionId) {
                 document.querySelectorAll("#admin-nav a").forEach((a) => a.classList.remove("active"));
                 linkEl.classList.add("active");
@@ -436,37 +919,88 @@
 
             function renderGymsTable(list) {
                 const tbody = document.getElementById("gyms-table-body");
+                const tableEl = document.getElementById("gyms-table");
+                const emptyEl = document.getElementById("gyms-empty-state");
+
+                if (!list.length) {
+                    tableEl.style.display = "none";
+                    emptyEl.style.display = "block";
+                    if (currentGymFilter === "Suspended") {
+                        document.getElementById("gyms-empty-title").textContent = "No suspended gyms";
+                        document.getElementById("gyms-empty-desc").textContent = "Nothing is paused right now.";
+                    } else {
+                        document.getElementById("gyms-empty-title").textContent = "No active gyms right now";
+                        document.getElementById("gyms-empty-desc").textContent = "Gyms appear here once they are live on the platform.";
+                    }
+                    return;
+                }
+
+                tableEl.style.display = "";
+                emptyEl.style.display = "none";
                 tbody.innerHTML = list
-                    .map(
-                        (g, idx) => `
-        <tr>
+                    .map((g) => {
+                        const realIdx = platformGyms.indexOf(g);
+                        return `
+        <tr style="cursor:pointer;" onclick="openGymDetails(${realIdx})">
           <td><strong>${g.name}</strong></td>
           <td>${g.owner}</td>
           <td>${g.branches}</td>
           <td>${g.plan}</td>
           <td>${g.date}</td>
-          <td>${renderStatusBadge(g.status === "Suspended" ? "Expired" : "Active").replace("Expired", "Suspended")}</td>
+          <td>${renderStatusBadge(g.status)}</td>
           <td style="text-align:right;">
-            <a href="#" onclick="toggleGymStatus(${idx}); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">
+            <a href="#" onclick="event.stopPropagation(); toggleGymStatus(${realIdx}); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">
               ${g.status === "Active" ? "Suspend" : "Activate"}
             </a>
           </td>
         </tr>
-      `
-                    )
+      `;
+                    })
                     .join("");
             }
 
             function filterGyms(btn, status) {
-                document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+                currentGymFilter = status;
+                btn.parentElement.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
                 btn.classList.add("active");
                 const filtered = status === "all" ? platformGyms : platformGyms.filter((g) => g.status === status);
                 renderGymsTable(filtered);
             }
 
+            function openGymDetails(idx) {
+                selectedGymIndex = idx;
+                const g = platformGyms[idx];
+                document.getElementById("gd-name").textContent = g.name.replace(" Gym", "");
+                document.getElementById("gd-plan").textContent = g.plan === "Pro" ? "Standard Plan" : g.plan;
+                document.getElementById("gd-joined").textContent = g.date;
+                document.getElementById("gd-status-badge").className =
+                    g.status === "Active" ? "badge badge-green" : "badge badge-red";
+                document.getElementById("gd-status-badge").textContent = g.status;
+                document.getElementById("edit-gym-name").value = g.name;
+                switchView("sec-gym-details");
+            }
+
+            function saveEditedGym(e) {
+                e.preventDefault();
+                const name = document.getElementById("edit-gym-name").value;
+                platformGyms[selectedGymIndex].name = name;
+                document.getElementById("gd-name").textContent = name;
+                renderGymsTable(currentGymFilter === "all" ? platformGyms : platformGyms.filter((g) => g.status === currentGymFilter));
+                closeModal("modal-edit-gym");
+            }
+
+            function confirmSuspendGym() {
+                platformGyms[selectedGymIndex].status = "Suspended";
+                document.getElementById("gd-status-badge").className = "badge badge-red";
+                document.getElementById("gd-status-badge").textContent = "Suspended";
+                renderGymsTable(currentGymFilter === "all" ? platformGyms : platformGyms.filter((g) => g.status === currentGymFilter));
+                closeModal("modal-suspend-gym");
+            }
+
             function toggleGymStatus(idx) {
                 platformGyms[idx].status = platformGyms[idx].status === "Active" ? "Suspended" : "Active";
-                renderGymsTable(platformGyms);
+                const filtered = currentGymFilter === "all" ? platformGyms : platformGyms.filter((g) => g.status === currentGymFilter);
+                renderGymsTable(filtered);
             }
 
             function saveNewGym(e) {
@@ -484,7 +1018,105 @@
                 switchView("sec-gyms");
             }
 
-            document.addEventListener("DOMContentLoaded", () => renderGymsTable(platformGyms));
+            function renderSubsTable(list) {
+                const tbody = document.getElementById("subs-table-body");
+                const tableEl = document.getElementById("subs-table");
+                const emptyEl = document.getElementById("subs-empty-state");
+
+                if (!list.length) {
+                    tableEl.style.display = "none";
+                    emptyEl.style.display = "block";
+                    if (currentSubFilter === "Expired") {
+                        document.getElementById("subs-empty-title").textContent = "No expired plans";
+                        document.getElementById("subs-empty-desc").textContent = "Nothing has expired yet.";
+                    } else {
+                        document.getElementById("subs-empty-title").textContent = "No active plans right now";
+                        document.getElementById("subs-empty-desc").textContent = "Plans appear here once a gym is subscribed.";
+                    }
+                    return;
+                }
+
+                tableEl.style.display = "";
+                emptyEl.style.display = "none";
+                tbody.innerHTML = list
+                    .map(
+                        (s) => `
+          <tr style="cursor:pointer;" onclick="openPlanDetails('${s.plan}', '${s.price}', '${s.status}')">
+            <td><strong>${s.gym}</strong></td>
+            <td>${s.owner}</td>
+            <td><strong>${s.price}</strong></td>
+            <td>${s.plan}</td>
+            <td>${s.date}</td>
+            <td>${renderStatusBadge(s.status)}</td>
+          </tr>
+        `
+                    )
+                    .join("");
+            }
+
+            function filterSubs(btn, status) {
+                currentSubFilter = status;
+                btn.parentElement.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                const filtered = status === "all" ? platformSubs : platformSubs.filter((s) => s.status === status);
+                renderSubsTable(filtered);
+            }
+
+            function openPlanDetails(planName, price, status) {
+                document.getElementById("pd-name").textContent = planName === "Pro" ? "Standard Plan" : planName;
+                document.getElementById("pd-price").textContent = "450 EGP / month";
+                document.getElementById("pd-status").className =
+                    status === "Active" ? "badge badge-green" : "badge badge-red";
+                document.getElementById("pd-status").textContent = status;
+                switchView("sec-plan-details");
+            }
+
+            function saveNewPlatformSub(e) {
+                e.preventDefault();
+                platformSubs.unshift({
+                    gym: document.getElementById("sub-gym-select").value,
+                    owner: "Ahmed Samir",
+                    price: "450 EGP",
+                    plan: document.getElementById("sub-plan-select").value,
+                    date: document.getElementById("sub-start-date").value,
+                    status: "Active"
+                });
+                renderSubsTable(platformSubs);
+                switchView("sec-subs");
+            }
+
+            function saveEditedPlan(e) {
+                e.preventDefault();
+                document.getElementById("pd-name").textContent = document.getElementById("edit-plan-name").value;
+                document.getElementById("pd-price").textContent =
+                    `${document.getElementById("edit-plan-price").value} EGP / month`;
+                closeModal("modal-edit-plan");
+            }
+
+            function confirmArchivePlan() {
+                document.getElementById("pd-status").className = "badge badge-gray";
+                document.getElementById("pd-status").textContent = "Hidden";
+                closeModal("modal-archive-plan");
+            }
+
+            function switchPlatformSettingsTab(btn, panelId) {
+                btn.parentElement.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                document.querySelectorAll(".sa-set-panel").forEach((p) => (p.style.display = "none"));
+                document.getElementById(panelId).style.display = "block";
+                const saveBtn = document.getElementById("sa-save-settings-btn");
+                saveBtn.textContent = "Save changes";
+            }
+
+            function savePlatformSettings() {
+                const saveBtn = document.getElementById("sa-save-settings-btn");
+                saveBtn.textContent = "Saved";
+            }
+
+            document.addEventListener("DOMContentLoaded", () => {
+                renderGymsTable(platformGyms);
+                renderSubsTable(platformSubs);
+            });
         </script>
     </body>
 </html>

@@ -33,21 +33,94 @@
     <body class="admin-auth">
         <div class="card admin-box">
             <img class="admin-login-logo" src="assets/gymos-logo-square.svg" alt="Optic GymOS" />
-            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 24px">Platform Administration Portal</p>
-            <form onsubmit="event.preventDefault(); window.location.href='pages/super-admin.html';">
-                <div class="form-group">
-                    <label class="form-label">Admin ID</label
-                    ><input type="text" class="form-control" value="SA-01" required />
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Password</label
-                    ><input type="password" class="form-control" placeholder="••••••••" required />
-                </div>
-                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px">
-                    Access Platform
+            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 24px">Platform admin</p>
+
+            <div id="admin-signin" class="sub-view active">
+                <form onsubmit="event.preventDefault(); window.location.href='pages/super-admin.html';">
+                    <div class="form-group">
+                        <label class="form-label">Admin ID</label
+                        ><input type="text" class="form-control" value="SA-01" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Password</label
+                        ><input type="password" class="form-control" placeholder="••••••••" required />
+                        <a
+                            href="#"
+                            onclick="switchView('admin-reset'); return false;"
+                            style="display: block; text-align: right; font-size: 12px; color: var(--primary-btn); text-decoration: none; margin-top: 6px; font-weight: 600"
+                            >Forgot password?</a
+                        >
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px">
+                        Access Platform
+                    </button>
+                </form>
+            </div>
+
+            <div id="admin-reset" class="sub-view">
+                <h2 style="font-size: 20px; margin-bottom: 6px">Reset your password</h2>
+                <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 18px">
+                    Enter the email on your account and we will send you a reset link.
+                </p>
+                <form onsubmit="handleAdminReset(event)">
+                    <div class="form-group">
+                        <label class="form-label" for="admin-reset-email">Email</label>
+                        <input
+                            type="email"
+                            id="admin-reset-email"
+                            class="form-control"
+                            placeholder="you@gymos.app"
+                            required />
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px">
+                        Send reset link
+                    </button>
+                </form>
+                <button
+                    type="button"
+                    class="btn btn-outline"
+                    style="width: 100%; margin-top: 10px"
+                    onclick="switchView('admin-signin')">
+                    Back to sign in
                 </button>
-            </form>
+            </div>
+
+            <div id="admin-reset-sent" class="sub-view">
+                <h2 style="font-size: 20px; margin-bottom: 6px">Link sent</h2>
+                <p id="admin-reset-sent-desc" style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px">
+                    Check you@gymos.app. The link works for 30 minutes.
+                </p>
+                <div style="background: var(--bg-main); padding: 14px; border-radius: var(--radius-sm); margin-bottom: 16px; font-size: 12px; color: var(--text-muted)">
+                    <strong style="display: block; color: var(--text-dark); margin-bottom: 4px">Check your email</strong>
+                    If the address is on a GymOS account, the reset link is on its way.
+                </div>
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    style="width: 100%"
+                    onclick="switchView('admin-signin')">
+                    Back to sign in
+                </button>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: 14px">
+                    Did not get it?
+                    <a
+                        href="#"
+                        onclick="switchView('admin-reset'); return false;"
+                        style="color: var(--primary-btn); font-weight: 600; text-decoration: none"
+                        >Send again</a
+                    >
+                </p>
+            </div>
         </div>
+        <script>
+            function handleAdminReset(event) {
+                event.preventDefault();
+                const emailVal = document.getElementById("admin-reset-email").value.trim() || "you@gymos.app";
+                document.getElementById("admin-reset-sent-desc").textContent =
+                    `Check ${emailVal}. The link works for 30 minutes.`;
+                switchView("admin-reset-sent");
+            }
+        </script>
     </body>
 </html>
 

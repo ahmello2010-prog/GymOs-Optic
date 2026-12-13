@@ -138,7 +138,7 @@
                             >← Staff & access</a
                         >
                         <h1 id="editor-heading" style="margin-top: 6px">Edit access · Mariam</h1>
-                        <p>Choose exactly what this ID can open and do. Same screen for any staff member.</p>
+                        <p id="editor-subtitle">Choose exactly what ID ST-01 can open and do. Same screen for any staff member.</p>
                     </div>
                 </div>
 
@@ -160,6 +160,8 @@
                             <span class="title-pill" onclick="applyPreset(this, 'Trainer')">Trainer</span>
                             <span class="title-pill" onclick="applyPreset(this, 'Accountant')">Accountant</span>
                             <span class="title-pill" onclick="applyPreset(this, 'Cleaner')">Cleaner</span>
+                            <span class="title-pill" onclick="applyPreset(this, 'Manager')">Manager</span>
+                            <span class="title-pill" onclick="applyPreset(this, 'Other')">Other</span>
                         </div>
                         <div class="form-group">
                             <label class="form-label">Staff ID</label>
@@ -174,8 +176,29 @@
                                 readonly
                                 style="background: var(--bg-main)" />
                         </div>
+                        <p id="st-add-note" style="display: none; font-size: 12px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5">
+                            The first password is sent to the staff member. They change it at first sign-in.
+                        </p>
+                        <div id="st-edit-meta" style="margin-bottom: 14px">
+                            <div class="form-group" style="margin-bottom: 10px">
+                                <label class="form-label">Last Sign-In</label>
+                                <div style="font-size: 13px; color: var(--text-dark)">Today, 9:02 PM</div>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 12px">
+                                <label class="form-label">Status</label>
+                                <div><span class="badge badge-green">Active</span></div>
+                            </div>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                                <button type="button" class="btn btn-outline" style="font-size: 12px; padding: 6px 10px">
+                                    Reset password
+                                </button>
+                                <button type="button" class="btn btn-outline" style="font-size: 12px; padding: 6px 10px; color: var(--red-text)">
+                                    Disable this ID
+                                </button>
+                            </div>
+                        </div>
                         <div style="display: flex; gap: 10px; margin-top: 16px">
-                            <button type="button" class="btn btn-primary" style="flex: 1" onclick="saveStaffData()">
+                            <button type="button" id="st-submit-btn" class="btn btn-primary" style="flex: 1" onclick="saveStaffData()">
                                 Save access
                             </button>
                             <button
@@ -190,7 +213,16 @@
 
                     <!-- العمود 2: مفاتيح الصفحات والإجراءات الحساسة -->
                     <div class="card">
-                        <span class="form-label" style="margin-bottom: 10px">PAGES THIS ID CAN OPEN</span>
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px">
+                            <span class="form-label" style="margin: 0">PAGES THIS ID CAN OPEN</span>
+                            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+                                <span style="font-size: 11px; color: var(--text-muted); font-weight: 600">START FROM</span>
+                                <span class="title-pill" onclick="applyStartPreset('Blank')">Blank</span>
+                                <span class="title-pill" onclick="applyStartPreset('Front desk')">Front desk</span>
+                                <span class="title-pill" onclick="applyStartPreset('Trainer')">Trainer</span>
+                                <span class="title-pill" onclick="applyStartPreset('Finance')">Finance</span>
+                            </div>
+                        </div>
                         <div id="permissions-switches">
                             <div class="toggle-row">
                                 <span>Members (registration)</span
@@ -228,6 +260,38 @@
                                     onchange="updateLivePreview()" />
                             </div>
                             <div class="toggle-row">
+                                <span>Renewals</span
+                                ><input
+                                    type="checkbox"
+                                    class="toggle-switch perm-check"
+                                    data-page="Renewals"
+                                    onchange="updateLivePreview()" />
+                            </div>
+                            <div class="toggle-row">
+                                <span>Leads</span
+                                ><input
+                                    type="checkbox"
+                                    class="toggle-switch perm-check"
+                                    data-page="Leads"
+                                    onchange="updateLivePreview()" />
+                            </div>
+                            <div class="toggle-row">
+                                <span>My classes</span
+                                ><input
+                                    type="checkbox"
+                                    class="toggle-switch perm-check"
+                                    data-page="My classes"
+                                    onchange="updateLivePreview()" />
+                            </div>
+                            <div class="toggle-row">
+                                <span>Classes &amp; trainers</span
+                                ><input
+                                    type="checkbox"
+                                    class="toggle-switch perm-check"
+                                    data-page="Classes & trainers"
+                                    onchange="updateLivePreview()" />
+                            </div>
+                            <div class="toggle-row">
                                 <span>Reports (profits)</span
                                 ><input
                                     type="checkbox"
@@ -236,7 +300,31 @@
                                     onchange="updateLivePreview()" />
                             </div>
                             <div class="toggle-row">
-                                <span>Staff & access</span
+                                <span>Expenses</span
+                                ><input
+                                    type="checkbox"
+                                    class="toggle-switch perm-check"
+                                    data-page="Expenses"
+                                    onchange="updateLivePreview()" />
+                            </div>
+                            <div class="toggle-row">
+                                <span>Withdrawals</span
+                                ><input
+                                    type="checkbox"
+                                    class="toggle-switch perm-check"
+                                    data-page="Withdrawals"
+                                    onchange="updateLivePreview()" />
+                            </div>
+                            <div class="toggle-row">
+                                <span>Salaries</span
+                                ><input
+                                    type="checkbox"
+                                    class="toggle-switch perm-check"
+                                    data-page="Salaries"
+                                    onchange="updateLivePreview()" />
+                            </div>
+                            <div class="toggle-row">
+                                <span>Staff &amp; access</span
                                 ><input
                                     type="checkbox"
                                     class="toggle-switch perm-check"
@@ -267,13 +355,16 @@
 
                     <!-- العمود 3: المعاينة الحية للقائمة الجانبية كما يراها الموظف -->
                     <div class="card">
-                        <span class="form-label" style="margin-bottom: 10px">WHAT THIS ID WILL SEE</span>
+                        <span class="form-label" style="margin-bottom: 10px" id="preview-title">WHAT ST-01 WILL SEE</span>
                         <div class="preview-sidebar" id="live-sidebar-preview">
                             <!-- يتم تحديثها تلقائياً -->
                         </div>
-                        <p id="preview-count-text" style="font-size: 12px; color: var(--text-muted); line-height: 1.5">
+                        <p id="preview-count-text" style="font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-bottom: 12px">
                             4 items instead of 8. Pages you switch off are hidden for this ID.
                         </p>
+                        <button type="button" id="preview-as-btn" class="btn btn-outline" style="width: 100%" onclick="window.location.href='dashboard.html'">
+                            Preview as ST-01
+                        </button>
                     </div>
                 </div>
             </div>
@@ -292,10 +383,12 @@
                         "Subscriptions",
                         "Payments",
                         "Check-in",
+                        "Renewals",
                         "Reports",
                         "Staff & access",
                         "Settings"
                     ],
+                    accessLabel: "Everything",
                     status: "Active"
                 },
                 {
@@ -303,19 +396,42 @@
                     name: "Mariam",
                     role: "Receptionist",
                     access: ["Members", "Payments", "Check-in"],
+                    accessLabel: "Registration (Members), Payments, Check-in",
                     status: "Active"
                 },
                 {
                     id: "ST-02",
                     name: "Youssef",
                     role: "Receptionist",
-                    access: ["Members", "Subscriptions"],
+                    access: ["Leads", "Subscriptions", "Renewals"],
+                    accessLabel: "Leads, Subscriptions, Renewals",
                     status: "Active"
                 },
-                { id: "ST-03", name: "Sara", role: "Receptionist", access: ["Check-in"], status: "Active" },
-                { id: "ST-04", name: "Dina", role: "Accountant", access: ["Reports"], status: "Active" },
-                { id: "ST-05", name: "Hany", role: "Trainer", access: ["Members", "Check-in"], status: "Active" },
-                { id: "ST-06", name: "Mahmoud", role: "Cleaner", access: [], status: "Invited" }
+                {
+                    id: "ST-03",
+                    name: "Sara",
+                    role: "Receptionist",
+                    access: ["Check-in"],
+                    accessLabel: "Check-in only",
+                    status: "Active"
+                },
+                {
+                    id: "ST-04",
+                    name: "Dina",
+                    role: "Accountant",
+                    access: ["Reports", "Expenses", "Withdrawals", "Salaries"],
+                    accessLabel: "Reports, Expenses, Withdrawals, Salaries",
+                    status: "Active"
+                },
+                {
+                    id: "ST-05",
+                    name: "Hany",
+                    role: "Trainer",
+                    access: ["My classes", "Members", "Check-in"],
+                    accessLabel: "My classes, Members, Check-in",
+                    status: "Active"
+                },
+                { id: "ST-06", name: "Mahmoud", role: "Cleaner", access: [], accessLabel: "No pages yet", status: "Invited" }
             ];
 
             let currentEditingIndex = -1;
@@ -326,11 +442,12 @@
                     .map((st, idx) => {
                         const initials = window.GYM_I18N.getInitials(st.name);
                         const accessText =
-                            st.id === "OWN-01"
+                            st.accessLabel ||
+                            (st.id === "OWN-01"
                                 ? "Everything"
                                 : st.access.length
                                   ? st.access.join(", ")
-                                  : "No pages yet";
+                                  : "No pages yet");
                         const actionLink =
                             st.id === "OWN-01"
                                 ? ""
@@ -346,7 +463,7 @@
             </td>
             <td>${st.role}</td>
             <td style="font-size:13px; color:var(--text-muted);">${accessText}</td>
-            <td>${renderStatusBadge(st.status === "Invited" ? "Pending" : "Active")}</td>
+            <td>${renderStatusBadge(st.status)}</td>
             <td style="text-align:right;">${actionLink}</td>
           </tr>
         `;
@@ -356,22 +473,34 @@
 
             function openStaffEditor(mode, idx = -1) {
                 currentEditingIndex = idx;
-                if (mode === "edit" && idx >= 0) {
+                const isEdit = mode === "edit" && idx >= 0;
+                document.getElementById("st-add-note").style.display = isEdit ? "none" : "block";
+                document.getElementById("st-edit-meta").style.display = isEdit ? "block" : "none";
+                document.getElementById("st-submit-btn").textContent = isEdit ? "Save access" : "Create ID";
+
+                if (isEdit) {
                     const st = staffList[idx];
                     document.getElementById("editor-heading").textContent = "Edit access · " + st.name;
+                    document.getElementById("editor-subtitle").textContent = `Choose exactly what ID ${st.id} can open and do. Same screen for any staff member.`;
                     document.getElementById("st-name").value = st.name;
                     document.getElementById("st-title").value = st.role;
                     document.getElementById("st-id-display").textContent = st.id;
+                    document.getElementById("preview-title").textContent = `WHAT ${st.id} WILL SEE`;
+                    document.getElementById("preview-as-btn").textContent = `Preview as ${st.id}`;
                     document.querySelectorAll(".perm-check").forEach((chk) => {
                         chk.checked = st.access.includes(chk.getAttribute("data-page"));
                     });
                 } else {
+                    const newId = "ST-0" + staffList.length;
                     document.getElementById("editor-heading").textContent = "Add staff";
+                    document.getElementById("editor-subtitle").textContent = "Create an ID, then choose what it can open. You can change it any time.";
                     document.getElementById("st-name").value = "Kareem Adel";
                     document.getElementById("st-title").value = "Trainer";
-                    document.getElementById("st-id-display").textContent = "ST-0" + staffList.length;
+                    document.getElementById("st-id-display").textContent = newId;
+                    document.getElementById("preview-title").textContent = `WHAT ${newId} WILL SEE`;
+                    document.getElementById("preview-as-btn").textContent = `Preview as ${newId}`;
                     document.querySelectorAll(".perm-check").forEach((chk) => {
-                        chk.checked = ["Members", "Check-in"].includes(chk.getAttribute("data-page"));
+                        chk.checked = ["My classes", "Members", "Check-in"].includes(chk.getAttribute("data-page"));
                     });
                 }
                 updateLivePreview();
@@ -379,17 +508,33 @@
             }
 
             function applyPreset(el, presetRole) {
-                document.querySelectorAll(".title-pill").forEach((p) => p.classList.remove("active"));
+                document.querySelectorAll(".quick-titles .title-pill").forEach((p) => p.classList.remove("active"));
                 el.classList.add("active");
                 document.getElementById("st-title").value = presetRole;
 
                 const presets = {
-                    Receptionist: ["Members", "Subscriptions", "Payments", "Check-in"],
-                    Trainer: ["Members", "Check-in"],
-                    Accountant: ["Reports"],
-                    Cleaner: []
+                    Receptionist: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"],
+                    Trainer: ["My classes", "Members", "Check-in"],
+                    Accountant: ["Reports", "Expenses", "Withdrawals", "Salaries"],
+                    Cleaner: [],
+                    Manager: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals", "Reports"],
+                    Other: []
                 };
                 const allowed = presets[presetRole] || [];
+                document.querySelectorAll(".perm-check").forEach((chk) => {
+                    chk.checked = allowed.includes(chk.getAttribute("data-page"));
+                });
+                updateLivePreview();
+            }
+
+            function applyStartPreset(presetName) {
+                const presets = {
+                    Blank: [],
+                    "Front desk": ["Members", "Payments", "Check-in", "Renewals"],
+                    Trainer: ["My classes", "Members", "Check-in"],
+                    Finance: ["Reports", "Expenses", "Withdrawals", "Salaries"]
+                };
+                const allowed = presets[presetName] || [];
                 document.querySelectorAll(".perm-check").forEach((chk) => {
                     chk.checked = allowed.includes(chk.getAttribute("data-page"));
                 });
@@ -421,6 +566,7 @@
                     name: document.getElementById("st-name").value,
                     role: document.getElementById("st-title").value,
                     access: selectedAccess,
+                    accessLabel: selectedAccess.length ? selectedAccess.join(", ") : "No pages yet",
                     status: "Active"
                 };
 

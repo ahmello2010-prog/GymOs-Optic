@@ -197,6 +197,36 @@
                             </table>
                         </div>
                     </div>
+
+                    <div class="card table-container">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 12px">
+                            <strong>LAST PAYMENTS</strong>
+                            <a
+                                href="payments.html"
+                                style="
+                                    font-size: 13px;
+                                    color: var(--primary-btn);
+                                    font-weight: 600;
+                                    text-decoration: none;
+                                "
+                                >Open in Payments</a
+                            >
+                        </div>
+                        <table>
+                            <tr>
+                                <td>3 Oct 2026</td>
+                                <td>Standard Plan · monthly</td>
+                                <td><strong>450 EGP</strong></td>
+                                <td style="text-align: right"><span class="badge badge-green">Paid</span></td>
+                            </tr>
+                            <tr>
+                                <td>3 Sep 2026</td>
+                                <td>Standard Plan · monthly</td>
+                                <td><strong>450 EGP</strong></td>
+                                <td style="text-align: right"><span class="badge badge-green">Paid</span></td>
+                            </tr>
+                        </table>
+                    </div>
                 </div>
 
                 <!-- تبويبات إضافية مبسطة -->
@@ -314,15 +344,22 @@
                             href="#"
                             onclick="switchView('view-profile'); return false;"
                             style="font-size: 13px; color: var(--primary-btn); text-decoration: none; font-weight: 600"
-                            >← Back to profile</a
+                            id="edit-breadcrumb"
+                            >‹ Members / Omar Tarek</a
                         >
                         <h1 style="margin-top: 6px">Edit member</h1>
-                        <p>Changes apply to all branches</p>
+                        <p id="edit-sub-info">M-0412 · changes apply to all branches</p>
                     </div>
                 </div>
 
                 <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; align-items: start">
                     <form class="card" onsubmit="saveMemberEdits(event)">
+                        <span class="form-label" style="margin-bottom: 12px">PROFILE</span>
+                        <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 18px">
+                            <div class="profile-avatar" id="edit-initials">OT</div>
+                            <label class="btn btn-outline" for="edit-photo">Change photo</label>
+                            <input type="file" id="edit-photo" accept="image/*" hidden />
+                        </div>
                         <div class="two-col-grid" style="margin-bottom: 0">
                             <div class="form-group">
                                 <label class="form-label">Full Name</label
@@ -343,9 +380,35 @@
                                 ><input type="text" id="edit-dob" class="form-control" />
                             </div>
                         </div>
-                        <div class="form-group">
-                            <label class="form-label">Emergency Contact</label
-                            ><input type="text" id="edit-emergency" class="form-control" />
+                        <div class="two-col-grid" style="margin-bottom: 0">
+                            <div class="form-group">
+                                <label class="form-label">Gender</label>
+                                <select id="edit-gender" class="form-control">
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Branch</label>
+                                <input
+                                    type="text"
+                                    id="edit-branch"
+                                    class="form-control"
+                                    value="Branch 1"
+                                    readonly
+                                    style="background: var(--bg-main)" />
+                            </div>
+                        </div>
+                        <span class="form-label" style="margin-top: 4px; margin-bottom: 8px">EMERGENCY CONTACT</span>
+                        <div class="two-col-grid" style="margin-bottom: 0">
+                            <div class="form-group">
+                                <label class="form-label">Name</label
+                                ><input type="text" id="edit-emergency-name" class="form-control" />
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Phone</label
+                                ><input type="text" id="edit-emergency-phone" class="form-control" />
+                            </div>
                         </div>
                         <div class="form-group">
                             <label class="form-label">Notes</label
@@ -359,25 +422,44 @@
                         </div>
                     </form>
 
-                    <!-- منطقة الخطر: تجميد أو حذف العضو (صور 14، 25، 26) -->
-                    <div class="danger-box">
-                        <strong style="font-size: 12px; color: var(--red-text); display: block; margin-bottom: 8px"
-                            >DANGER ZONE</strong
-                        >
-                        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
-                            Freezing pauses check-ins without ending the subscription.
-                        </p>
-                        <div style="display: flex; gap: 12px">
-                            <button
-                                type="button"
-                                class="btn btn-outline"
-                                style="color: var(--red-text); border-color: #f5c2c7"
-                                onclick="openModal('modal-freeze-member')">
-                                Freeze membership
-                            </button>
-                            <button type="button" class="btn btn-danger" onclick="openModal('modal-delete-member')">
-                                Delete member
-                            </button>
+                    <div style="display: flex; flex-direction: column; gap: 20px">
+                        <div class="card">
+                            <strong style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 10px"
+                                >MEMBERSHIP STATUS</strong
+                            >
+                            <div id="edit-status-badge" style="margin-bottom: 10px">
+                                <span class="badge badge-red">Expired</span>
+                            </div>
+                            <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px">
+                                Standard Plan ended 3 Nov 2026.<br />Status updates after renewal.
+                            </p>
+                            <a
+                                href="subscription-details.html"
+                                style="font-size: 13px; color: var(--primary-btn); font-weight: 700; text-decoration: none"
+                                >Go to subscription</a
+                            >
+                        </div>
+
+                        <!-- منطقة الخطر: تجميد أو حذف العضو (صور 14، 25، 26) -->
+                        <div class="danger-box">
+                            <strong style="font-size: 12px; color: var(--red-text); display: block; margin-bottom: 8px"
+                                >DANGER ZONE</strong
+                            >
+                            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
+                                Freezing pauses check-ins without ending the subscription.
+                            </p>
+                            <div style="display: flex; gap: 12px; flex-wrap: wrap">
+                                <button
+                                    type="button"
+                                    class="btn btn-outline"
+                                    style="color: var(--red-text); border-color: #f5c2c7"
+                                    onclick="openModal('modal-freeze-member')">
+                                    Freeze membership
+                                </button>
+                                <button type="button" class="btn btn-danger" onclick="openModal('modal-delete-member')">
+                                    Delete member
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -408,14 +490,23 @@
                             ><input type="text" class="form-control" value="28 Nov 2026" />
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Payment Method</label>
+                            <label class="form-label">Duration</label>
                             <select class="form-control">
-                                <option>Cash</option>
-                                <option>Card</option>
-                                <option>Vodafone Cash</option>
-                                <option>Bank Transfer</option>
+                                <option>1 month</option>
+                                <option>3 months</option>
+                                <option>6 months</option>
+                                <option>12 months</option>
                             </select>
                         </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Payment Method</label>
+                        <select class="form-control">
+                            <option>Cash</option>
+                            <option>Card</option>
+                            <option>Vodafone Cash</option>
+                            <option>Bank Transfer</option>
+                        </select>
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; margin: 12px 0">
                         <div>
@@ -455,20 +546,23 @@
         <div id="modal-freeze-member" class="modal-overlay">
             <div class="modal-box" style="text-align: center">
                 <div class="modal-icon" style="background: var(--yellow-bg); color: var(--yellow-text)">||</div>
-                <h2>Freeze membership?</h2>
+                <h2 id="freeze-modal-title">Freeze Omar's membership?</h2>
                 <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
-                    Check-ins pause while frozen. The remaining days on subscription are kept.
+                    Check-ins pause while frozen. The remaining days on his subscription are kept.
                 </p>
                 <div class="form-group">
                     <label class="form-label">Freeze Until</label
                     ><input type="text" class="form-control" value="28 Dec 2026" />
                 </div>
-                <div style="display: flex; gap: 10px">
+                <div style="display: flex; gap: 10px; margin-bottom: 12px">
                     <button class="btn btn-outline" style="flex: 1" onclick="closeModal('modal-freeze-member')">
                         Keep active
                     </button>
                     <button class="btn btn-primary" style="flex: 1" onclick="confirmFreeze()">Freeze membership</button>
                 </div>
+                <p style="font-size: 12px; color: var(--text-muted)">
+                    Frozen members can't check in until you unfreeze them.
+                </p>
             </div>
         </div>
 
@@ -476,9 +570,9 @@
         <div id="modal-delete-member" class="modal-overlay">
             <div class="modal-box" style="text-align: center">
                 <div class="modal-icon" style="background: var(--red-bg); color: var(--red-text)">!</div>
-                <h2>Delete member?</h2>
+                <h2 id="delete-modal-title">Delete Omar Tarek?</h2>
                 <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
-                    This removes profile, subscriptions and check-in history. Payments stay in your records.
+                    This removes his profile, subscriptions and check-in history. Payments stay in your records.
                 </p>
                 <div
                     style="
@@ -528,6 +622,8 @@
                 document.getElementById("prof-current-plan").textContent =
                     currentMember.status === "Expired" ? "None" : currentMember.plan;
                 document.getElementById("sub-modal-member").textContent = `${currentMember.name} · ${currentMember.id}`;
+                document.getElementById("freeze-modal-title").textContent = `Freeze ${currentMember.name.split(" ")[0]}'s membership?`;
+                document.getElementById("delete-modal-title").textContent = `Delete ${currentMember.name}?`;
             }
 
             function switchProfileTab(btn, panelId) {
@@ -538,11 +634,19 @@
             }
 
             function openEditMode() {
+                const emergencyParts = (currentMember.emergency || "").split("·").map((s) => s.trim());
+                document.getElementById("edit-breadcrumb").textContent = `‹ Members / ${currentMember.name}`;
+                document.getElementById("edit-sub-info").textContent = `${currentMember.id} · changes apply to all branches`;
+                document.getElementById("edit-initials").textContent = window.GYM_I18N.getInitials(currentMember.name);
+                document.getElementById("edit-status-badge").innerHTML = renderStatusBadge(currentMember.status);
                 document.getElementById("edit-name").value = currentMember.name;
                 document.getElementById("edit-phone").value = currentMember.phone;
                 document.getElementById("edit-email").value = currentMember.email || "";
                 document.getElementById("edit-dob").value = currentMember.dob || "";
-                document.getElementById("edit-emergency").value = currentMember.emergency || "";
+                document.getElementById("edit-gender").value = currentMember.gender || "Male";
+                document.getElementById("edit-branch").value = currentMember.branch || "Branch 1";
+                document.getElementById("edit-emergency-name").value = emergencyParts[0] || "";
+                document.getElementById("edit-emergency-phone").value = emergencyParts[1] || "";
                 document.getElementById("edit-notes").value = currentMember.notes || "";
                 switchView("view-edit-member");
             }
@@ -552,7 +656,11 @@
                 currentMember.name = document.getElementById("edit-name").value;
                 currentMember.phone = document.getElementById("edit-phone").value;
                 currentMember.email = document.getElementById("edit-email").value;
-                currentMember.emergency = document.getElementById("edit-emergency").value;
+                currentMember.dob = document.getElementById("edit-dob").value;
+                currentMember.gender = document.getElementById("edit-gender").value;
+                const emName = document.getElementById("edit-emergency-name").value.trim();
+                const emPhone = document.getElementById("edit-emergency-phone").value.trim();
+                currentMember.emergency = [emName, emPhone].filter(Boolean).join(" · ");
                 currentMember.notes = document.getElementById("edit-notes").value;
                 loadMemberProfile();
                 switchView("view-profile");

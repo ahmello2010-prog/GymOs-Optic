@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+    <head>
+        <script src="../js/i18n.js"></script>
+        <script src="../js/ui-helpers.js"></script>
+        <meta charset="UTF-8" />
+        <title>GymOS - Attendance</title>
+        <link rel="stylesheet" href="../css/variables.css" />
+        <link rel="stylesheet" href="../css/layout.css" />
+        <link rel="stylesheet" href="../css/components.css" />
+        <link rel="stylesheet" href="../css/rtl.css" />
+    </head>
+    <body>
+        <aside class="sidebar" id="app-sidebar"></aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h1>Attendance</h1>
+                    <p>Daily check-in log across your gym. Only IDs with attendance access see this page.</p>
+                </div>
+                <button type="button" class="btn btn-outline">Export today</button>
+            </div>
+
+            <div class="tabs-bar">
+                <button class="tab-btn" onclick="filterAttendance(this, 'all')">All</button>
+                <button class="tab-btn active" onclick="filterAttendance(this, 'today')">Today</button>
+                <button class="tab-btn" onclick="filterAttendance(this, 'week')">This week</button>
+                <button class="tab-btn" onclick="filterAttendance(this, 'month')">This month</button>
+            </div>
+
+            <div class="stats-grid-3">
+                <div class="card stat-card">
+                    <div class="stat-label">PRESENT TODAY</div>
+                    <div class="stat-value">37</div>
+                    <div class="stat-sub">of 248 members</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-label">LATE CHECK-INS</div>
+                    <div class="stat-value">4</div>
+                    <div class="stat-sub">after 9:00 PM cutoff</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-label">ABSENT TODAY</div>
+                    <div class="stat-value">12</div>
+                    <div class="stat-sub">no check-in yet</div>
+                </div>
+            </div>
+
+            <div class="card table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Member</th>
+                            <th>Mobile</th>
+                            <th>Plan</th>
+                            <th>Check-in</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="attendance-table-body"></tbody>
+                </table>
+            </div>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                Showing 8 of 37 check-ins · 27 Nov 2026
+            </p>
+        </main>
+
+        <script src="../js/mock-data.js"></script>
+        <script src="../js/sidebar.js"></script>
+        <script>
+            const attendanceRows = [
+                { member: "Omar Tarek", mobile: "0102 331 4568", plan: "3-Month Plan", checkin: "7:31 PM", status: "Present" },
+                { member: "Karim Nabil", mobile: "0106 998 2210", plan: "Monthly", checkin: "8:47 PM", status: "Late" },
+                { member: "Salma Adel", mobile: "0111 445 8890", plan: "6-Month Plan", checkin: "6:58 PM", status: "Present" },
+                { member: "Nour Hassan", mobile: "0114 447 6650", plan: "3-Month Plan", checkin: "7:20 PM", status: "Present" },
+                { member: "Menna Samy", mobile: "0109 552 7714", plan: "Monthly", checkin: "7:58 PM", status: "Present" },
+                { member: "Bassem Gamal", mobile: "0122 810 4466", plan: "6-Month Plan", checkin: "—", status: "Absent" },
+                { member: "Mariam Hassan", mobile: "0110 884 2590", plan: "3-Month Plan", checkin: "6:40 PM", status: "Present" },
+                { member: "Youssef Adel", mobile: "0110 772 4408", plan: "Monthly", checkin: "8:15 PM", status: "Expired" }
+            ];
+
+            function renderAttendance(rows) {
+                const tbody = document.getElementById("attendance-table-body");
+                tbody.innerHTML = rows
+                    .map(
+                        (r) => `
+          <tr>
+            <td><strong>${r.member}</strong></td>
+            <td>${r.mobile}</td>
+            <td>${r.plan}</td>
+            <td>${r.checkin}</td>
+            <td>${renderStatusBadge(r.status)}</td>
+          </tr>
+        `
+                    )
+                    .join("");
+            }
+
+            function filterAttendance(btn) {
+                document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+                btn.classList.add("active");
+                renderAttendance(attendanceRows);
+            }
+
+            document.addEventListener("DOMContentLoaded", () => renderAttendance(attendanceRows));
+        </script>
+    </body>
+</html>

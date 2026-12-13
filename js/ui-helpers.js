@@ -48,16 +48,26 @@ function renderStatusBadge(status) {
         Paid: "badge-green",
         Granted: "badge-green",
         Converted: "badge-green",
+        Present: "badge-green",
+        Joined: "badge-green",
         Expired: "badge-red",
         Overdue: "badge-red",
         Lost: "badge-red",
+        Absent: "badge-red",
+        Suspended: "badge-red",
         "Expiring soon": "badge-yellow",
+        "Ending soon": "badge-yellow",
         Pending: "badge-yellow",
         Partial: "badge-yellow",
         Exception: "badge-yellow",
+        Late: "badge-yellow",
+        "Follow up": "badge-yellow",
+        Invited: "badge-yellow",
         Frozen: "badge-blue",
         Hidden: "badge-blue",
-        Refunded: "badge-blue"
+        Refunded: "badge-blue",
+        Interested: "badge-blue",
+        Cold: "badge-blue"
     };
     const badgeClass = map[status] || "badge-blue";
     return `<span class="badge ${badgeClass}">${status}</span>`;

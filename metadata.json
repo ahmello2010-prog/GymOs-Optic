@@ -1,0 +1,5 @@
+{
+  "name": "Optic GymOS",
+  "description": "Gym management workspace with role-based dashboards, member check-in, subscriptions, payments, reports, and gym landing page.",
+  "requestFramePermissions": []
+}

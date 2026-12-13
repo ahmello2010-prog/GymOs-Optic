@@ -31,21 +31,19 @@
                     <h1>Reports</h1>
                     <p>Profits, expenses, withdrawals and salaries. Only IDs with finance access see this page.</p>
                 </div>
-                <div id="header-action-wrap">
-                    <button class="btn btn-primary" onclick="openModal('modal-add-expense')">+ Add expense</button>
-                </div>
+                <div id="header-action-wrap"></div>
             </div>
 
             <!-- التبويبات المالية الأربعة -->
             <div class="tabs-bar">
-                <button class="tab-btn active" onclick="switchReportTab(this, 'rep-profits', 'expense')">
+                <button class="tab-btn active" id="tab-btn-profits" onclick="switchReportTab(this, 'rep-profits', 'none')">
                     Profits
                 </button>
-                <button class="tab-btn" onclick="switchReportTab(this, 'rep-expenses', 'expense')">Expenses</button>
-                <button class="tab-btn" onclick="switchReportTab(this, 'rep-withdrawals', 'withdrawal')">
+                <button class="tab-btn" id="tab-btn-expenses" onclick="switchReportTab(this, 'rep-expenses', 'expense')">Expenses</button>
+                <button class="tab-btn" id="tab-btn-withdrawals" onclick="switchReportTab(this, 'rep-withdrawals', 'withdrawal')">
                     Withdrawals
                 </button>
-                <button class="tab-btn" onclick="switchReportTab(this, 'rep-salaries', 'salary')">Salaries</button>
+                <button class="tab-btn" id="tab-btn-salaries" onclick="switchReportTab(this, 'rep-salaries', 'salary')">Salaries</button>
             </div>
 
             <!-- 1. تبويب الأرباح (صورة 46) -->
@@ -138,6 +136,9 @@
                         </tbody>
                     </table>
                 </div>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                    All amounts in EGP. Each tab opens the full list for that type, with add and export.
+                </p>
             </div>
 
             <!-- 2. تبويب المصروفات (صورة 56) -->
@@ -169,6 +170,7 @@
                                 <th>Description</th>
                                 <th>Paid By</th>
                                 <th>Amount</th>
+                                <th>Receipt</th>
                             </tr>
                         </thead>
                         <tbody id="expenses-table-body">
@@ -178,6 +180,7 @@
                                 <td>November rent, main hall</td>
                                 <td>OWN-01</td>
                                 <td><strong>15,000 EGP</strong></td>
+                                <td><a href="#" onclick="return false;" style="color: var(--primary-btn); font-weight: 600; font-size: 13px; text-decoration: none">View</a></td>
                             </tr>
                             <tr>
                                 <td>26 Nov 2026</td>
@@ -185,6 +188,7 @@
                                 <td>Electricity bill</td>
                                 <td>OWN-01</td>
                                 <td><strong>3,150 EGP</strong></td>
+                                <td><a href="#" onclick="return false;" style="color: var(--primary-btn); font-weight: 600; font-size: 13px; text-decoration: none">View</a></td>
                             </tr>
                             <tr>
                                 <td>24 Nov 2026</td>
@@ -192,6 +196,7 @@
                                 <td>Cleaning materials</td>
                                 <td>ST-02</td>
                                 <td><strong>850 EGP</strong></td>
+                                <td><a href="#" onclick="return false;" style="color: var(--primary-btn); font-weight: 600; font-size: 13px; text-decoration: none">View</a></td>
                             </tr>
                             <tr>
                                 <td>22 Nov 2026</td>
@@ -199,6 +204,7 @@
                                 <td>Treadmill belt repair</td>
                                 <td>ST-03</td>
                                 <td><strong>2,400 EGP</strong></td>
+                                <td><a href="#" onclick="return false;" style="color: var(--primary-btn); font-weight: 600; font-size: 13px; text-decoration: none">View</a></td>
                             </tr>
                             <tr>
                                 <td>20 Nov 2026</td>
@@ -206,10 +212,22 @@
                                 <td>Instagram ads</td>
                                 <td>OWN-01</td>
                                 <td><strong>3,000 EGP</strong></td>
+                                <td><a href="#" onclick="return false;" style="color: var(--primary-btn); font-weight: 600; font-size: 13px; text-decoration: none">View</a></td>
+                            </tr>
+                            <tr>
+                                <td>18 Nov 2026</td>
+                                <td>Supplies</td>
+                                <td>Water and towels</td>
+                                <td>ST-02</td>
+                                <td><strong>1,350 EGP</strong></td>
+                                <td style="color: var(--text-muted)">—</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                    Showing 6 of 7 expenses · Nov 2026. Each entry keeps who added it.
+                </p>
             </div>
 
             <!-- 3. تبويب المسحوبات (صورة 57) -->
@@ -241,6 +259,7 @@
                                 <th>Reason</th>
                                 <th>Approved By</th>
                                 <th>Amount</th>
+                                <th>Receipt</th>
                             </tr>
                         </thead>
                         <tbody id="withdrawals-table-body">
@@ -250,6 +269,7 @@
                                 <td>Owner draw, personal</td>
                                 <td>Owner</td>
                                 <td><strong>2,500 EGP</strong></td>
+                                <td><a href="#" onclick="return false;" style="color: var(--primary-btn); font-weight: 600; font-size: 13px; text-decoration: none">View</a></td>
                             </tr>
                             <tr>
                                 <td>14 Nov 2026</td>
@@ -257,6 +277,7 @@
                                 <td>Pay supplier in cash</td>
                                 <td>Owner</td>
                                 <td><strong>1,500 EGP</strong></td>
+                                <td><a href="#" onclick="return false;" style="color: var(--primary-btn); font-weight: 600; font-size: 13px; text-decoration: none">View</a></td>
                             </tr>
                             <tr>
                                 <td>05 Nov 2026</td>
@@ -264,10 +285,38 @@
                                 <td>Petty cash top-up</td>
                                 <td>Ahmed (OWN-01)</td>
                                 <td><strong>500 EGP</strong></td>
+                                <td style="color: var(--text-muted)">—</td>
+                            </tr>
+                            <tr>
+                                <td>29 Oct 2026</td>
+                                <td>Ahmed · OWN-01</td>
+                                <td>Owner draw, personal</td>
+                                <td>Owner</td>
+                                <td><strong>3,000 EGP</strong></td>
+                                <td><a href="#" onclick="return false;" style="color: var(--primary-btn); font-weight: 600; font-size: 13px; text-decoration: none">View</a></td>
+                            </tr>
+                            <tr>
+                                <td>12 Oct 2026</td>
+                                <td>Ahmed · OWN-01</td>
+                                <td>Equipment deposit</td>
+                                <td>Owner</td>
+                                <td><strong>2,000 EGP</strong></td>
+                                <td><a href="#" onclick="return false;" style="color: var(--primary-btn); font-weight: 600; font-size: 13px; text-decoration: none">View</a></td>
+                            </tr>
+                            <tr>
+                                <td>03 Oct 2026</td>
+                                <td>Mariam · ST-01</td>
+                                <td>Petty cash top-up</td>
+                                <td>Ahmed (OWN-01)</td>
+                                <td><strong>500 EGP</strong></td>
+                                <td style="color: var(--text-muted)">—</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                    Withdrawals from the cash drawer. Staff withdrawals need the owner's approval.
+                </p>
             </div>
 
             <!-- 4. تبويب الرواتب (صورة 58) -->
@@ -316,7 +365,19 @@
                                 <td style="color: var(--green-text)">+ 200 EGP</td>
                                 <td><strong>3,200 EGP</strong></td>
                                 <td><span class="badge badge-green">Paid</span></td>
-                                <td></td>
+                                <td style="text-align: right">
+                                    <a
+                                        href="#"
+                                        onclick="openSalaryModal('Mariam Nabil · ST-01', '3,000 EGP', '+ 200 EGP', '3,200 EGP'); return false;"
+                                        style="
+                                            color: var(--primary-btn);
+                                            font-weight: 700;
+                                            font-size: 13px;
+                                            text-decoration: none;
+                                        "
+                                        >Pay</a
+                                    >
+                                </td>
                             </tr>
                             <tr>
                                 <td>
@@ -330,7 +391,19 @@
                                 <td>—</td>
                                 <td><strong>3,000 EGP</strong></td>
                                 <td><span class="badge badge-green">Paid</span></td>
-                                <td></td>
+                                <td style="text-align: right">
+                                    <a
+                                        href="#"
+                                        onclick="openSalaryModal('Karim Adel · ST-02', '3,000 EGP', '0 EGP', '3,000 EGP'); return false;"
+                                        style="
+                                            color: var(--primary-btn);
+                                            font-weight: 700;
+                                            font-size: 13px;
+                                            text-decoration: none;
+                                        "
+                                        >Pay</a
+                                    >
+                                </td>
                             </tr>
                             <tr id="row-st03">
                                 <td>
@@ -347,7 +420,7 @@
                                 <td style="text-align: right">
                                     <a
                                         href="#"
-                                        onclick="openModal('modal-pay-salary'); return false;"
+                                        onclick="openSalaryModal('Hassan Omar · ST-03', '3,500 EGP', '- 150 EGP', '3,350 EGP'); return false;"
                                         style="
                                             color: var(--primary-btn);
                                             font-weight: 700;
@@ -370,11 +443,26 @@
                                 <td>—</td>
                                 <td><strong>1,500 EGP</strong></td>
                                 <td><span class="badge badge-green">Paid</span></td>
-                                <td></td>
+                                <td style="text-align: right">
+                                    <a
+                                        href="#"
+                                        onclick="openSalaryModal('Salma Yasser · ST-04', '1,500 EGP', '0 EGP', '1,500 EGP'); return false;"
+                                        style="
+                                            color: var(--primary-btn);
+                                            font-weight: 700;
+                                            font-size: 13px;
+                                            text-decoration: none;
+                                        "
+                                        >Pay</a
+                                    >
+                                </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
+                <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                    Net = base salary + bonus - deduction. Salaries are visible to the owner only.
+                </p>
             </div>
         </main>
 
@@ -382,9 +470,20 @@
         <div id="modal-add-expense" class="modal-overlay">
             <div class="modal-box">
                 <h2 style="margin-bottom: 4px">Add expense</h2>
-                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px">
                     Record money the gym spent. It appears in Reports > Expenses.
                 </p>
+                <div class="tabs-bar" style="margin-bottom: 16px">
+                    <button type="button" class="tab-btn active" onclick="switchFinanceModal('modal-add-expense')">
+                        Expense
+                    </button>
+                    <button type="button" class="tab-btn" onclick="switchFinanceModal('modal-add-withdrawal')">
+                        Withdrawal
+                    </button>
+                    <button type="button" class="tab-btn" onclick="switchFinanceModal('modal-pay-salary')">
+                        Salary
+                    </button>
+                </div>
                 <form onsubmit="addExpense(event)">
                     <div class="form-group">
                         <label class="form-label">Category</label>
@@ -408,11 +507,36 @@
                     <div class="two-col">
                         <div class="form-group">
                             <label class="form-label">Amount (EGP)</label
-                            ><input type="number" id="exp-amount" class="form-control" value="500" required />
+                            ><input type="number" id="exp-amount" class="form-control" value="15000" required />
                         </div>
                         <div class="form-group">
                             <label class="form-label">Date</label
                             ><input type="text" id="exp-date" class="form-control" value="27 Nov 2026" required />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Paid By</label>
+                        <select id="exp-paidby" class="form-control">
+                            <option value="OWN-01">Ahmed · OWN-01</option>
+                            <option value="ST-02">ST-02</option>
+                            <option value="ST-03">ST-03</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Receipt (Optional)</label>
+                        <div
+                            style="
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                border: 1px solid var(--border-color);
+                                border-radius: var(--radius-sm);
+                                padding: 8px 12px;
+                            ">
+                            <span style="font-size: 13px; color: var(--text-muted)">Attach a photo or PDF</span>
+                            <button type="button" class="btn btn-outline" style="padding: 4px 12px; font-size: 12px">
+                                Upload
+                            </button>
                         </div>
                     </div>
                     <div style="display: flex; gap: 10px; justify-content: flex-end">
@@ -429,13 +553,27 @@
         <div id="modal-add-withdrawal" class="modal-overlay">
             <div class="modal-box">
                 <h2 style="margin-bottom: 4px">Add withdrawal</h2>
-                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px">
                     Record cash taken out. It appears in Reports > Withdrawals.
                 </p>
+                <div class="tabs-bar" style="margin-bottom: 16px">
+                    <button type="button" class="tab-btn" onclick="switchFinanceModal('modal-add-expense')">
+                        Expense
+                    </button>
+                    <button type="button" class="tab-btn active" onclick="switchFinanceModal('modal-add-withdrawal')">
+                        Withdrawal
+                    </button>
+                    <button type="button" class="tab-btn" onclick="switchFinanceModal('modal-pay-salary')">
+                        Salary
+                    </button>
+                </div>
                 <form onsubmit="addWithdrawal(event)">
                     <div class="form-group">
-                        <label class="form-label">Withdrawn By</label
-                        ><input type="text" id="wd-by" class="form-control" value="Ahmed · OWN-01" required />
+                        <label class="form-label">Withdrawn By</label>
+                        <select id="wd-by" class="form-control">
+                            <option value="Ahmed · OWN-01">Ahmed · OWN-01</option>
+                            <option value="Mariam · ST-01">Mariam · ST-01</option>
+                        </select>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Reason</label
@@ -449,11 +587,35 @@
                     <div class="two-col">
                         <div class="form-group">
                             <label class="form-label">Amount (EGP)</label
-                            ><input type="number" id="wd-amount" class="form-control" value="1000" required />
+                            ><input type="number" id="wd-amount" class="form-control" value="2500" required />
                         </div>
                         <div class="form-group">
                             <label class="form-label">Date</label
                             ><input type="text" id="wd-date" class="form-control" value="27 Nov 2026" required />
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Approved By</label>
+                        <select id="wd-approved" class="form-control">
+                            <option value="Owner">Owner</option>
+                            <option value="Ahmed (OWN-01)">Ahmed (OWN-01)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Receipt (Optional)</label>
+                        <div
+                            style="
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                border: 1px solid var(--border-color);
+                                border-radius: var(--radius-sm);
+                                padding: 8px 12px;
+                            ">
+                            <span style="font-size: 13px; color: var(--text-muted)">Attach a photo or PDF</span>
+                            <button type="button" class="btn btn-outline" style="padding: 4px 12px; font-size: 12px">
+                                Upload
+                            </button>
                         </div>
                     </div>
                     <div style="display: flex; gap: 10px; justify-content: flex-end">
@@ -470,15 +632,36 @@
         <div id="modal-pay-salary" class="modal-overlay">
             <div class="modal-box">
                 <h2 style="margin-bottom: 4px">Pay salary</h2>
-                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
-                    Record a salary payment for Hassan Omar · ST-03.
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px">
+                    Record a salary payment. It appears in Reports > Salaries.
                 </p>
+                <div class="tabs-bar" style="margin-bottom: 16px">
+                    <button type="button" class="tab-btn" onclick="switchFinanceModal('modal-add-expense')">
+                        Expense
+                    </button>
+                    <button type="button" class="tab-btn" onclick="switchFinanceModal('modal-add-withdrawal')">
+                        Withdrawal
+                    </button>
+                    <button type="button" class="tab-btn active" onclick="switchFinanceModal('modal-pay-salary')">
+                        Salary
+                    </button>
+                </div>
                 <form onsubmit="paySalary(event)">
+                    <div class="form-group">
+                        <label class="form-label">Staff</label>
+                        <select id="sal-staff" class="form-control">
+                            <option value="Hassan Omar · ST-03">Hassan Omar · ST-03</option>
+                            <option value="Mariam Nabil · ST-01">Mariam Nabil · ST-01</option>
+                            <option value="Karim Adel · ST-02">Karim Adel · ST-02</option>
+                            <option value="Salma Yasser · ST-04">Salma Yasser · ST-04</option>
+                        </select>
+                    </div>
                     <div class="two-col">
                         <div class="form-group">
                             <label class="form-label">Base Salary</label
                             ><input
                                 type="text"
+                                id="sal-base"
                                 class="form-control"
                                 value="3,500 EGP"
                                 readonly
@@ -488,11 +671,16 @@
                             <label class="form-label">Bonus / Deduction</label
                             ><input
                                 type="text"
+                                id="sal-bonus"
                                 class="form-control"
                                 value="- 150 EGP"
                                 readonly
                                 style="background: var(--bg-main)" />
                         </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Pay Date</label>
+                        <input type="text" id="sal-date" class="form-control" value="30 Nov 2026" required />
                     </div>
                     <div
                         style="
@@ -504,7 +692,24 @@
                             justify-content: space-between;
                         ">
                         <span class="form-label" style="margin: 0">NET TO PAY</span>
-                        <strong>3,350 EGP</strong>
+                        <strong id="sal-net">3,350 EGP</strong>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Receipt (Optional)</label>
+                        <div
+                            style="
+                                display: flex;
+                                justify-content: space-between;
+                                align-items: center;
+                                border: 1px solid var(--border-color);
+                                border-radius: var(--radius-sm);
+                                padding: 8px 12px;
+                            ">
+                            <span style="font-size: 13px; color: var(--text-muted)">Attach a photo or PDF</span>
+                            <button type="button" class="btn btn-outline" style="padding: 4px 12px; font-size: 12px">
+                                Upload
+                            </button>
+                        </div>
                     </div>
                     <div style="display: flex; gap: 10px; justify-content: flex-end">
                         <button type="button" class="btn btn-outline" onclick="closeModal('modal-pay-salary')">
@@ -520,7 +725,7 @@
         <script src="../js/sidebar.js"></script>
         <script>
             function switchReportTab(btn, panelId, actionType) {
-                document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+                document.querySelectorAll(".main-content > .tabs-bar .tab-btn").forEach((b) => b.classList.remove("active"));
                 btn.classList.add("active");
                 document.querySelectorAll(".rep-panel").forEach((p) => (p.style.display = "none"));
                 document.getElementById(panelId).style.display = "block";
@@ -530,20 +735,36 @@
                     actionWrap.innerHTML = `<button class="btn btn-primary" onclick="openModal('modal-add-withdrawal')">+ Add withdrawal</button>`;
                 else if (actionType === "salary")
                     actionWrap.innerHTML = `<button class="btn btn-primary" onclick="openModal('modal-pay-salary')">+ Pay salary</button>`;
-                else
+                else if (actionType === "expense")
                     actionWrap.innerHTML = `<button class="btn btn-primary" onclick="openModal('modal-add-expense')">+ Add expense</button>`;
+                else actionWrap.innerHTML = "";
+            }
+
+            function switchFinanceModal(targetId) {
+                ["modal-add-expense", "modal-add-withdrawal", "modal-pay-salary"].forEach((id) => closeModal(id));
+                openModal(targetId);
+            }
+
+            function openSalaryModal(staffLabel, base, bonus, net) {
+                document.getElementById("sal-staff").value = staffLabel;
+                document.getElementById("sal-base").value = base;
+                document.getElementById("sal-bonus").value = bonus;
+                document.getElementById("sal-net").textContent = net;
+                openModal("modal-pay-salary");
             }
 
             function addExpense(e) {
                 e.preventDefault();
-                const row = `<tr><td>${document.getElementById("exp-date").value}</td><td>${document.getElementById("exp-cat").value}</td><td>${document.getElementById("exp-desc").value}</td><td>OWN-01</td><td><strong>${document.getElementById("exp-amount").value} EGP</strong></td></tr>`;
+                const paidBy = document.getElementById("exp-paidby").value;
+                const row = `<tr><td>${document.getElementById("exp-date").value}</td><td>${document.getElementById("exp-cat").value}</td><td>${document.getElementById("exp-desc").value}</td><td>${paidBy}</td><td><strong>${Number(document.getElementById("exp-amount").value).toLocaleString()} EGP</strong></td><td style="color: var(--text-muted)">—</td></tr>`;
                 document.getElementById("expenses-table-body").insertAdjacentHTML("afterbegin", row);
                 closeModal("modal-add-expense");
             }
 
             function addWithdrawal(e) {
                 e.preventDefault();
-                const row = `<tr><td>${document.getElementById("wd-date").value}</td><td>${document.getElementById("wd-by").value}</td><td>${document.getElementById("wd-reason").value}</td><td>Owner</td><td><strong>${document.getElementById("wd-amount").value} EGP</strong></td></tr>`;
+                const approvedBy = document.getElementById("wd-approved").value;
+                const row = `<tr><td>${document.getElementById("wd-date").value}</td><td>${document.getElementById("wd-by").value}</td><td>${document.getElementById("wd-reason").value}</td><td>${approvedBy}</td><td><strong>${Number(document.getElementById("wd-amount").value).toLocaleString()} EGP</strong></td><td style="color: var(--text-muted)">—</td></tr>`;
                 document.getElementById("withdrawals-table-body").insertAdjacentHTML("afterbegin", row);
                 closeModal("modal-add-withdrawal");
             }
@@ -553,6 +774,13 @@
                 document.getElementById("status-st03").innerHTML = '<span class="badge badge-green">Paid</span>';
                 closeModal("modal-pay-salary");
             }
+
+            document.addEventListener("DOMContentLoaded", () => {
+                const tab = new URLSearchParams(window.location.search).get("tab");
+                if (tab === "expenses") switchReportTab(document.getElementById("tab-btn-expenses"), "rep-expenses", "expense");
+                else if (tab === "withdrawals") switchReportTab(document.getElementById("tab-btn-withdrawals"), "rep-withdrawals", "withdrawal");
+                else if (tab === "salaries") switchReportTab(document.getElementById("tab-btn-salaries"), "rep-salaries", "salary");
+            });
         </script>
     </body>
 </html>

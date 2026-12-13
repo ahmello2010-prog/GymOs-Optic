@@ -111,36 +111,93 @@
                     </div>
                 </section>
 
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px">
+                    <div class="card">
+                        <div style="margin-bottom: 14px">
+                            <strong>REVENUE VS EXPENSES · LAST 6 MONTHS</strong>
+                        </div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Month</th>
+                                    <th>Revenue</th>
+                                    <th>Expenses</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Jun</td><td>62,000 EGP</td><td>32,000 EGP</td></tr>
+                                <tr><td>Jul</td><td>70,000 EGP</td><td>32,000 EGP</td></tr>
+                                <tr><td>Aug</td><td>68,000 EGP</td><td>31,000 EGP</td></tr>
+                                <tr><td>Sep</td><td>78,000 EGP</td><td>33,000 EGP</td></tr>
+                                <tr><td>Oct</td><td>81,000 EGP</td><td>33,500 EGP</td></tr>
+                                <tr><td><strong>Nov</strong></td><td><strong>86,400 EGP</strong></td><td><strong>32,150 EGP</strong></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="card table-container">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px">
+                            <strong>NEEDS YOUR APPROVAL</strong>
+                            <span class="badge badge-yellow">3 requests</span>
+                        </div>
+                        <table>
+                            <tr>
+                                <td>
+                                    <strong>Delete member · Menna Samy</strong><br /><span
+                                        style="font-size: 12px; color: var(--text-muted)"
+                                        >From ST-01 Mariam · 8:12 PM</span
+                                    >
+                                </td>
+                                <td style="text-align: right">
+                                    <button class="btn btn-primary" onclick="this.closest('tr').remove()">Approve</button>
+                                    <button class="btn btn-outline" onclick="this.closest('tr').remove()">Reject</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <strong>10% discount · 3-Month Plan</strong><br /><span
+                                        style="font-size: 12px; color: var(--text-muted)"
+                                        >From ST-02 Omar · 6:40 PM</span
+                                    >
+                                </td>
+                                <td style="text-align: right">
+                                    <button class="btn btn-primary" onclick="this.closest('tr').remove()">Approve</button>
+                                    <button class="btn btn-outline" onclick="this.closest('tr').remove()">Reject</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <strong>Refund 300 EGP · Huda Ali</strong><br /><span
+                                        style="font-size: 12px; color: var(--text-muted)"
+                                        >From ST-01 Mariam · 4:05 PM</span
+                                    >
+                                </td>
+                                <td style="text-align: right">
+                                    <button class="btn btn-primary" onclick="this.closest('tr').remove()">Approve</button>
+                                    <button class="btn btn-outline" onclick="this.closest('tr').remove()">Reject</button>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
                 <div class="card table-container" style="margin-bottom: 24px">
-                    <div
-                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px">
-                        <strong>NEEDS YOUR APPROVAL</strong>
-                        <span class="badge badge-yellow">3 requests</span>
+                    <div style="margin-bottom: 14px">
+                        <strong>ACTIVITY BY STAFF ID TODAY</strong>
                     </div>
                     <table>
                         <tr>
-                            <td>
-                                <strong>Delete member · Menna Samy</strong><br /><span
-                                    style="font-size: 12px; color: var(--text-muted)"
-                                    >From ST-01 Mariam · 8:12 PM</span
-                                >
-                            </td>
-                            <td style="text-align: right">
-                                <button class="btn btn-primary" onclick="this.closest('tr').remove()">Approve</button>
-                                <button class="btn btn-outline" onclick="this.closest('tr').remove()">Reject</button>
-                            </td>
+                            <td><strong>ST-01 · Mariam</strong></td>
+                            <td style="color: var(--text-muted)">37 check-ins · 6 payments (4,200 EGP)</td>
                         </tr>
                         <tr>
-                            <td>
-                                <strong>10% discount · 3-Month Plan</strong><br /><span
-                                    style="font-size: 12px; color: var(--text-muted)"
-                                    >From ST-02 Omar · 6:40 PM</span
-                                >
-                            </td>
-                            <td style="text-align: right">
-                                <button class="btn btn-primary" onclick="this.closest('tr').remove()">Approve</button>
-                                <button class="btn btn-outline" onclick="this.closest('tr').remove()">Reject</button>
-                            </td>
+                            <td><strong>ST-02 · Youssef</strong></td>
+                            <td style="color: var(--text-muted)">2 new subscriptions · 4 leads called</td>
+                        </tr>
+                        <tr>
+                            <td><strong>ST-02 · Omar</strong></td>
+                            <td style="color: var(--text-muted)">9 members edited · 1 discount request</td>
                         </tr>
                     </table>
                 </div>
@@ -188,41 +245,92 @@
                         <p style="font-size: 12px; color: var(--text-muted)">Only the actions your ID allows.</p>
                     </div>
                     <div style="display: flex; gap: 10px">
-                        <a href="checkin.html" class="btn btn-primary">New check-in</a>
+                        <a href="checkin.html" class="btn btn-primary">Check-in</a>
                         <a href="members.html" class="btn btn-outline">Add member</a>
                         <a href="payments.html" class="btn btn-outline">Record payment</a>
                     </div>
                 </div>
 
+                <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; margin-bottom: 24px">
+                    <div class="card table-container">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 12px">
+                            <strong>TODAY'S CHECK-INS</strong>
+                            <a
+                                href="checkin.html"
+                                style="font-size: 13px; color: var(--primary-btn); font-weight: 600; text-decoration: none"
+                                >Open Check-in</a
+                            >
+                        </div>
+                        <table>
+                            <tr>
+                                <td>Salma Adel</td>
+                                <td>9:12 PM</td>
+                                <td><span class="badge badge-green">Granted</span></td>
+                            </tr>
+                            <tr>
+                                <td>Karim Nabil</td>
+                                <td>8:47 PM</td>
+                                <td><span class="badge badge-yellow">Exception</span></td>
+                            </tr>
+                            <tr>
+                                <td>Nour Hassan</td>
+                                <td>8:20 PM</td>
+                                <td><span class="badge badge-blue">Frozen</span></td>
+                            </tr>
+                            <tr>
+                                <td>Menna Samy</td>
+                                <td>7:58 PM</td>
+                                <td><span class="badge badge-green">Granted</span></td>
+                            </tr>
+                            <tr>
+                                <td>Omar Tarek</td>
+                                <td>7:31 PM</td>
+                                <td><span class="badge badge-red">Expired</span></td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <div class="card">
+                        <strong>YOUR ACCESS</strong>
+                        <p style="font-size: 12px; color: var(--text-muted); margin: 4px 0 14px">
+                            Set by the owner for ID ST-01
+                        </p>
+                        <table>
+                            <tr><td>Members</td><td style="text-align: right; color: var(--green-text); font-weight: 700">✓</td></tr>
+                            <tr><td>Payments</td><td style="text-align: right; color: var(--green-text); font-weight: 700">✓</td></tr>
+                            <tr><td>Check-in</td><td style="text-align: right; color: var(--green-text); font-weight: 700">✓</td></tr>
+                        </table>
+                        <p style="font-size: 12px; color: var(--text-muted); margin-top: 14px">
+                            Need more? Ask the owner to change your access.
+                        </p>
+                    </div>
+                </div>
+
                 <div class="card table-container">
                     <div style="display: flex; justify-content: space-between; margin-bottom: 12px">
-                        <strong>TODAY'S CHECK-INS</strong>
+                        <strong>EXPIRING SOON</strong>
                         <a
-                            href="checkin.html"
+                            href="renewals.html"
                             style="font-size: 13px; color: var(--primary-btn); font-weight: 600; text-decoration: none"
-                            >Open Check-in</a
+                            >Open Renewals</a
                         >
                     </div>
                     <table>
                         <tr>
-                            <td>Salma Adel</td>
-                            <td>9:12 PM</td>
-                            <td><span class="badge badge-green">Granted</span></td>
+                            <td><strong>Karim Nabil</strong><br /><span style="font-size: 12px; color: var(--text-muted)">Standard Plan · ends 30 Nov</span></td>
+                            <td style="text-align: right"><a href="subscription-details.html" class="btn btn-outline">Renew</a></td>
                         </tr>
                         <tr>
-                            <td>Karim Nabil</td>
-                            <td>8:47 PM</td>
-                            <td><span class="badge badge-yellow">Exception</span></td>
+                            <td><strong>Huda Ali</strong><br /><span style="font-size: 12px; color: var(--text-muted)">Standard Plan · ended 25 Nov</span></td>
+                            <td style="text-align: right"><a href="subscription-details.html" class="btn btn-outline">Renew</a></td>
                         </tr>
                         <tr>
-                            <td>Nour Hassan</td>
-                            <td>8:20 PM</td>
-                            <td><span class="badge badge-blue">Frozen</span></td>
+                            <td><strong>Ibrahim Ashraf</strong><br /><span style="font-size: 12px; color: var(--text-muted)">Standard Plan · ends 1 Dec</span></td>
+                            <td style="text-align: right"><a href="subscription-details.html" class="btn btn-outline">Renew</a></td>
                         </tr>
                         <tr>
-                            <td>Omar Tarek</td>
-                            <td>7:31 PM</td>
-                            <td><span class="badge badge-red">Expired</span></td>
+                            <td><strong>Rana Samir</strong><br /><span style="font-size: 12px; color: var(--text-muted)">3-Month Plan · ends 3 Dec</span></td>
+                            <td style="text-align: right"><a href="subscription-details.html" class="btn btn-outline">Renew</a></td>
                         </tr>
                     </table>
                 </div>
@@ -236,7 +344,7 @@
                     </div>
                     <a href="reports.html" class="btn btn-primary">Open Reports</a>
                 </div>
-                <div class="stats-grid-3">
+                <div class="stats-grid-4">
                     <div class="card stat-card">
                         <div class="stat-label">Revenue · Nov</div>
                         <div class="stat-value">86,400</div>
@@ -251,6 +359,76 @@
                         <div class="stat-label">Salaries Due</div>
                         <div class="stat-value">9,000</div>
                         <div class="stat-sub">EGP · 1 Dec</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">Withdrawals · Nov</div>
+                        <div class="stat-value">4,000</div>
+                        <div class="stat-sub">EGP</div>
+                    </div>
+                </div>
+
+                <div
+                    class="card"
+                    style="
+                        margin-bottom: 24px;
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        flex-wrap: wrap;
+                        gap: 12px;
+                    ">
+                    <div>
+                        <strong>QUICK ACTIONS</strong>
+                        <p style="font-size: 12px; color: var(--text-muted)">Finance only. No members or check-in for this ID.</p>
+                    </div>
+                    <div style="display: flex; gap: 10px">
+                        <a href="expenses.html" class="btn btn-primary">Add expense</a>
+                        <a href="reports.html?tab=withdrawals" class="btn btn-outline">Record withdrawal</a>
+                        <a href="reports.html?tab=salaries" class="btn btn-outline">Pay salary</a>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px">
+                    <div class="card table-container">
+                        <div style="margin-bottom: 12px"><strong>TO RECORD THIS WEEK</strong></div>
+                        <table>
+                            <tr>
+                                <td><strong>Electricity bill</strong><br /><span style="font-size: 12px; color: var(--text-muted)">Expense · 1,850 EGP</span></td>
+                                <td style="text-align: right"><a href="expenses.html" class="btn btn-outline">Add</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Salary · Hany (Trainer)</strong><br /><span style="font-size: 12px; color: var(--text-muted)">Due 1 Dec · 3,500 EGP</span></td>
+                                <td style="text-align: right"><a href="reports.html?tab=salaries" class="btn btn-outline">Pay</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Salary · Mariam (Receptionist)</strong><br /><span style="font-size: 12px; color: var(--text-muted)">Due 1 Dec · 2,800 EGP</span></td>
+                                <td style="text-align: right"><a href="reports.html?tab=salaries" class="btn btn-outline">Pay</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Owner withdrawal</strong><br /><span style="font-size: 12px; color: var(--text-muted)">Requested today · 2,000 EGP</span></td>
+                                <td style="text-align: right"><a href="reports.html?tab=withdrawals" class="btn btn-outline">Record</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Cleaning supplies</strong><br /><span style="font-size: 12px; color: var(--text-muted)">Expense · 420 EGP</span></td>
+                                <td style="text-align: right"><a href="expenses.html" class="btn btn-outline">Add</a></td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <div class="card">
+                        <strong>YOUR ACCESS</strong>
+                        <p style="font-size: 12px; color: var(--text-muted); margin: 4px 0 14px">
+                            Set by the owner for ID ST-04
+                        </p>
+                        <table>
+                            <tr><td>Reports</td><td style="text-align: right; color: var(--green-text); font-weight: 700">✓</td></tr>
+                            <tr><td>Expenses</td><td style="text-align: right; color: var(--green-text); font-weight: 700">✓</td></tr>
+                            <tr><td>Withdrawals</td><td style="text-align: right; color: var(--green-text); font-weight: 700">✓</td></tr>
+                            <tr><td>Salaries</td><td style="text-align: right; color: var(--green-text); font-weight: 700">✓</td></tr>
+                        </table>
+                        <p style="font-size: 12px; color: var(--text-muted); margin-top: 14px">
+                            Need more? Ask the owner to change your access.
+                        </p>
                     </div>
                 </div>
             </div>
@@ -281,21 +459,119 @@
                         <div class="stat-sub">Today</div>
                     </div>
                 </div>
+
+                <div
+                    class="card"
+                    style="
+                        margin-bottom: 24px;
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        flex-wrap: wrap;
+                        gap: 12px;
+                    ">
+                    <div>
+                        <strong>QUICK ACTIONS</strong>
+                        <p style="font-size: 12px; color: var(--text-muted)">Training tools only. No payments or reports for this ID.</p>
+                    </div>
+                    <div style="display: flex; gap: 10px">
+                        <a href="#today-classes" class="btn btn-primary">Open class</a>
+                        <a href="checkin.html" class="btn btn-outline">Mark attendance</a>
+                        <a href="members.html" class="btn btn-outline">My members</a>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px" id="today-classes">
+                    <div class="card table-container">
+                        <div style="margin-bottom: 12px"><strong>TODAY'S CLASSES</strong></div>
+                        <table>
+                            <tr>
+                                <td><strong>Strength · 6:00 PM</strong><br /><span style="font-size: 12px; color: var(--text-muted)">12 booked · Studio 1</span></td>
+                                <td style="text-align: right"><a href="checkin.html" class="btn btn-outline">Open</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong>HIIT · 7:00 PM</strong><br /><span style="font-size: 12px; color: var(--text-muted)">15 booked · Studio 2</span></td>
+                                <td style="text-align: right"><a href="checkin.html" class="btn btn-outline">Open</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Mobility · 8:00 PM</strong><br /><span style="font-size: 12px; color: var(--text-muted)">9 booked · Studio 1</span></td>
+                                <td style="text-align: right"><a href="checkin.html" class="btn btn-outline">Open</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Personal session · 9:00 PM</strong><br /><span style="font-size: 12px; color: var(--text-muted)">Karim Nabil</span></td>
+                                <td style="text-align: right"><a href="checkin.html" class="btn btn-outline">Open</a></td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <div class="card">
+                        <strong>YOUR ACCESS</strong>
+                        <p style="font-size: 12px; color: var(--text-muted); margin: 4px 0 14px">
+                            Set by the owner for ID ST-05
+                        </p>
+                        <table>
+                            <tr><td>My classes</td><td style="text-align: right; color: var(--green-text); font-weight: 700">✓</td></tr>
+                            <tr><td>Members</td><td style="text-align: right; color: var(--green-text); font-weight: 700">✓</td></tr>
+                            <tr><td>Check-in</td><td style="text-align: right; color: var(--green-text); font-weight: 700">✓</td></tr>
+                        </table>
+                        <p style="font-size: 12px; color: var(--text-muted); margin-top: 14px">
+                            Need more? Ask the owner to change your access.
+                        </p>
+                    </div>
+                </div>
             </div>
 
-            <!-- 5. شاشة حظر الوصول (صورة 33) -->
+            <!-- 5. شاشة حظر الوصول (صور 9 و 50) -->
             <div id="view-denied" class="sub-view">
-                <div class="card" style="max-width: 450px; margin: 60px auto; text-align: center; padding: 40px">
-                    <div style="font-size: 32px; margin-bottom: 12px">🔒</div>
-                    <h2 style="margin-bottom: 8px">Your ID can't open this page</h2>
-                    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 24px">
-                        The owner hasn't turned on this page for your ID.<br />Ask the owner if you need access.
-                    </p>
-                    <button
-                        class="btn btn-primary"
-                        onclick="changeDashboardRole(localStorage.getItem('gym_user_role') || 'OWN-01')">
-                        Back to dashboard
-                    </button>
+                <div class="page-header">
+                    <div>
+                        <h1>Reports</h1>
+                        <p>Not available for your ID</p>
+                    </div>
+                </div>
+                <div class="card" style="max-width: 480px; margin: 40px auto; text-align: center; padding: 40px">
+                    <div id="denied-default">
+                        <div style="font-size: 32px; margin-bottom: 12px">🔒</div>
+                        <h2 style="margin-bottom: 8px">Your ID can't open this page</h2>
+                        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 24px">
+                            The owner hasn't turned on Reports for ST-01.<br />Ask the owner if you need access.
+                        </p>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap">
+                            <button
+                                class="btn btn-primary"
+                                onclick="changeDashboardRole(localStorage.getItem('gym_user_role') || 'OWN-01')">
+                                Back to dashboard
+                            </button>
+                            <button
+                                class="btn btn-outline"
+                                onclick="toggleAccessRequest(true)">
+                                Ask owner for access
+                            </button>
+                        </div>
+                    </div>
+                    <div id="denied-requested" style="display: none">
+                        <span class="badge badge-yellow" style="margin-bottom: 12px">ST-01 · Restricted</span>
+                        <h2 style="margin-bottom: 8px">Your ID can't open this page</h2>
+                        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
+                            This page is limited to the owner. You can ask the owner to give your ID access, and it will appear here once approved.
+                        </p>
+                        <div style="background: var(--bg-subtle); padding: 12px; border-radius: var(--radius-sm); margin-bottom: 20px; font-size: 13px">
+                            <strong>Request sent</strong><br />
+                            <span style="color: var(--text-muted)">The owner will see your request in Staff & access.</span>
+                        </div>
+                        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap">
+                            <button
+                                class="btn btn-primary"
+                                onclick="changeDashboardRole(localStorage.getItem('gym_user_role') || 'OWN-01')">
+                                Back to dashboard
+                            </button>
+                            <button
+                                class="btn btn-outline"
+                                onclick="toggleAccessRequest(false)">
+                                Cancel request
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </main>
@@ -319,6 +595,11 @@
                 if (btn) btn.classList.add("active");
 
                 switchView(viewMap[roleId] || "view-owner");
+            }
+
+            function toggleAccessRequest(sent) {
+                document.getElementById("denied-default").style.display = sent ? "none" : "block";
+                document.getElementById("denied-requested").style.display = sent ? "block" : "none";
             }
 
             document.addEventListener("DOMContentLoaded", () => {
