@@ -15,20 +15,32 @@
         <!-- Top Navigation Header -->
         <header class="top-nav">
             <div class="top-nav__container">
-                <a href="#" class="top-nav__logo">
+                <a href="#main-page" class="top-nav__logo">
                     <img src="assets/gymos-logo.svg" alt="Optic GymOS" />
                 </a>
-                <nav class="top-nav__links">
-                    <a href="#" class="active">Main Page</a>
-                    <a href="#">Knowledge</a>
-                    <a href="#">Teamwork</a>
-                    <a href="#" class="top-nav__signup">Sign UP</a>
+                <button
+                    type="button"
+                    class="top-nav__toggle"
+                    aria-label="Toggle navigation menu"
+                    aria-expanded="false"
+                    aria-controls="primaryNav">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 7h16" />
+                        <path d="M4 12h16" />
+                        <path d="M4 17h16" />
+                    </svg>
+                </button>
+                <nav id="primaryNav" class="top-nav__links" aria-label="Primary navigation">
+                    <a href="#main-page" class="active" data-nav-target="main-page">Main Page</a>
+                    <a href="#knowledge" data-nav-target="knowledge">Knowledge</a>
+                    <a href="#teamwork" data-nav-target="teamwork">Teamwork</a>
+                    <a href="login.html" class="top-nav__signup">Sign Up</a>
                 </nav>
             </div>
         </header>
 
         <!-- Main Welcome Screen -->
-        <main class="welcome">
+        <main id="main-page" class="welcome">
             <!-- Left Side: Curtain Video Stage -->
             <section class="stage" aria-label="Gym training showcase">
                 <canvas id="curtain" class="stage__canvas"></canvas>
@@ -87,7 +99,295 @@
             </section>
         </main>
 
+        <!-- Knowledge Section -->
+        <section id="knowledge" class="knowledge" aria-label="GymOS Knowledge">
+            <div class="knowledge__inner">
+                <!-- Hero -->
+                <div class="knowledge-hero">
+                    <span class="knowledge-hero__eyebrow">GYMOS KNOWLEDGE</span>
+                    <h2 class="knowledge-hero__title">Everything you need to run your gym on GymOS</h2>
+                    <p class="lede knowledge-hero__lede">
+                        Short guides, setup steps and answers for owners, reception, accountants and trainers.
+                    </p>
+                </div>
+
+                <!-- Start here -->
+                <div class="knowledge-section" aria-labelledby="start-here-heading">
+                    <h3 id="start-here-heading" class="knowledge-section__title">Start here</h3>
+                    <div class="knowledge-grid knowledge-grid--3">
+                        <article class="knowledge-card">
+                            <h4 class="knowledge-card__title">Set up your gym in 10 minutes</h4>
+                            <p class="knowledge-card__body">
+                                Add your gym details, branches, working hours, and logo.
+                            </p>
+                        </article>
+                        <article class="knowledge-card">
+                            <h4 class="knowledge-card__title">Add members and plans</h4>
+                            <p class="knowledge-card__body">
+                                Create membership plans with pricing and duration, and add members and leads.
+                            </p>
+                        </article>
+                        <article class="knowledge-card">
+                            <h4 class="knowledge-card__title">Check members in at the door</h4>
+                            <p class="knowledge-card__body">
+                                Search by name, phone, or member ID, and handle expired, frozen, or unregistered
+                                entries.
+                            </p>
+                        </article>
+                    </div>
+                </div>
+
+                <!-- Run the day -->
+                <div class="knowledge-section" aria-labelledby="run-the-day-heading">
+                    <h3 id="run-the-day-heading" class="knowledge-section__title">Run the day</h3>
+                    <div class="knowledge-grid knowledge-grid--3">
+                        <article class="knowledge-card">
+                            <h4 class="knowledge-card__title">Subscriptions and renewals</h4>
+                            <p class="knowledge-card__body">
+                                See who is expiring soon, renew in one step, and manage freeze days.
+                            </p>
+                        </article>
+                        <article class="knowledge-card">
+                            <h4 class="knowledge-card__title">Payments and balances</h4>
+                            <p class="knowledge-card__body">
+                                Record payments and track overdue balances, refunds, and receipts.
+                            </p>
+                        </article>
+                        <article class="knowledge-card">
+                            <h4 class="knowledge-card__title">Attendance and reports</h4>
+                            <p class="knowledge-card__body">
+                                Track daily attendance, revenue versus expenses, profit, withdrawals, and salaries.
+                            </p>
+                        </article>
+                    </div>
+                </div>
+
+                <!-- Team and access -->
+                <div id="teamwork" class="knowledge-section" aria-labelledby="team-and-access-heading">
+                    <h3 id="team-and-access-heading" class="knowledge-section__title">Team and access</h3>
+                    <div class="knowledge-grid knowledge-grid--2">
+                        <article class="knowledge-card">
+                            <h4 class="knowledge-card__title">Staff and permissions</h4>
+                            <p class="knowledge-card__body">
+                                Add staff members, choose what each role can access, and start from a ready-made
+                                template.
+                            </p>
+                        </article>
+                        <article class="knowledge-card">
+                            <h4 class="knowledge-card__title">Branch by branch</h4>
+                            <p class="knowledge-card__body">
+                                Each branch keeps its own members, schedules, and numbers separately.
+                            </p>
+                        </article>
+                    </div>
+                </div>
+
+                <!-- Answers -->
+                <div class="knowledge-section" aria-labelledby="answers-heading">
+                    <h3 id="answers-heading" class="knowledge-section__title">Answers</h3>
+                    <div class="knowledge-faq">
+                        <article class="knowledge-faq__item">
+                            <h4 class="knowledge-faq__question">What happens when a subscription expires?</h4>
+                            <p class="knowledge-faq__answer">
+                                The member cannot check in until they renew, unless the owner approves an exception
+                                entry.
+                            </p>
+                        </article>
+                        <article class="knowledge-faq__item">
+                            <h4 class="knowledge-faq__question">Can reception view owner reports?</h4>
+                            <p class="knowledge-faq__answer">No, each role only sees what belongs to its access.</p>
+                        </article>
+                        <article class="knowledge-faq__item">
+                            <h4 class="knowledge-faq__question">Can I manage more than one branch?</h4>
+                            <p class="knowledge-faq__answer">
+                                Yes, and each branch keeps its own data and schedules separately.
+                            </p>
+                        </article>
+                        <article class="knowledge-faq__item">
+                            <h4 class="knowledge-faq__question">How do members check in?</h4>
+                            <p class="knowledge-faq__answer">By name, phone number, member ID, or QR code.</p>
+                        </article>
+                        <article class="knowledge-faq__item">
+                            <h4 class="knowledge-faq__question">Can I freeze a membership?</h4>
+                            <p class="knowledge-faq__answer">
+                                Yes, for a set number of days counted toward the subscription.
+                            </p>
+                        </article>
+                    </div>
+                </div>
+
+                <!-- Bottom CTA -->
+                <div class="knowledge-cta">
+                    <p class="knowledge-cta__text">Ready to run your gym from one screen?</p>
+                    <a href="login.html" class="cta">Enter your workspace</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- Site Footer -->
+        <footer class="site-footer" aria-label="Site footer">
+            <div class="site-footer__accent" aria-hidden="true"></div>
+            <div class="site-footer__inner">
+                <div class="site-footer__top">
+                    <div class="site-footer__brand">
+                        <a href="#main-page" class="site-footer__logo" aria-label="Optic GymOS home">
+                            <img src="assets/gymos-logo.svg" alt="Optic GymOS" />
+                        </a>
+                        <p class="site-footer__tagline">
+                            One unified workspace for front-desk check-ins, memberships, payments, and multi-branch gym
+                            operations.
+                        </p>
+                    </div>
+
+                    <div class="site-footer__nav-group">
+                        <h3 class="site-footer__heading">Explore</h3>
+                        <ul class="site-footer__list">
+                            <li><a href="#main-page">Main Page</a></li>
+                            <li><a href="#knowledge">Knowledge</a></li>
+                            <li><a href="#teamwork">Teamwork</a></li>
+                            <li><a href="#answers-heading">Answers</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="site-footer__nav-group">
+                        <h3 class="site-footer__heading">Workspace</h3>
+                        <ul class="site-footer__list">
+                            <li><a href="login.html">Enter Workspace</a></li>
+                            <li><a href="admin-login.html">Platform Admin</a></li>
+                            <li><a href="#start-here-heading">Start Here</a></li>
+                            <li><a href="#run-the-day-heading">Run the Day</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="site-footer__nav-group site-footer__nav-group--social">
+                        <h3 class="site-footer__heading">Social</h3>
+                        <ul class="site-footer__list site-footer__social">
+                            <li>
+                                <!-- Replace 20XXXXXXXXXX with your WhatsApp number (country code + number, no + or spaces) -->
+                                <a
+                                    href="https://wa.me/20XXXXXXXXXX"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="site-footer__social-link">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+                                    </svg>
+                                    <span>WhatsApp</span>
+                                </a>
+                            </li>
+                            <li>
+                                <a
+                                    href="https://www.facebook.com/share/1C2Jz66SPY/"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="site-footer__social-link">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+                                    </svg>
+                                    <span>Facebook</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="site-footer__bottom">
+                    <p class="site-footer__copy">&copy; 2026 Optic GymOS. All rights reserved.</p>
+
+                    <div class="site-footer__credit">
+                        <span class="site-footer__credit-label">Developed by</span>
+                        <a
+                            href="https://ahmedflmor5-svg.github.io/optic/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="site-footer__credit-brand">
+                            <svg class="site-footer__credit-mark" viewBox="0 0 24 24" aria-hidden="true">
+                                <polygon points="12 2 21 7 21 17 12 22 3 17 3 7" />
+                                <circle cx="12" cy="12" r="3.2" />
+                            </svg>
+                            Optic Company
+                        </a>
+                    </div>
+
+                    <a href="#main-page" class="site-footer__top-link">
+                        <span>Back to top</span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 19V5" />
+                            <path d="M5 12l7-7 7 7" />
+                        </svg>
+                    </a>
+                </div>
+            </div>
+        </footer>
+
         <!-- Curtain Strips & Gold Orbs Script -->
         <script src="assets/curtain.js"></script>
+        <script>
+            (function () {
+                const navLinks = Array.from(document.querySelectorAll(".top-nav__links a[data-nav-target]"));
+                const navMenu = document.getElementById("primaryNav");
+                const navToggle = document.querySelector(".top-nav__toggle");
+                const sections = navLinks
+                    .map((link) => ({
+                        id: link.getAttribute("data-nav-target"),
+                        link,
+                        el: document.getElementById(link.getAttribute("data-nav-target")),
+                    }))
+                    .filter((item) => item.el);
+
+                function setActive(id) {
+                    navLinks.forEach((link) => {
+                        link.classList.toggle("active", link.getAttribute("data-nav-target") === id);
+                    });
+                }
+
+                function closeMenu() {
+                    if (!navMenu || !navToggle) return;
+                    navMenu.classList.remove("is-open");
+                    navToggle.setAttribute("aria-expanded", "false");
+                }
+
+                if (navToggle && navMenu) {
+                    navToggle.addEventListener("click", () => {
+                        const isOpen = navMenu.classList.toggle("is-open");
+                        navToggle.setAttribute("aria-expanded", String(isOpen));
+                    });
+
+                    navMenu.querySelectorAll("a").forEach((link) => {
+                        link.addEventListener("click", closeMenu);
+                    });
+
+                    document.addEventListener("click", (event) => {
+                        if (!navMenu.classList.contains("is-open")) return;
+                        if (navMenu.contains(event.target) || navToggle.contains(event.target)) return;
+                        closeMenu();
+                    });
+                }
+
+                navLinks.forEach((link) => {
+                    link.addEventListener("click", () => {
+                        setActive(link.getAttribute("data-nav-target"));
+                    });
+                });
+
+                function updateActiveOnScroll() {
+                    const offset = (parseInt(getComputedStyle(document.documentElement).getPropertyValue("--nav-height"), 10) || 72) + 80;
+                    const scrollPos = window.scrollY + offset;
+                    let current = sections[0]?.id || "main-page";
+
+                    for (const item of sections) {
+                        const top = item.el.getBoundingClientRect().top + window.scrollY;
+                        if (scrollPos >= top) {
+                            current = item.id;
+                        }
+                    }
+
+                    setActive(current);
+                }
+
+                window.addEventListener("scroll", updateActiveOnScroll, { passive: true });
+                updateActiveOnScroll();
+            })();
+        </script>
     </body>
 </html>
