@@ -61,7 +61,12 @@
         }
     };
 
+    function isPlatformAdminPage() {
+        return window.location.pathname.toLowerCase().endsWith("/super-admin.html");
+    }
+
     function getLanguage() {
+        if (isPlatformAdminPage()) return localStorage.getItem("gym_admin_lang") === "ar" ? "ar" : "en";
         return localStorage.getItem("gym_lang") === "en" ? "en" : "ar";
     }
 
@@ -72,6 +77,13 @@
         "Login": "تسجيل الدخول",
         "Log out": "تسجيل الخروج",
         "Gym Website": "الموقع الإلكتروني الخاص بصالتك الرياضية",
+        "Platform-wide settings for GymOS.": "إعدادات عامة لمنصة جيم أو إس.",
+        "Email me when a gym is suspended": "أرسل إليّ إشعارًا عند إيقاف صالة رياضية.",
+        "Email me on failed payments": "أرسل إليّ إشعارًا عند فشل عملية دفع.",
+        "Email me when a new gym signs up": "أرسل إليّ إشعارًا عند تسجيل صالة رياضية جديدة.",
+        "Weekly summary every Monday": "ملخص أسبوعي يُرسل كل يوم اثنين.",
+        "Alerts email": "البريد الإلكتروني لاستقبال التنبيهات",
+        "Alerts go to this address only.": "تُرسل التنبيهات إلى هذا العنوان فقط.",
         "Daily check-in log across your gym. Only IDs with attendance access see this page.": "سجل الحضور اليومي في صالتك الرياضية. لا يمكن رؤية هذه الصفحة إلا للمعرّفات المصرّح لها بالاطلاع على الحضور.",
         "Export today": "تصدير بيانات اليوم",
         "Export": "تصدير",
@@ -501,7 +513,7 @@
                 if (element.value !== expectedValue) originalInputValues.set(element, element.value);
             }
         });
-        localStorage.setItem("gym_lang", selectedLanguage);
+        localStorage.setItem(isPlatformAdminPage() ? "gym_admin_lang" : "gym_lang", selectedLanguage);
         translatePage();
         document.dispatchEvent(new CustomEvent("gym:languagechange", { detail: { language: selectedLanguage } }));
     }

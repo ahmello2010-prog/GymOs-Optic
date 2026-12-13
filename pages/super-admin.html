@@ -16,6 +16,19 @@
                 accent-color: var(--primary-btn);
                 cursor: pointer;
             }
+            .sa-preferences-card {
+                max-width: 760px;
+                margin-top: 16px;
+            }
+            .sa-preference-row + .sa-preference-row {
+                margin-top: 18px;
+            }
+            .sa-preference-options {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin-top: 8px;
+            }
         </style>
     </head>
     <body>
@@ -554,14 +567,6 @@
                                 <input type="text" class="form-control" value="GymOS" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label">Language</label>
-                                <select class="form-control">
-                                    <option selected>EN / AR</option>
-                                    <option>EN</option>
-                                    <option>AR</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
                                 <label class="form-label">Currency</label>
                                 <select class="form-control">
                                     <option selected>EGP</option>
@@ -716,6 +721,36 @@
                             <input type="email" class="form-control" value="admin@gymos.app" />
                         </div>
                         <p style="font-size: 12px; color: var(--text-muted)">Alerts go to this address only.</p>
+                    </div>
+                </div>
+
+                <div class="card sa-preferences-card">
+                    <div class="form-label" style="margin-bottom: 12px">Preferences</div>
+                    <div class="sa-preference-row">
+                        <strong>Language</strong>
+                        <div class="sa-preference-options" role="group" aria-label="Language">
+                            <button
+                                type="button"
+                                class="btn btn-outline"
+                                data-admin-language="en"
+                                onclick="setPlatformLanguage('en')">
+                                English
+                            </button>
+                            <button
+                                type="button"
+                                class="btn btn-outline"
+                                data-admin-language="ar"
+                                onclick="setPlatformLanguage('ar')">
+                                العربية
+                            </button>
+                        </div>
+                    </div>
+                    <div class="sa-preference-row">
+                        <strong>Appearance</strong>
+                        <div class="sa-preference-options" role="group" aria-label="Appearance">
+                            <button type="button" class="btn btn-outline" data-admin-theme="light" onclick="setPlatformTheme('light')">Light</button>
+                            <button type="button" class="btn btn-outline" data-admin-theme="dark" onclick="setPlatformTheme('dark')">Dark</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1113,9 +1148,39 @@
                 saveBtn.textContent = "Saved";
             }
 
+            function updatePlatformPreferenceButtons() {
+                const language = window.GYM_I18N.getLanguage();
+                const theme = localStorage.getItem("gym_admin_theme") || "light";
+                document.querySelectorAll("[data-admin-language]").forEach((button) => {
+                    const active = button.dataset.adminLanguage === language;
+                    button.classList.toggle("btn-primary", active);
+                    button.classList.toggle("btn-outline", !active);
+                    button.setAttribute("aria-pressed", String(active));
+                });
+                document.querySelectorAll("[data-admin-theme]").forEach((button) => {
+                    const active = button.dataset.adminTheme === theme;
+                    button.classList.toggle("btn-primary", active);
+                    button.classList.toggle("btn-outline", !active);
+                    button.setAttribute("aria-pressed", String(active));
+                });
+            }
+
+            function setPlatformLanguage(language) {
+                window.GYM_I18N.setLanguage(language);
+                updatePlatformPreferenceButtons();
+            }
+
+            function setPlatformTheme(theme) {
+                setTheme(theme);
+                updatePlatformPreferenceButtons();
+            }
+
+            document.addEventListener("gym:languagechange", updatePlatformPreferenceButtons);
+
             document.addEventListener("DOMContentLoaded", () => {
                 renderGymsTable(platformGyms);
                 renderSubsTable(platformSubs);
+                updatePlatformPreferenceButtons();
             });
         </script>
     </body>
