@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Galaxy Gym — جالاكسي جيم | صفحة تجريبية</title>
+    <meta
+      name="description"
+      content="صفحة هبوط تجريبية لموقع جيم: البرامج، المواعيد، الأسعار، المدربين والتواصل. البيانات وهمية للعرض فقط." />
+    <meta name="theme-color" content="#08090B" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2308090B'/%3E%3Ccircle cx='32' cy='32' r='13' fill='none' stroke='%23E9BE4B' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='3.4' fill='%23F8DB84'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+
+    <div class="demo-bar">
+      <span class="demo-bar__dot" aria-hidden="true"></span>
+      نسخة AI تجريبية للعرض — الأسماء والأسعار والمواعيد وبيانات التواصل كلها وهمية
+    </div>
+
+    <div class="starfield" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="nav" id="nav">
+      <div class="wrap nav__inner">
+        <a class="brand" href="#top" aria-label="جالاكسي جيم — الرئيسية">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 44 44" fill="none">
+              <circle cx="22" cy="22" r="15" stroke="currentColor" stroke-width="1.6" opacity=".45" />
+              <ellipse
+                cx="22"
+                cy="22"
+                rx="15"
+                ry="6"
+                stroke="currentColor"
+                stroke-width="1.4"
+                transform="rotate(-28 22 22)"
+                opacity=".8" />
+              <circle cx="22" cy="22" r="5" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="brand__text"> <b>GALAXY</b><span>GYM</span> </span>
+        </a>
+
+        <nav class="nav__links" aria-label="أقسام الصفحة">
+          <a href="#programs">البرامج</a>
+          <a href="#schedule">المواعيد</a>
+          <a href="#pricing">الأسعار</a>
+          <a href="#coaches">المدربين</a>
+          <a href="#contact">تواصل</a>
+        </nav>
+
+        <div class="nav__actions">
+          <a class="btn btn--gold btn--sm" href="#book">احجز جلسة</a>
+          <button
+            class="burger"
+            id="burger"
+            type="button"
+            aria-expanded="false"
+            aria-controls="mobileMenu"
+            aria-label="القائمة">
+            <span></span><span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mobile-menu" id="mobileMenu" hidden>
+        <a href="#programs">البرامج</a>
+        <a href="#schedule">المواعيد</a>
+        <a href="#pricing">الأسعار</a>
+        <a href="#coaches">المدربين</a>
+        <a href="#contact">تواصل</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <!-- ============ HERO ============ -->
+      <section class="hero" id="top">
+        <div class="wrap hero__grid">
+          <div class="hero__copy">
+            <p class="eyebrow">
+              <span class="pulse" aria-hidden="true"></span> <span data-gym="city">مدينة نصر، القاهرة</span>
+            </p>
+
+            <h1>
+              اقوى نسخة منك<br />
+              <span class="grad">تبدأ من هنا.</span>
+            </h1>
+
+            <p class="hero__sub">
+              صالة واسعة، أجهزة جديدة، ومدربين معاك خطوة بخطوة. تعال جرّب يوم كامل على حسابنا، وبعدها قرّر.
+            </p>
+
+            <div class="hero__cta">
+              <a class="btn btn--gold" href="#book">احجز جلسة تجريبية</a>
+              <a class="btn btn--ghost" href="#schedule">شوف المواعيد</a>
+            </div>
+
+            <dl class="stats" id="stats"></dl>
+          </div>
+
+          <div class="hero__visual">
+            <div class="orbits" aria-hidden="true">
+              <span class="orbit orbit--1"></span>
+              <span class="orbit orbit--2"></span>
+              <span class="orbit orbit--3"></span>
+            </div>
+
+            <div class="next-card">
+              <div class="next-card__top">
+                <span class="tag tag--live"><i aria-hidden="true"></i> الحصة القادمة</span>
+                <span class="next-card__spots" id="nextSpots">3 أماكن فاضلة</span>
+              </div>
+              <p class="next-card__time" id="nextTime">7:00 م</p>
+              <p class="next-card__name" id="nextName">قوة وحديد</p>
+              <div class="next-card__foot">
+                <span id="nextCoach">كابتن يوسف</span>
+                <span class="dot" aria-hidden="true">·</span>
+                <span>60 دقيقة</span>
+              </div>
+              <div class="next-card__bar" aria-hidden="true"><span style="width: 72%"></span></div>
+              <p class="next-card__note">بيانات تجريبية للعرض</p>
+            </div>
+
+            <ul class="chips">
+              <li>أول جلسة مجانًا</li>
+              <li>تقييم بدني</li>
+              <li>خزانة شخصية</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ MARQUEE ============ -->
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee__track" id="marqueeTrack"></div>
+      </div>
+
+      <!-- ============ PROGRAMS ============ -->
+      <section class="section" id="programs">
+        <div class="wrap">
+          <header class="section__head reveal">
+            <p class="eyebrow">البرامج</p>
+            <h2>اختار اللي يناسب جسمك وهدفك</h2>
+            <p class="section__sub">أربع مسارات، وكل مسار فيه حصص لكل المستويات. مش لازم تكون محترف عشان تبدأ.</p>
+          </header>
+          <div class="grid grid--4" id="programsGrid"></div>
+        </div>
+      </section>
+
+      <!-- ============ SCHEDULE ============ -->
+      <section class="section section--soft" id="schedule">
+        <div class="wrap">
+          <header class="section__head reveal">
+            <p class="eyebrow">المواعيد</p>
+            <h2>جدول الحصص الأسبوعي</h2>
+            <p class="section__sub">اضغط على اليوم وشوف حصصه. المواعيد دي تجريبية للعرض بس.</p>
+          </header>
+
+          <div class="tabs" id="dayTabs" role="tablist" aria-label="أيام الأسبوع"></div>
+          <div class="schedule" id="scheduleList" role="tabpanel" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- ============ PRICING ============ -->
+      <section class="section" id="pricing">
+        <div class="wrap">
+          <header class="section__head reveal">
+            <p class="eyebrow">الأسعار</p>
+            <h2>اشتراك واضح من غير مفاجآت</h2>
+            <p class="section__sub">كل الأسعار دي وهمية ومكتوبة للعرض فقط، مش أسعار حقيقية لأي جيم.</p>
+          </header>
+          <div class="grid grid--3" id="plansGrid"></div>
+        </div>
+      </section>
+
+      <!-- ============ COACHES ============ -->
+      <section class="section section--soft" id="coaches">
+        <div class="wrap">
+          <header class="section__head reveal">
+            <p class="eyebrow">الفريق</p>
+            <h2>مدربين عارفين شغلهم</h2>
+            <p class="section__sub">كل مدرب متخصص في مسار، وبيقيس تقدمك كل شهر.</p>
+          </header>
+          <div class="grid grid--3" id="coachesGrid"></div>
+        </div>
+      </section>
+
+      <!-- ============ VOICES ============ -->
+      <section class="section" id="voices">
+        <div class="wrap">
+          <header class="section__head reveal">
+            <p class="eyebrow">آراء الأعضاء</p>
+            <h2>كلام من اللي بيمرنوا هنا</h2>
+          </header>
+          <div class="grid grid--3" id="voicesGrid"></div>
+        </div>
+      </section>
+
+      <!-- ============ BOOK ============ -->
+      <section class="section book" id="book">
+        <div class="wrap book__grid">
+          <div class="book__copy reveal">
+            <p class="eyebrow">جلسة تجريبية</p>
+            <h2>جرّب يوم عندنا مجانًا</h2>
+            <p class="section__sub">
+              سيب اسمك ورقمك، وحد من الفريق يظبط معاك ميعاد. في النسخة الحقيقية الطلب بيوصل للجيم على طول من نظام GymOS.
+            </p>
+            <ul class="tick-list">
+              <li>جلسة كاملة مع مدرب</li>
+              <li>تقييم بدني ونسبة دهون</li>
+              <li>جولة في الصالة كلها</li>
+            </ul>
+          </div>
+
+          <form class="form" id="bookForm" novalidate>
+            <div class="field">
+              <label for="fName">الاسم</label>
+              <input id="fName" name="name" type="text" placeholder="اسمك" autocomplete="name" required />
+            </div>
+            <div class="field">
+              <label for="fPhone">رقم الموبايل</label>
+              <input
+                id="fPhone"
+                name="phone"
+                type="tel"
+                inputmode="tel"
+                placeholder="01xxxxxxxxx"
+                autocomplete="tel"
+                required />
+            </div>
+            <div class="field">
+              <label for="fDay">اليوم المناسب لك</label>
+              <select id="fDay" name="day">
+                <option>السبت</option>
+                <option>الأحد</option>
+                <option>الاثنين</option>
+                <option>الثلاثاء</option>
+                <option>الأربعاء</option>
+                <option>الخميس</option>
+                <option>الجمعة</option>
+              </select>
+            </div>
+            <button class="btn btn--gold btn--block" type="submit">ابعت الطلب</button>
+            <p class="form__note" id="formNote" role="status" hidden></p>
+            <p class="form__fine">دي صفحة تجريبية، فمفيش بيانات بتتبعت ولا بتتخزن في أي مكان.</p>
+          </form>
+        </div>
+      </section>
+
+      <!-- ============ CONTACT ============ -->
+      <section class="section section--soft" id="contact">
+        <div class="wrap contact__grid">
+          <div class="reveal">
+            <p class="eyebrow">تواصل</p>
+            <h2>تعال شوف المكان</h2>
+            <p class="section__sub" data-gym="address">12 شارع عباس العقاد، مدينة نصر، القاهرة</p>
+
+            <dl class="hours" id="hoursList"></dl>
+
+            <div class="contact__actions">
+              <a class="btn btn--gold" id="waBtn" href="#" data-demo-link>كلّمنا على واتساب</a>
+              <a class="btn btn--ghost" id="igBtn" href="#" data-demo-link>إنستجرام</a>
+            </div>
+            <p class="contact__note" id="contactNote" role="status" hidden>
+              دي نسخة تجريبية: أرقام التواصل ولينكات السوشيال مش حقيقية، فمفيش حاجة بتفتح ومفيش رسالة بتتبعت.
+            </p>
+          </div>
+
+          <div class="map reveal" aria-label="مكان الجيم على الخريطة (رسم توضيحي تجريبي)">
+            <div class="map__grid" aria-hidden="true"></div>
+            <div class="map__roads" aria-hidden="true"></div>
+            <span class="map__pin" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11Z" stroke="currentColor" stroke-width="1.6" />
+                <circle cx="12" cy="10" r="2.6" fill="currentColor" />
+              </svg>
+            </span>
+            <span class="map__label">Galaxy Gym · <span data-gym="city">مدينة نصر، القاهرة</span></span>
+            <span class="map__hint">رسم توضيحي — مفيش خريطة حقيقية في النسخة التجريبية</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer__inner">
+        <div class="footer__brand">
+          <span class="brand__text"><b>GALAXY</b><span>GYM</span></span>
+          <p>صفحة تجريبية لعرض شكل موقع الجيم. الاسم والأسعار والمواعيد وبيانات التواصل وهمية.</p>
+        </div>
+        <nav class="footer__nav" aria-label="روابط الفوتر">
+          <a href="#programs">البرامج</a>
+          <a href="#schedule">المواعيد</a>
+          <a href="#pricing">الأسعار</a>
+          <a href="#book">احجز</a>
+        </nav>
+        <p class="footer__badge">مدعوم بـ <b>GymOS</b></p>
+      </div>
+    </footer>
+
+    <div class="mobile-cta">
+      <a class="btn btn--gold" href="#book">احجز جلسة تجريبية</a>
+      <a class="btn btn--ghost" href="#contact">تواصل</a>
+    </div>
+
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

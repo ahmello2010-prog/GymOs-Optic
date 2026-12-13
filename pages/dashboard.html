@@ -9,6 +9,45 @@
         <link rel="stylesheet" href="../css/layout.css" />
         <link rel="stylesheet" href="../css/components.css" />
         <link rel="stylesheet" href="../css/rtl.css" />
+        <style>
+            .gym-website-card {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 16px;
+                margin-bottom: 24px;
+            }
+            .gym-website-card__copy {
+                min-width: 220px;
+            }
+            .gym-website-card__title {
+                margin-bottom: 6px;
+                font-size: 16px;
+            }
+            .gym-website-card__url {
+                color: var(--text-muted);
+                font-size: 13px;
+                overflow-wrap: anywhere;
+            }
+            .gym-website-card__url[data-published="true"] {
+                direction: ltr;
+                text-align: left;
+            }
+            .gym-website-card__status {
+                color: var(--yellow-text);
+                font-size: 13px;
+            }
+            .gym-website-card__actions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+            .gym-website-card__actions button:disabled {
+                cursor: not-allowed;
+                opacity: 0.55;
+            }
+        </style>
     </head>
     <body>
         <!-- القائمة الجانبية الموحدة (يتم رسمها تلقائياً عبر sidebar.js) -->
@@ -58,6 +97,19 @@
                         <div class="stat-sub">EGP · owner only</div>
                     </div>
                 </div>
+
+                <section class="card gym-website-card" aria-labelledby="gym-website-title">
+                    <div class="gym-website-card__copy">
+                        <h2 class="gym-website-card__title" id="gym-website-title">Gym Website</h2>
+                        <p class="gym-website-card__url" id="gym-website-url" aria-live="polite">https://gymos-0ptic.vercel.app/Gyms/galaxy-gym-landing</p>
+                    </div>
+                    <div class="gym-website-card__actions">
+                        <button class="btn btn-primary" id="gym-website-open" type="button">Open</button>
+                        <button class="btn btn-outline" id="gym-website-copy" type="button">
+                            Copy link
+                        </button>
+                    </div>
+                </section>
 
                 <div class="card table-container" style="margin-bottom: 24px">
                     <div
@@ -270,6 +322,40 @@
             }
 
             document.addEventListener("DOMContentLoaded", () => {
+                const websiteUrlElement = document.getElementById("gym-website-url");
+                const openWebsiteButton = document.getElementById("gym-website-open");
+                const copyWebsiteButton = document.getElementById("gym-website-copy");
+                const gymWebsiteUrl = "https://gymos-0ptic.vercel.app/Gyms/galaxy-gym-landing";
+
+                websiteUrlElement.textContent = gymWebsiteUrl;
+                websiteUrlElement.dataset.published = "true";
+                openWebsiteButton.addEventListener("click", () => {
+                    window.open(gymWebsiteUrl, "_blank", "noopener,noreferrer");
+                });
+                copyWebsiteButton.addEventListener("click", async () => {
+                    let copied = false;
+                    try {
+                        if (navigator.clipboard?.writeText) {
+                            await navigator.clipboard.writeText(gymWebsiteUrl);
+                            copied = true;
+                        } else {
+                            const copyInput = document.createElement("textarea");
+                            copyInput.value = gymWebsiteUrl;
+                            copyInput.style.position = "fixed";
+                            copyInput.style.opacity = "0";
+                            document.body.appendChild(copyInput);
+                            copyInput.select();
+                            copied = document.execCommand("copy");
+                            copyInput.remove();
+                        }
+                    } catch {
+                        copied = false;
+                    }
+                    copyWebsiteButton.textContent = copied ? "Copied!" : "Copy failed";
+                    window.setTimeout(() => {
+                        copyWebsiteButton.textContent = "Copy link";
+                    }, 1800);
+                });
                 const saved = localStorage.getItem("gym_user_role") || "OWN-01";
                 changeDashboardRole(saved);
             });
