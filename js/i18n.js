@@ -66,6 +66,35 @@
     }
 
     const phrases = {
+        "Log in": "تسجيل الدخول",
+        "Log In": "تسجيل الدخول",
+        "log in": "تسجيل الدخول",
+        "Login": "تسجيل الدخول",
+        "Log out": "تسجيل الخروج",
+        "Daily check-in log across your gym. Only IDs with attendance access see this page.": "سجل الحضور اليومي في صالتك الرياضية. لا يمكن رؤية هذه الصفحة إلا للمعرّفات المصرّح لها بالاطلاع على الحضور.",
+        "Export today": "تصدير بيانات اليوم",
+        "Export": "تصدير",
+        "All": "الكل",
+        "Today": "اليوم",
+        "This week": "هذا الأسبوع",
+        "This month": "هذا الشهر",
+        "REVENUE VS EXPENSES · LAST 6 MONTHS": "الإيرادات والمصروفات · آخر 6 أشهر",
+        "Gym logo": "شعار الصالة",
+        "Present": "حاضر",
+        "Late": "متأخر",
+        "Absent": "غائب",
+        "Invited": "مدعوّ",
+        "Converted": "تم تحويله",
+        "Joined": "انضمّ",
+        "Granted": "ممنوح",
+        "Lost": "مفقود",
+        "Cold": "غير مهتم",
+        "Follow up": "متابعة",
+        "Expiring soon": "قارب على الانتهاء",
+        "Ending soon": "قارب على الانتهاء",
+        "PRESENT TODAY": "الحضور اليوم",
+        "LATE CHECK-INS": "حالات التأخر في تسجيل الحضور",
+        "ABSENT TODAY": "الغياب اليوم",
         "Welcome back": "مرحبًا بعودتك",
         "Welcome back, Omar": "مرحبًا بعودتك يا عمر",
         "Sign in to your gym workspace": "سجّل الدخول إلى مساحة عمل صالتك الرياضية",
@@ -282,6 +311,52 @@
         a:"", about:"حول", above:"أعلى من", access:"الصلاحية", accountant:"المحاسب", accounts:"الحسابات", across:"ضمن", action:"إجراء", actions:"إجراءات", activates:"يُفعّل", active:"نشط", add:"إضافة", added:"أُضيف", adds:"يضيف", admin:"المدير", administration:"الإدارة", ads:"إعلانات", after:"بعد", again:"مجددا", ago:"مضت", all:"كل", allowed:"مسموح", allows:"يسمح", already:"بالفعل", also:"أيضًا", am:"صباحًا", amount:"المبلغ", amounts:"المبالغ", and:"و", anyone:"أي شخص", app:"التطبيق", appear:"يظهر", appears:"يظهر", apply:"تُطبّق", approval:"الموافقة", approve:"موافقة", approved:"تمت الموافقة", are:"هي", as:"بصفة", ask:"اطلب", asked:"استفسر", assigned:"مُسند", at:"في", attempts:"محاولات", attendance:"الحضور", auto:"تلقائي", away:"بعيدًا", back:"عودة", balance:"الرصيد", balances:"الأرصدة", bank:"بنكي", base:"أساسي", basic:"أساسي", be:"يكون", becomes:"يصبح", before:"قبل", belt:"سير", best:"أفضل", biggest:"الأكبر", bill:"فاتورة", birth:"الميلاد", bonus:"مكافأة", branch:"فرع", branches:"الفروع", but:"لكن", buy:"شراء", by:"بواسطة", camera:"الكاميرا", can:"يمكن", cancel:"إلغاء", cancellations:"الإلغاءات", card:"بطاقة", cash:"نقدًا", category:"الفئة", change:"تغيير", changed:"تم تغييره", changes:"التغييرات", changing:"تغيير", check:"تحقق", checked:"تم تسجيل", choose:"اختر", city:"المدينة", classes:"الحصص", cleaner:"عامل النظافة", cleaning:"تنظيف", click:"انقر", club:"نادي", code:"رمز", collect:"تحصيل", collected:"المحصّل", completed:"مكتمل", contact:"جهة الاتصال", convert:"تحويل", create:"إنشاء", creates:"ينشئ", currency:"العملة", current:"الحالي", cycle:"الدورة", danger:"خطر", dashboard:"لوحة التحكم", date:"التاريخ", day:"يوم", days:"أيام", decides:"يحدد", deduction:"خصم", delete:"حذف", denied:"مرفوض", deny:"رفض", description:"الوصف", desk:"الاستقبال", details:"التفاصيل", different:"مختلفة", discount:"خصم", do:"تنفيذ", does:"يقوم", done:"تم", draw:"مسحوبات", draws:"مسحوبات", due:"مستحق", duration:"المدة", edit:"تعديل", email:"البريد الإلكتروني", emergency:"الطوارئ", ended:"انتهى", ending:"ينتهي", ends:"ينتهي", enter:"أدخل", entries:"قيود", evening:"المساء", every:"كل", everyone:"الجميع", exactly:"بدقة", exception:"استثناء", exceptions:"استثناءات", expense:"مصروف", expenses:"المصروفات", expired:"منتهي", expiring:"قارب على الانتهاء", failed:"فاشل", failures:"الإخفاقات", female:"أنثى", finance:"الشؤون المالية", financial:"مالي", fitness:"لياقة", fixed:"ثابتة", flagged:"معلّمة", follow:"متابعة", followups:"المتابعات", for:"لـ", forgot:"نسيت", found:"عُثر", frame:"إطار", freeze:"تجميد", freezes:"عمليات التجميد", freezing:"التجميد", friend:"صديق", from:"من", frozen:"مجمّد", full:"كامل", gender:"النوع", gets:"يحصل", give:"منح", good:"مساء الخير", grace:"سماح", granted:"مسموح", gym:"صالة رياضية", gyms:"الصالات الرياضية", hall:"قاعة", has:"لديه", have:"لديك", here:"هنا", hidden:"مخفي", hide:"إخفاء", history:"السجل", how:"كيف", if:"إذا", immediately:"فورًا", in:"في", incl:"بما فيها", instead:"بدلًا من", interested:"مهتم", is:"هو", items:"عناصر", its:"ـه", joining:"الانضمام", keep:"احتفظ", keeps:"يحافظ على", kept:"متبقية", language:"اللغة", languages:"اللغات", last:"آخر", later:"لاحقًا", lead:"عميل محتمل", leads:"عملاء محتملون", left:"متبقي", logged:"مُسجّل", main:"رئيسية", maintenance:"الصيانة", male:"ذكر", manual:"يدوي", mark:"تسجيل", marketing:"التسويق", matches:"يطابق", member:"عضو", members:"الأعضاء", membership:"العضوية", memberships:"العضويات", method:"الطريقة", methods:"الطرق", modals:"النوافذ", mode:"الوضع", money:"المال", month:"شهر", monthly:"شهري", months:"أشهر", moving:"انتقال", my:"خاصتي", name:"الاسم", need:"تحتاج", needs:"يحتاج", net:"صافي", new:"جديد", next:"التالي", no:"لا يوجد", none:"لا شيء", not:"ليس", note:"ملاحظة", notes:"ملاحظات", now:"الآن", number:"الرقم", of:"من", off:"متوقف", on:"مفعّل", one:"واحد", online:"عبر الإنترنت", only:"فقط", open:"فتح", or:"أو", other:"أخرى", out:"خارج", outstanding:"مستحق", overdue:"متأخر", overview:"نظرة عامة", owe:"يدين", owner:"المالك", page:"صفحة", pages:"صفحات", paid:"مدفوع", password:"كلمة المرور", pause:"إيقاف مؤقت", paused:"متوقف مؤقتًا", pauses:"يوقف مؤقتًا", pay:"دفع", payment:"دفعة", payments:"المدفوعات", peak:"ذروة", pending:"معلّق", people:"الأشخاص", period:"الفترة", personal:"شخصي", petty:"نثريات", phone:"الهاتف", picks:"يختار", plan:"باقة", plans:"الباقات", platform:"المنصة", point:"وجّه", portal:"بوابة", prefers:"يفضّل", premium:"مميزة", preview:"معاينة", price:"السعر", profile:"الملف", profit:"الربح", profits:"الأرباح", quick:"سريع", rate:"معدل", reason:"السبب", receipt:"إيصال", recent:"الأخيرة", reception:"الاستقبال", receptionist:"موظف الاستقبال", receptionists:"موظفو الاستقبال", record:"تسجيل", recorded:"مسجّل", records:"السجلات", refund:"استرداد", registration:"التسجيل", reject:"رفض", remaining:"المتبقية", removes:"يحذف", renew:"تجديد", renewal:"التجديد", renewals:"التجديدات", renewed:"مجدّد", renews:"يتجدد", rent:"الإيجار", repair:"إصلاح", repeated:"متكررة", reports:"التقارير", requested:"طلب", requests:"طلبات", reset:"إعادة تعيين", revenue:"الإيرادات", review:"مراجعة", role:"الدور", roles:"الأدوار", running:"سارية", runs:"تعمل", salaries:"الرواتب", salary:"راتب", same:"نفس", save:"حفظ", saving:"الحفظ", scan:"مسح", scope:"النطاق", screen:"واجهة", screens:"الشاشات", search:"بحث", see:"يرى", sensitive:"حساسة", set:"تحديد", setting:"إعداد", settings:"الإعدادات", shown:"ظاهر", sign:"تسجيل", simulate:"محاكاة", sold:"مُباعة", someone:"شخص", soon:"قريبًا", source:"المصدر", staff:"الموظفون", standard:"قياسية", start:"البدء", started:"بدأ", status:"الحالة", statuses:"الحالات", stay:"تبقى", stays:"تظل", step:"الخطوة", still:"ما زال", strength:"القوة", studio:"استوديو", subscribed:"اشترك", subscription:"اشتراك", subscriptions:"الاشتراكات", super:"فائق", supplier:"مورد", supplies:"مستلزمات", suspend:"إيقاف", suspended:"موقوف", switch:"تبديل", test:"اختبار", that:"ذلك", the:"الـ", their:"الخاصة بهم", them:"هم", then:"ثم", there:"هناك", this:"هذا", time:"الوقت", title:"المسمى", to:"إلى", today:"اليوم", total:"الإجمالي", trainer:"المدرب", training:"التدريب", trains:"يتدرب", transfer:"تحويل", treadmill:"جهاز المشي", try:"حاول", turn:"أوقف", turned:"تم تفعيله", twice:"مرتين", two:"اثنان", undone:"التراجع", unfrozen:"إلغاء التجميد", until:"حتى", up:"أعلى", updated:"تم التحديث", use:"استخدم", used:"استُخدمت", utilities:"مرافق", valid:"صالح", value:"القيمة", view:"عرض", visit:"زيارة", visits:"زيارات", vs:"مقارنة بـ", walk:"دخول مباشر", wallet:"محفظة", week:"أسبوع", welcome:"مرحبًا", what:"ما", when:"متى", which:"الذي", while:"أثناء", who:"مَن", wide:"شامل", will:"سوف", with:"مع", withdrawal:"مسحوبات", withdrawals:"المسحوبات", withdrawn:"مسحوب", within:"خلال", without:"دون", works:"تعمل", workspace:"مساحة العمل", yearly:"سنوي", yesterday:"الأمس", yet:"بعد", you:"أنت", your:"ـك", zone:"المنطقة", jan:"يناير", feb:"فبراير", mar:"مارس", aug:"أغسطس", sep:"سبتمبر", oct:"أكتوبر", nov:"نوفمبر", dec:"ديسمبر", january:"يناير", february:"فبراير", march:"مارس", april:"أبريل", june:"يونيو", july:"يوليو", august:"أغسطس", september:"سبتمبر", october:"أكتوبر", november:"نوفمبر", december:"ديسمبر", january:"يناير", "qr":"QR", "egp":"جنيه", "id":"المعرّف", "ids":"المعرّفات", "pm":"مساءً", "am":"صباحًا", "gmt":"توقيت غرينتش"
     };
     Object.assign(words, extraWords);
+    Object.assign(words, {
+        present: "حاضر", late: "متأخر", absent: "غائب", invited: "مدعوّ", converted: "تم تحويله", joined: "انضمّ",
+        granted: "ممنوح", lost: "مفقود", cold: "غير مهتم", "follow up": "متابعة", "ending soon": "قارب على الانتهاء",
+        daily: "يومي", export: "تصدير", log: "سجل", alerts: "التنبيهات", alert: "تنبيه", address: "العنوان",
+        administrative: "إدارية", appearance: "المظهر", archive: "أرشفة", archiving: "الأرشفة", attach: "إرفاق",
+        authentication: "المصادقة", available: "متاح", blank: "فارغ", booked: "محجوز", bright: "فاتح",
+        cashier: "أمين الصندوق", cards: "البطاقات", charged: "تم تحصيله", class: "حصة", closed: "مغلق",
+        codes: "الرموز", comfortable: "مريح", confirm: "تأكيد", contacted: "تم التواصل معه", copy: "نسخ",
+        created: "أُنشئ", custom: "مخصص", cutoff: "الموعد النهائي", dark: "داكن", default: "افتراضي",
+        deleted: "محذوف", deletes: "يحذف", demo: "تجريبي", deposit: "إيداع", device: "جهاز", did: "تم",
+        direction: "الاتجاه", disable: "تعطيل", drawer: "درج النقود", dumbbell: "دمبل", each: "كل",
+        edited: "معدّل", editing: "تحرير", edits: "يعدّل", egyptian: "مصري", end: "نهاية", entry: "إدخال",
+        equipment: "المعدات", expires: "ينتهي", factor: "عامل", first: "الأول", footer: "تذييل", form: "نموذج",
+        front: "أمامي", general: "عام", get: "احصل على", gold: "ذهبي", hours: "ساعات", information: "معلومات",
+        interface: "الواجهة", internet: "الإنترنت", least: "على الأقل", light: "فاتح", limited: "محدود",
+        link: "رابط", list: "قائمة", live: "مباشر", longer: "أطول", look: "مظهر", machine: "جهاز",
+        manager: "مدير", minutes: "دقائق", mobile: "الهاتف المحمول", monday: "الاثنين", most: "الأكثر",
+        nothing: "لا شيء", notice: "إشعار", notifications: "الإشعارات", older: "أقدم", oldest: "الأقدم",
+        opens: "يفتح", own: "خاص", part: "جزء", passwords: "كلمات المرور", photo: "صورة", pound: "جنيه",
+        preferences: "التفضيلات", prefilled: "معبأ مسبقًا", promised: "وعد", protect: "حماية", purchases: "المشتريات",
+        quarterly: "ربع سنوي", range: "نطاق", reading: "القراءة", ready: "جاهز", real: "حقيقي", receipts: "الإيصالات",
+        receives: "يتلقى", recurring: "متكرر", refunds: "المبالغ المستردة", request: "طلب", require: "يتطلب",
+        required: "مطلوب", rest: "المتبقي", restricted: "مقيّد", resume: "استئناف", retries: "إعادات المحاولة",
+        revoke: "إلغاء", right: "يمين", row: "صف", run: "تشغيل", saved: "تم الحفظ", security: "الأمان",
+        select: "اختر", send: "إرسال", sent: "أُرسل", session: "جلسة", sessions: "الجلسات", short: "قصير",
+        show: "عرض", showing: "عرض", signs: "يسجّل", simulation: "محاكاة", single: "واحد", spends: "ينفق",
+        spent: "أُنفق", stops: "يوقف", strong: "قوي", successfully: "بنجاح", summary: "ملخص", suspending: "إيقاف",
+        system: "النظام", tab: "تبويب", take: "خذ", taken: "مسحوب", tap: "اضغط", than: "من", theme: "السمة",
+        they: "هم", tomorrow: "غدًا", tools: "أدوات", towels: "مناشف", track: "تابع", trainers: "المدربون",
+        trial: "تجريبي", type: "نوع", under: "ضمن", unfreeze: "إلغاء التجميد", unpaid: "غير مدفوع",
+        upcoming: "قادم", update: "تحديث", updates: "تحديثات", upgrades: "ترقيات", upload: "رفع",
+        visible: "ظاهر", wallets: "المحافظ الإلكترونية", warm: "دافئ", water: "مياه", way: "طريقة",
+        website: "الموقع الإلكتروني", weekly: "أسبوعي", working: "العمل", "check-ins": "تسجيلات الحضور",
+        "check-in": "تسجيل الحضور", accent: "لمسة لونية", accepted: "مقبول", account: "الحساب", activity: "النشاط",
+        adding: "إضافة", allow: "السماح", approves: "يوافق", apr: "أبريل", arabic: "العربية", bills: "الفواتير",
+        called: "تم الاتصال به", characters: "أحرف", line: "خط", me: "لي", mid: "منتصف", more: "المزيد",
+        proration: "احتساب نسبي", requires: "يتطلب", saturday: "السبت", sunday: "الأحد", thu: "الخميس",
+        thursday: "الخميس", tuesday: "الثلاثاء", wednesday: "الأربعاء", we: "نحن", his: "ـه", too: "أيضًا",
+        english: "الإنجليزية", fri: "الجمعة", sat: "السبت", ins: "تسجيلات", large: "كبير",
+        africa: "أفريقيا", al: "الـ", banque: "بنك", chrome: "كروم", el: "الـ", fawry: "فوري", galaxy: "جالاكسي",
+        gmail: "جيميل", gomhoria: "الجمهورية", iphone: "آيفون", mansoura: "المنصورة", mansurah: "المنصورة",
+        mashaya: "المشاية", misr: "مصر", mostafa: "مصطفى", samsung: "سامسونج", windows: "ويندوز",
+        wahba: "وهبة", zaki: "زكي", instapay: "إنستاباي", colors: "الألوان", go: "اذهب",
+        landing: "الترحيبية", logo: "الشعار", mobility: "تمارين المرونة", once: "مرة واحدة", px: "بكسل",
+        st: "شارع", surfaces: "الأسطح"
+    });
 
     const originalText = new WeakMap();
     const originalInputValues = new WeakMap();
@@ -291,13 +366,11 @@
     function translate(key, language) {
         const selectedLanguage = language || getLanguage();
         if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(key) || /^(?:https?:\/\/|www\.)/i.test(key)) return key;
-        if (translations[selectedLanguage][key] || translations.en[key]) {
-            return translations[selectedLanguage][key] || translations.en[key];
-        }
+        if (translations[selectedLanguage][key]) return translations[selectedLanguage][key];
         if (selectedLanguage === "en") return key;
         const phrase = phrases[key];
         if (phrase) return phrase;
-        if (/^e\.g\.\s*/i.test(key)) return key.replace(/^e\.g\.\s*/i, "مثال: ");
+        if (/^e\.g\.\s*/i.test(key)) return `مثال: ${translate(key.replace(/^e\.g\.\s*/i, ""), selectedLanguage)}`;
         if (/^EN\s*\/\s*AR$/i.test(key)) return "الإنجليزية / العربية";
         const protectedCodes = [];
         const textWithProtectedCodes = key.replace(/\b[A-Z]{1,5}-\d{1,6}\b/g, (code) => {
@@ -313,6 +386,7 @@
                 if (possessiveWords[root]) return possessiveWords[root];
                 if (root === "it") return "إنه";
                 if (Object.prototype.hasOwnProperty.call(words, root)) return words[root];
+                return possessive[1];
             }
             const lower = word.toLowerCase().replace(/[’']/g, "");
             return Object.prototype.hasOwnProperty.call(words, lower) ? words[lower] : word;
@@ -352,6 +426,11 @@
         document.querySelectorAll("[aria-label]").forEach((element) => {
             if (!element.dataset.i18nAriaLabel) element.dataset.i18nAriaLabel = element.getAttribute("aria-label");
             element.setAttribute("aria-label", translate(element.dataset.i18nAriaLabel, language));
+        });
+
+        document.querySelectorAll("[alt]").forEach((element) => {
+            if (!element.dataset.i18nAlt) element.dataset.i18nAlt = element.getAttribute("alt");
+            element.setAttribute("alt", translate(element.dataset.i18nAlt, language));
         });
 
         document.querySelectorAll("[data-i18n-value]").forEach((element) => {
