@@ -71,6 +71,7 @@
         "log in": "تسجيل الدخول",
         "Login": "تسجيل الدخول",
         "Log out": "تسجيل الخروج",
+        "Gym Website": "الموقع الإلكتروني الخاص بصالتك الرياضية",
         "Daily check-in log across your gym. Only IDs with attendance access see this page.": "سجل الحضور اليومي في صالتك الرياضية. لا يمكن رؤية هذه الصفحة إلا للمعرّفات المصرّح لها بالاطلاع على الحضور.",
         "Export today": "تصدير بيانات اليوم",
         "Export": "تصدير",
