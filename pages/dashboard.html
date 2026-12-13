@@ -19,20 +19,33 @@
                 margin-bottom: 24px;
             }
             .gym-website-card__copy {
+                display: flex;
+                align-items: center;
+                gap: 12px;
                 min-width: 220px;
             }
+            .gym-website-card__logo {
+                width: 40px;
+                height: 40px;
+                flex-shrink: 0;
+                border-radius: var(--radius-sm);
+                border: 1px solid var(--border-color);
+                background: var(--sidebar-bg);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                overflow: hidden;
+                padding: 4px;
+            }
+            .gym-website-card__logo img {
+                width: 100%;
+                height: 100%;
+                object-fit: contain;
+                display: block;
+            }
             .gym-website-card__title {
-                margin-bottom: 6px;
+                margin-bottom: 0;
                 font-size: 16px;
-            }
-            .gym-website-card__url {
-                color: var(--text-muted);
-                font-size: 13px;
-                overflow-wrap: anywhere;
-            }
-            .gym-website-card__url[data-published="true"] {
-                direction: ltr;
-                text-align: left;
             }
             .gym-website-card__status {
                 color: var(--yellow-text);
@@ -100,8 +113,10 @@
 
                 <section class="card gym-website-card" aria-labelledby="gym-website-title">
                     <div class="gym-website-card__copy">
+                        <div class="gym-website-card__logo">
+                            <img src="../assets/gymos-logo-square.svg" alt="Gym logo" />
+                        </div>
                         <h2 class="gym-website-card__title" id="gym-website-title">Gym Website</h2>
-                        <p class="gym-website-card__url" id="gym-website-url" aria-live="polite">https://gymos-0ptic.vercel.app/Gyms/galaxy-gym-landing</p>
                     </div>
                     <div class="gym-website-card__actions">
                         <button class="btn btn-primary" id="gym-website-open" type="button">Open</button>
@@ -603,13 +618,10 @@
             }
 
             document.addEventListener("DOMContentLoaded", () => {
-                const websiteUrlElement = document.getElementById("gym-website-url");
                 const openWebsiteButton = document.getElementById("gym-website-open");
                 const copyWebsiteButton = document.getElementById("gym-website-copy");
                 const gymWebsiteUrl = "https://gymos-0ptic.vercel.app/Gyms/galaxy-gym-landing";
 
-                websiteUrlElement.textContent = gymWebsiteUrl;
-                websiteUrlElement.dataset.published = "true";
                 openWebsiteButton.addEventListener("click", () => {
                     window.open(gymWebsiteUrl, "_blank", "noopener,noreferrer");
                 });
