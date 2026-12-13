@@ -22,18 +22,6 @@
                 <a href="#main-page" class="top-nav__logo">
                     <img src="assets/gymos-logo.svg" alt="Optic GymOS" />
                 </a>
-                <button
-                    type="button"
-                    class="top-nav__toggle"
-                    aria-label="Toggle navigation menu"
-                    aria-expanded="false"
-                    aria-controls="primaryNav">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M4 7h16" />
-                        <path d="M4 12h16" />
-                        <path d="M4 17h16" />
-                    </svg>
-                </button>
                 <nav id="primaryNav" class="top-nav__links" aria-label="Primary navigation">
                     <a href="#main-page" class="active" data-nav-target="main-page">Main Page</a>
                     <a href="#knowledge" data-nav-target="knowledge">Knowledge</a>
@@ -366,8 +354,6 @@
         <script>
             (function () {
                 const navLinks = Array.from(document.querySelectorAll(".top-nav__links a[data-nav-target]"));
-                const navMenu = document.getElementById("primaryNav");
-                const navToggle = document.querySelector(".top-nav__toggle");
                 const sections = navLinks
                     .map((link) => ({
                         id: link.getAttribute("data-nav-target"),
@@ -379,29 +365,6 @@
                 function setActive(id) {
                     navLinks.forEach((link) => {
                         link.classList.toggle("active", link.getAttribute("data-nav-target") === id);
-                    });
-                }
-
-                function closeMenu() {
-                    if (!navMenu || !navToggle) return;
-                    navMenu.classList.remove("is-open");
-                    navToggle.setAttribute("aria-expanded", "false");
-                }
-
-                if (navToggle && navMenu) {
-                    navToggle.addEventListener("click", () => {
-                        const isOpen = navMenu.classList.toggle("is-open");
-                        navToggle.setAttribute("aria-expanded", String(isOpen));
-                    });
-
-                    navMenu.querySelectorAll("a").forEach((link) => {
-                        link.addEventListener("click", closeMenu);
-                    });
-
-                    document.addEventListener("click", (event) => {
-                        if (!navMenu.classList.contains("is-open")) return;
-                        if (navMenu.contains(event.target) || navToggle.contains(event.target)) return;
-                        closeMenu();
                     });
                 }
 
