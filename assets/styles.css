@@ -731,8 +731,8 @@ body {
 
 @media (max-width: 600px) {
   .top-nav__links .top-nav__signup {
-    padding: 7px 14px;
-    font-size: 12.5px;
+    padding: 7px 10px 7px 10px;
+    font-size: 0.6rem;
   }
 
   .top-nav__logo img {
@@ -1307,7 +1307,9 @@ html {
   color: var(--gold-hi);
   text-decoration: none;
   text-shadow: 0 2px 14px rgba(235, 189, 75, 0.28);
-  transition: color 0.2s var(--ease), text-shadow 0.2s var(--ease);
+  transition:
+    color 0.2s var(--ease),
+    text-shadow 0.2s var(--ease);
 }
 
 .site-footer__credit-brand:hover {
