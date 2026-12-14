@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
     <head>
         <!-- الجزء الأول: ربط ملفات المشروع والتنسيقات الخاصة بالصفحة -->
+        <script src="../js/demo-mode.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -1826,7 +1827,18 @@
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
         <script>
-            const SETTINGS_STORAGE_KEY = "gym_settings_data";
+            const SETTINGS_STORAGE_KEY = window.GYM_DEMO
+                ? window.GYM_DEMO.storageKey("gym_settings_data")
+                : "gym_settings_data";
+            const USER_ROLE_STORAGE_KEY = window.GYM_DEMO
+                ? window.GYM_DEMO.storageKey("gym_user_role")
+                : "gym_user_role";
+            const TWOFA_ENABLED_KEY = window.GYM_DEMO
+                ? window.GYM_DEMO.storageKey("gym_twofa_enabled")
+                : "gym_twofa_enabled";
+            const TWOFA_PHONE_KEY = window.GYM_DEMO
+                ? window.GYM_DEMO.storageKey("gym_twofa_phone")
+                : "gym_twofa_phone";
             let toastTimer = null;
             const initialSettings = new Map();
             const branchHoursDrafts = {};
@@ -1873,6 +1885,23 @@
                     savedData[control.dataset.setting] = control.type === "checkbox" ? control.checked : control.value;
                 });
                 localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(savedData));
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                        if (savedData.gymName) ws.gymName = savedData.gymName;
+                        if (savedData.gymAddress) {
+                            ws.address = savedData.gymAddress;
+                            if (ws.branches && ws.branches[0]) ws.branches[0].address = savedData.gymAddress;
+                        }
+                        if (savedData.gymEmail) ws.email = savedData.gymEmail;
+                        if (savedData.gymPhone) {
+                            ws.contactNumbers = savedData.gymPhone
+                                .split("·")
+                                .map((s) => s.trim())
+                                .filter(Boolean);
+                        }
+                    });
+                    if (typeof renderSidebar === "function") renderSidebar();
+                }
                 showSaveToast();
             }
 
@@ -2040,10 +2069,10 @@
 
             function saveSecuritySettings() {
                 localStorage.setItem(
-                    "gym_twofa_enabled",
+                    TWOFA_ENABLED_KEY,
                     document.getElementById("twofa-status").dataset.enabled !== "false" ? "true" : "false"
                 );
-                localStorage.setItem("gym_twofa_phone", document.getElementById("twofa-phone").value);
+                localStorage.setItem(TWOFA_PHONE_KEY, document.getElementById("twofa-phone").value);
                 showSaveToast();
             }
 
@@ -2092,7 +2121,7 @@
             function saveTwoFactorPhone() {
                 const phone = document.getElementById("twofa-phone").value.trim();
                 if (!phone) return;
-                localStorage.setItem("gym_twofa_phone", phone);
+                localStorage.setItem(TWOFA_PHONE_KEY, phone);
                 togglePhoneEditor();
                 showSaveToast();
             }
@@ -2111,20 +2140,186 @@
                     `<p class="session-copy"><span class="lang-en" data-i18n="No active sessions">No active sessions</span><span class="lang-ar" lang="ar">لا توجد جلسات نشطة</span></p>`;
             }
 
+            function applyDemoSettingsPage() {
+                if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return false;
+                const ws = window.GYM_DEMO.getActiveWorkspace();
+                if (!ws) {
+                    window.location.href = "../signup.html?mode=demo";
+                    return true;
+                }
+                const esc = window.GYM_DEMO.escapeHtml;
+                const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
+                const savedData = getSettingsData();
+
+                // Populate gym identity from Demo signup/settings without touching Normal Mode defaults
+                const gymNameVal = savedData.gymName || ws.gymName || "";
+                const gymPhoneVal = savedData.gymPhone || (ws.contactNumbers || [ws.phone]).filter(Boolean).join(" · ");
+                const gymEmailVal = savedData.gymEmail || ws.email || "";
+                const gymAddressVal = savedData.gymAddress || ws.address || "";
+                const receiptVal = savedData.receiptFooter !== undefined ? savedData.receiptFooter : "";
+
+                const nameEl = document.getElementById("gym-name");
+                const ownerEl = document.getElementById("gym-owner");
+                const phoneEl = document.getElementById("gym-phone");
+                const emailEl = document.getElementById("gym-email");
+                const addrEl = document.getElementById("gym-address");
+                const receiptEl = document.getElementById("receipt-footer");
+                const logoMark = document.querySelector(".logo-mark");
+
+                if (nameEl) {
+                    nameEl.value = gymNameVal;
+                    nameEl.setAttribute("data-no-translate", "true");
+                    nameEl.dataset.userEdited = "true";
+                }
+                if (ownerEl) {
+                    ownerEl.value = `${ws.managerName} · OWN-01`;
+                    ownerEl.setAttribute("data-no-translate", "true");
+                }
+                if (phoneEl) {
+                    phoneEl.value = gymPhoneVal;
+                    phoneEl.setAttribute("data-no-translate", "true");
+                }
+                if (emailEl) {
+                    emailEl.value = gymEmailVal;
+                    emailEl.setAttribute("data-no-translate", "true");
+                }
+                if (addrEl) {
+                    addrEl.value = gymAddressVal;
+                    addrEl.setAttribute("data-no-translate", "true");
+                    addrEl.dataset.userEdited = "true";
+                }
+                if (receiptEl) {
+                    receiptEl.value = receiptVal;
+                    receiptEl.placeholder = isAr ? "أضف رسالة تذييل للإيصال..." : "Add a receipt footer message...";
+                    receiptEl.dataset.userEdited = "true";
+                }
+                if (logoMark) {
+                    const initials = String(gymNameVal || "GY")
+                        .trim()
+                        .split(/\s+/)
+                        .filter(Boolean)
+                        .map((w) => w.charAt(0).toUpperCase())
+                        .join("")
+                        .slice(0, 2);
+                    logoMark.setAttribute("data-no-translate", "true");
+                    logoMark.textContent = initials || "GY";
+                }
+
+                // Render only demo workspace branches (no hardcoded Mansoura/El Mashaya branches)
+                const branchGrid = document.getElementById("branch-grid");
+                const branches = Array.isArray(ws.branches) && ws.branches.length
+                    ? ws.branches
+                    : [{ id: "BR-1", name: "Branch 1", nameAr: "الفرع 1", address: gymAddressVal }];
+                if (branchGrid) {
+                    branchGrid.innerHTML = branches
+                        .map(
+                            (b, i) => `
+                        <article class="branch-card">
+                            <div class="branch-card-heading">
+                                <h3><span class="lang-en">${esc(b.name || `Branch ${i + 1}`)}</span><span class="lang-ar" lang="ar">${esc(b.nameAr || `الفرع ${i + 1}`)}</span></h3>
+                                <div class="branch-card-actions">
+                                    <span class="open-badge"><span class="lang-en">Open</span><span class="lang-ar" lang="ar">مفتوح</span></span>
+                                    <button class="text-button" type="button" onclick="toggleBranchEdit(this)"><span class="lang-en">Edit</span><span class="lang-ar" lang="ar">تعديل</span></button>
+                                </div>
+                            </div>
+                            <p data-no-translate="true">${esc(b.address || gymAddressVal || "—")}</p>
+                            <div class="branch-edit-note" hidden><span class="lang-en">Set weekly opening hours below.</span><span class="lang-ar" lang="ar">حدّد ساعات العمل الأسبوعية أدناه.</span></div>
+                        </article>`
+                        )
+                        .join("");
+                }
+
+                const hoursSelect = document.getElementById("hours-branch");
+                if (hoursSelect) {
+                    hoursSelect.innerHTML = branches
+                        .map((b, i) => `<option value="Branch ${i + 1}">${esc(b.name || `Branch ${i + 1}`)}</option>`)
+                        .join("");
+                }
+
+                // Render single clean active session for current browser in Demo Mode
+                const sessionsList = document.getElementById("sessions-list");
+                if (sessionsList) {
+                    sessionsList.innerHTML = `
+                        <div class="session-row current-session" data-no-translate="true">
+                            <div class="session-copy">
+                                <strong>${isAr ? "المتصفح الحالي · وضع الديمو" : "Current Browser · Demo Mode"}</strong>
+                                <span>${isAr ? "نشط الآن" : "Active now"}</span>
+                            </div>
+                            <div class="session-actions">
+                                <span class="current-badge">${isAr ? "هذا الجهاز" : "This device"}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                const twofaPhone = document.getElementById("twofa-phone");
+                if (twofaPhone && !localStorage.getItem(TWOFA_PHONE_KEY)) {
+                    twofaPhone.value = ws.phone || "";
+                }
+
+                return false;
+            }
+
+            function applySettingsTabAccess(role) {
+                const hasFullSettings = Boolean(
+                    role &&
+                        (role.id === "OWN-01" ||
+                            role.roleKey === "owner" ||
+                            (Array.isArray(role.access) && role.access.includes("Settings")))
+                );
+
+                document.getElementById("settings-app").hidden = false;
+                document.getElementById("settings-denied").hidden = true;
+
+                const adminOnlyPanels = [
+                    "settings-gym",
+                    "settings-branches",
+                    "settings-payments",
+                    "settings-notifications",
+                    "settings-security"
+                ];
+
+                document.querySelectorAll(".settings-tab").forEach((tab) => {
+                    const targetPanelId = tab.getAttribute("aria-controls");
+                    const isRestricted = !hasFullSettings && adminOnlyPanels.includes(targetPanelId);
+                    tab.hidden = isRestricted;
+                    tab.style.display = isRestricted ? "none" : "";
+                });
+
+                if (!hasFullSettings) {
+                    adminOnlyPanels.forEach((id) => {
+                        const panel = document.getElementById(id);
+                        if (panel) panel.hidden = true;
+                    });
+                    const prefTab = document.querySelector('.settings-tab[aria-controls="settings-preferences"]');
+                    if (prefTab) {
+                        showSettingsTab(prefTab, "settings-preferences");
+                    }
+                    const headerDesc = document.querySelector("#settings-app .page-header p");
+                    if (headerDesc) {
+                        headerDesc.innerHTML =
+                            '<span class="lang-en">Appearance and interface language preferences.</span>' +
+                            '<span class="lang-ar" lang="ar">إعدادات المظهر ولغة الواجهة الخاصة بحسابك.</span>';
+                    }
+                }
+            }
+
             document.addEventListener("gym:languagechange", updateLanguageButtons);
             document.addEventListener("DOMContentLoaded", () => {
-                const roleId = localStorage.getItem("gym_user_role") || "OWN-01";
-                const role = MOCK_DATA.roles[roleId];
-                if (!role || role.roleKey !== "owner") {
-                    document.getElementById("settings-app").hidden = true;
-                    document.getElementById("settings-denied").hidden = false;
+                if (applyDemoSettingsPage()) return;
+
+                if (window.GYM_STAFF_STORE && typeof window.GYM_STAFF_STORE.syncRoles === "function") {
+                    window.GYM_STAFF_STORE.syncRoles();
                 }
+                const roleId = localStorage.getItem(USER_ROLE_STORAGE_KEY) || "OWN-01";
+                const role = MOCK_DATA.roles[roleId];
+                applySettingsTabAccess(role);
                 restoreSettings();
                 loadBranchHours();
                 document.querySelectorAll(".hours-table input[type='checkbox']").forEach((toggle) => {
                     toggle.addEventListener("change", () => updateHoursAvailability(toggle));
                 });
-                const twoFactorEnabled = localStorage.getItem("gym_twofa_enabled");
+                const twoFactorEnabled = localStorage.getItem(TWOFA_ENABLED_KEY);
                 if (twoFactorEnabled === "false") {
                     const badge = document.getElementById("twofa-status");
                     badge.dataset.enabled = "false";
@@ -2133,7 +2328,7 @@
                 } else {
                     document.getElementById("twofa-status").dataset.enabled = "true";
                 }
-                const savedPhone = localStorage.getItem("gym_twofa_phone");
+                const savedPhone = localStorage.getItem(TWOFA_PHONE_KEY);
                 if (savedPhone) document.getElementById("twofa-phone").value = savedPhone;
                 document.querySelectorAll("[data-setting]").forEach((control) => {
                     initialSettings.set(
@@ -2148,6 +2343,7 @@
             });
 
             function updateSettingsLanguageValues() {
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) return;
                 const language = window.GYM_I18N.getLanguage();
                 const localizableDefaults = [
                     { id: "gym-name", en: "Optic Gym", ar: "أوبتيك جيم", key: "gymName" },

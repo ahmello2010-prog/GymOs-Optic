@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/demo-mode.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -474,34 +475,33 @@
                     Omar Tarek · M-0412
                 </p>
 
-                <form onsubmit="activateSubscription(event)">
+                <form id="add-sub-form" onsubmit="activateSubscription(event)">
+                    <div
+                        id="sub-no-plans-alert"
+                        data-no-translate="true"
+                        style="
+                            display: none;
+                            background: var(--yellow-bg);
+                            color: var(--yellow-text);
+                            border: 1px solid rgba(198, 158, 0, 0.32);
+                            padding: 12px 14px;
+                            border-radius: 8px;
+                            font-size: 13px;
+                            line-height: 1.6;
+                            margin-bottom: 14px;
+                            font-weight: 600;
+                        "></div>
                     <div class="form-group">
                         <label class="form-label">Plan</label>
-                        <select id="sub-plan-select" class="form-control" onchange="updateSubTotal()">
-                            <option value="450">Standard Plan · 450 EGP / month</option>
-                            <option value="1200">3-Month Plan · 1,200 EGP</option>
-                            <option value="2400">6-Month Plan · 2,400 EGP</option>
-                            <option value="4200">Yearly · 4,200 EGP</option>
-                        </select>
+                        <select id="sub-plan-select" class="form-control" onchange="updateSubTotal()" data-no-translate="true"></select>
                     </div>
-                    <div class="two-col-grid" style="margin-bottom: 0">
-                        <div class="form-group">
-                            <label class="form-label">Start Date</label
-                            ><input type="text" class="form-control" value="28 Nov 2026" />
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label">Duration</label>
-                            <select class="form-control">
-                                <option>1 month</option>
-                                <option>3 months</option>
-                                <option>6 months</option>
-                                <option>12 months</option>
-                            </select>
-                        </div>
+                    <div class="form-group">
+                        <label class="form-label">Start Date</label>
+                        <input type="text" id="sub-start-date" class="form-control" value="28 Nov 2026" />
                     </div>
                     <div class="form-group">
                         <label class="form-label">Payment Method</label>
-                        <select class="form-control">
+                        <select id="sub-payment-method" class="form-control">
                             <option>Cash</option>
                             <option>Card</option>
                             <option>Vodafone Cash</option>
@@ -511,14 +511,14 @@
                     <div style="display: flex; justify-content: space-between; align-items: center; margin: 12px 0">
                         <div>
                             <span class="form-label">TOTAL</span
-                            ><strong id="sub-total-amount" style="font-size: 22px">450 EGP</strong>
+                            ><strong id="sub-total-amount" style="font-size: 22px" data-no-translate="true">0 EGP</strong>
                         </div>
-                        <span style="font-size: 12px; color: var(--text-muted)">ends 28 Dec 2026</span>
+                        <span id="sub-ends-label" style="font-size: 12px; color: var(--text-muted)" data-no-translate="true">—</span>
                     </div>
                     <div
                         style="
                             background: var(--bg-subtle);
-                            color: var(--sidebar-bg);
+                            color: var(--text-dark);
                             padding: 10px;
                             border-radius: 8px;
                             font-size: 12px;
@@ -529,7 +529,7 @@
                         Activates immediately and appears in Payments.
                     </div>
                     <div style="display: flex; gap: 10px">
-                        <button type="submit" class="btn btn-primary" style="flex: 1">Add subscription</button>
+                        <button type="submit" id="sub-submit-btn" class="btn btn-primary" style="flex: 1">Add subscription</button>
                         <button
                             type="button"
                             class="btn btn-outline"
@@ -590,40 +590,256 @@
                     <button class="btn btn-outline" style="flex: 1" onclick="closeModal('modal-delete-member')">
                         Cancel
                     </button>
-                    <a href="members.html" class="btn btn-danger" style="flex: 1">Delete member</a>
+                    <a href="members.html" class="btn btn-danger" style="flex: 1" onclick="confirmDeleteMember(event)">Delete member</a>
                 </div>
             </div>
         </div>
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
         <script>
-            let currentMember = MOCK_DATA.members[0];
+            let currentMember = MOCK_DATA.members[0] || null;
+
+            function syncCurrentMemberToDemo() {
+                if (!currentMember) return;
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                        const idx = ws.members.findIndex((m) => m.id === currentMember.id);
+                        if (idx >= 0) {
+                            ws.members[idx] = { ...currentMember };
+                        }
+                    });
+                    return;
+                }
+                if (window.GYM_ATTENDANCE_STORE) {
+                    const idx = MOCK_DATA.members.findIndex((m) => m.id === currentMember.id);
+                    if (idx >= 0) {
+                        MOCK_DATA.members[idx] = { ...currentMember };
+                    }
+                    window.GYM_ATTENDANCE_STORE.saveMembers(MOCK_DATA.members);
+                }
+            }
+
+            function renderDemoMemberDetails() {
+                if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode() || !currentMember) return;
+                const ws = window.GYM_DEMO.getActiveWorkspace();
+                const esc = window.GYM_DEMO.escapeHtml;
+                const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
+
+                const memberCheckins = ((ws && ws.checkins) || []).filter((c) => c.memberId === currentMember.id);
+                const memberPayments = ((ws && ws.payments) || []).filter((p) => p.memberId === currentMember.id || p.member === currentMember.name);
+                const memberSubs = Array.isArray(currentMember.subscriptions) ? currentMember.subscriptions : [];
+
+                // Overview stats
+                const overviewStats = document.querySelectorAll("#ptab-overview .stat-card");
+                if (overviewStats.length >= 3) {
+                    overviewStats[0].querySelector(".stat-value").textContent = String(memberCheckins.length);
+                    overviewStats[0].querySelector(".stat-sub").textContent = isAr ? "هذا الشهر" : "This month";
+                    overviewStats[1].querySelector(".stat-sub").textContent =
+                        currentMember.lastVisit === "Never"
+                            ? isAr
+                                ? "لم يزر بعد"
+                                : "No visits yet"
+                            : isAr
+                              ? "آخر تسجيل دخول"
+                              : "Latest check-in";
+                    const planSub = overviewStats[2].querySelector(".stat-sub");
+                    if (planSub) {
+                        planSub.style.color = currentMember.status === "Active" ? "var(--green-text)" : "var(--text-muted)";
+                        planSub.textContent =
+                            currentMember.status === "Active"
+                                ? isAr
+                                    ? "اشتراك نشط"
+                                    : "Active subscription"
+                                : isAr
+                                  ? "لا يوجد اشتراك نشط"
+                                  : "No active subscription";
+                    }
+                }
+
+                // Current subscription card in overview
+                const subCard = document.querySelector("#ptab-overview .two-col-grid > .card:first-child");
+                if (subCard) {
+                    const badge = subCard.querySelector(".badge");
+                    const h3 = subCard.querySelector("h3");
+                    const desc = subCard.querySelector("p");
+                    if (badge) {
+                        badge.outerHTML = renderStatusBadge(currentMember.status);
+                    }
+                    if (h3) {
+                        h3.setAttribute("data-no-translate", "true");
+                        h3.textContent = currentMember.plan && currentMember.plan !== "None"
+                            ? currentMember.plan
+                            : isAr
+                              ? "لا يوجد اشتراك"
+                              : "No subscription";
+                    }
+                    if (desc) {
+                        desc.setAttribute("data-no-translate", "true");
+                        desc.textContent = memberSubs.length
+                            ? `${memberSubs[0].amount || ""} · ${memberSubs[0].started || ""}`
+                            : isAr
+                              ? "أضف اشتراكًا للعضو ليتمكن من تسجيل الدخول."
+                              : "Add a subscription so this member can check in.";
+                    }
+                }
+
+                // Recent check-ins table in overview
+                const recentCheckinsTable = document.querySelector("#ptab-overview .two-col-grid > .card:last-child table");
+                if (recentCheckinsTable) {
+                    recentCheckinsTable.innerHTML = memberCheckins.length
+                        ? `<tbody>${memberCheckins
+                              .slice(0, 5)
+                              .map(
+                                  (c) =>
+                                      `<tr><td data-no-translate="true">${esc(c.date)}</td><td data-no-translate="true">${esc(
+                                          c.time
+                                      )}</td><td style="text-align:right">${esc(c.method || "Manual")}</td></tr>`
+                              )
+                              .join("")}</tbody>`
+                        : `<tbody>${window.GYM_DEMO.getEmptyRowHtml(3, "No check-ins yet.", "لا توجد تسجيلات حضور بعد.")}</tbody>`;
+                }
+
+                // Last payments table in overview
+                const overviewPaymentsTable = document.querySelector("#ptab-overview > .card.table-container table");
+                if (overviewPaymentsTable) {
+                    overviewPaymentsTable.innerHTML = memberPayments.length
+                        ? `<tbody>${memberPayments
+                              .slice(0, 5)
+                              .map(
+                                  (p) =>
+                                      `<tr><td data-no-translate="true">${esc(p.date)}</td><td>${esc(p.plan)}</td><td><strong>${esc(
+                                          p.amount
+                                      )}</strong></td><td style="text-align:right">${renderStatusBadge(p.status || "Paid")}</td></tr>`
+                              )
+                              .join("")}</tbody>`
+                        : `<tbody>${window.GYM_DEMO.getEmptyRowHtml(4, "No payments recorded yet.", "لا توجد مدفوعات مسجلة بعد.")}</tbody>`;
+                }
+
+                // Subscriptions tab
+                const subsTbody = document.querySelector("#ptab-subs tbody");
+                if (subsTbody) {
+                    const subHref = window.GYM_DEMO.withMode(`subscription-details.html?id=${encodeURIComponent(currentMember.id)}`);
+                    subsTbody.innerHTML = memberSubs.length
+                        ? memberSubs
+                              .map(
+                                  (s) =>
+                                      `<tr><td>${esc(s.plan)}</td><td data-no-translate="true">${esc(
+                                          s.started
+                                      )}</td><td data-no-translate="true">${esc(s.ended || "—")}</td><td>${renderStatusBadge(
+                                          s.status || "Active"
+                                      )}</td><td><a href="${subHref}" style="color:var(--primary-btn); font-weight:600; text-decoration:none">Details</a></td></tr>`
+                              )
+                              .join("")
+                        : window.GYM_DEMO.getEmptyRowHtml(5, "No subscriptions yet.", "لا توجد اشتراكات بعد.");
+                }
+
+                // Check-ins tab
+                const checkinsTbody = document.querySelector("#ptab-checkins tbody");
+                if (checkinsTbody) {
+                    checkinsTbody.innerHTML = memberCheckins.length
+                        ? memberCheckins
+                              .map(
+                                  (c) =>
+                                      `<tr><td data-no-translate="true">${esc(c.date)}</td><td data-no-translate="true">${esc(
+                                          c.time
+                                      )}</td><td>${esc(c.method || "Manual")}</td><td>${esc(c.branch || "Branch 1")}</td></tr>`
+                              )
+                              .join("")
+                        : window.GYM_DEMO.getEmptyRowHtml(4, "No check-ins recorded yet.", "لا توجد عمليات حضور مسجلة بعد.");
+                }
+
+                // Payments tab
+                const paymentsTbody = document.querySelector("#ptab-payments tbody");
+                if (paymentsTbody) {
+                    paymentsTbody.innerHTML = memberPayments.length
+                        ? memberPayments
+                              .map(
+                                  (p) =>
+                                      `<tr><td data-no-translate="true">${esc(p.date)}</td><td>${esc(p.plan)}</td><td>${esc(
+                                          p.method
+                                      )}</td><td><strong>${esc(p.amount)}</strong></td><td>${renderStatusBadge(
+                                          p.status || "Paid"
+                                      )}</td></tr>`
+                              )
+                              .join("")
+                        : window.GYM_DEMO.getEmptyRowHtml(5, "No payments recorded yet.", "لا توجد مدفوعات مسجلة بعد.");
+                }
+            }
 
             function loadMemberProfile() {
+                const isDemo = window.GYM_DEMO && window.GYM_DEMO.isDemoMode();
+                if (isDemo && !window.GYM_DEMO.getActiveWorkspace()) {
+                    window.location.href = "../signup.html?mode=demo";
+                    return;
+                }
+
                 const params = new URLSearchParams(window.location.search);
                 const id = params.get("id");
                 if (id) {
                     const found = MOCK_DATA.members.find((m) => m.id === id);
                     if (found) currentMember = found;
+                } else {
+                    currentMember = MOCK_DATA.members[0] || null;
+                }
+
+                if (!currentMember) {
+                    const viewProfile = document.getElementById("view-profile");
+                    const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
+                    const membersHref = window.GYM_DEMO ? window.GYM_DEMO.withMode("members.html") : "members.html";
+                    if (viewProfile) {
+                        viewProfile.innerHTML = `
+                            <div class="page-header">
+                                <div>
+                                    <a href="${membersHref}" style="font-size: 13px; color: var(--primary-btn); text-decoration: none; font-weight: 600" data-no-translate="true">${isAr ? "← الأعضاء" : "← Members"}</a>
+                                    <h1 style="margin-top: 6px" data-no-translate="true">${isAr ? "ملف العضو" : "Member Profile"}</h1>
+                                </div>
+                            </div>
+                            <div class="card" style="text-align: center; padding: 48px 24px;" data-no-translate="true">
+                                <h2 style="margin-bottom: 8px">${isAr ? "لا يوجد أعضاء مسجلون بعد" : "No members added yet"}</h2>
+                                <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px">${
+                                    isAr
+                                        ? "أضف أول عضو في مساحة عمل الديمو من صفحة الأعضاء لعرض ملفه الشخصي وإدارة اشتراكاته."
+                                        : "Add your first member from the Members page to view their profile and manage subscriptions."
+                                }</p>
+                                <a href="${membersHref}" class="btn btn-primary">${isAr ? "الذهاب إلى صفحة الأعضاء" : "Go to Members"}</a>
+                            </div>
+                        `;
+                    }
+                    return;
                 }
 
                 const initials = window.GYM_I18N.getInitials(currentMember.name);
-                document.getElementById("prof-title-name").textContent = currentMember.name;
-                document.getElementById("prof-card-name").textContent = currentMember.name;
+                const titleEl = document.getElementById("prof-title-name");
+                const cardNameEl = document.getElementById("prof-card-name");
+                titleEl.setAttribute("data-no-translate", "true");
+                cardNameEl.setAttribute("data-no-translate", "true");
+                titleEl.textContent = currentMember.name;
+                cardNameEl.textContent = currentMember.name;
+                document.getElementById("prof-initials").setAttribute("data-no-translate", "true");
                 document.getElementById("prof-initials").textContent = initials;
                 document.getElementById("prof-status-badge").innerHTML = renderStatusBadge(currentMember.status);
+                document.getElementById("prof-sub-info").setAttribute("data-no-translate", "true");
                 document.getElementById("prof-sub-info").textContent =
-                    `${currentMember.id} · Joined ${currentMember.joined || "14 Mar 2025"} · ${currentMember.branch || "Branch 1"}`;
+                    `${currentMember.id} · Joined ${currentMember.joined || "Today"} · ${currentMember.branch || "Branch 1"}`;
+                document.getElementById("prof-phone").setAttribute("data-no-translate", "true");
                 document.getElementById("prof-phone").textContent = currentMember.phone;
+                document.getElementById("prof-email").setAttribute("data-no-translate", "true");
                 document.getElementById("prof-email").textContent = currentMember.email || "Not provided";
+                document.getElementById("prof-emergency").setAttribute("data-no-translate", "true");
                 document.getElementById("prof-emergency").textContent = currentMember.emergency || "Not provided";
+                document.getElementById("prof-notes").setAttribute("data-no-translate", "true");
                 document.getElementById("prof-notes").textContent = currentMember.notes || "No notes yet.";
                 document.getElementById("prof-last-visit").textContent = currentMember.lastVisit;
                 document.getElementById("prof-current-plan").textContent =
                     currentMember.status === "Expired" ? "None" : currentMember.plan;
+                document.getElementById("sub-modal-member").setAttribute("data-no-translate", "true");
                 document.getElementById("sub-modal-member").textContent = `${currentMember.name} · ${currentMember.id}`;
                 document.getElementById("freeze-modal-title").textContent = `Freeze ${currentMember.name.split(" ")[0]}'s membership?`;
                 document.getElementById("delete-modal-title").textContent = `Delete ${currentMember.name}?`;
+
+                if (isDemo) {
+                    renderDemoMemberDetails();
+                }
             }
 
             function switchProfileTab(btn, panelId) {
@@ -634,6 +850,7 @@
             }
 
             function openEditMode() {
+                if (!currentMember) return;
                 const emergencyParts = (currentMember.emergency || "").split("·").map((s) => s.trim());
                 document.getElementById("edit-breadcrumb").textContent = `‹ Members / ${currentMember.name}`;
                 document.getElementById("edit-sub-info").textContent = `${currentMember.id} · changes apply to all branches`;
@@ -653,6 +870,7 @@
 
             function saveMemberEdits(e) {
                 e.preventDefault();
+                if (!currentMember) return;
                 currentMember.name = document.getElementById("edit-name").value;
                 currentMember.phone = document.getElementById("edit-phone").value;
                 currentMember.email = document.getElementById("edit-email").value;
@@ -662,31 +880,218 @@
                 const emPhone = document.getElementById("edit-emergency-phone").value.trim();
                 currentMember.emergency = [emName, emPhone].filter(Boolean).join(" · ");
                 currentMember.notes = document.getElementById("edit-notes").value;
+                syncCurrentMemberToDemo();
                 loadMemberProfile();
                 switchView("view-profile");
             }
 
+            function getAvailableActivePlans() {
+                if (window.GYM_PLANS_STORE) {
+                    return window.GYM_PLANS_STORE.getActivePlans();
+                }
+                return (MOCK_DATA.plans || []).filter((p) => p && p.status !== "Hidden");
+            }
+
+            function formatPlanDurationLabel(duration) {
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const raw = String(duration || "1 month").trim();
+                if (!isAr) return raw;
+                const arMap = {
+                    "1 month": "شهر واحد",
+                    "3 months": "3 أشهر",
+                    "6 months": "6 أشهر",
+                    "12 months": "12 شهرًا"
+                };
+                return arMap[raw] || raw;
+            }
+
+            function populateSubscriptionPlanOptions() {
+                const select = document.getElementById("sub-plan-select");
+                const alertBox = document.getElementById("sub-no-plans-alert");
+                const submitBtn = document.getElementById("sub-submit-btn");
+                const startDateInput = document.getElementById("sub-start-date");
+                if (!select) return;
+
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
+                const plans = getAvailableActivePlans();
+
+                if (startDateInput && window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    startDateInput.value = window.GYM_DEMO.formatShortDate();
+                }
+
+                if (!plans.length) {
+                    select.innerHTML = `<option value="" disabled selected>${
+                        isAr ? "لا توجد باقات متاحة — يجب إضافة باقة أولًا" : "No plans available — add a plan first"
+                    }</option>`;
+                    select.disabled = true;
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.style.opacity = "0.5";
+                        submitBtn.style.cursor = "not-allowed";
+                    }
+                    if (alertBox) {
+                        const canManage = window.GYM_PLANS_STORE && window.GYM_PLANS_STORE.canManagePlans();
+                        const subsHref = window.GYM_DEMO ? window.GYM_DEMO.withMode("subscriptions.html") : "subscriptions.html";
+                        alertBox.style.display = "block";
+                        alertBox.innerHTML = isAr
+                            ? `لا يمكن إضافة اشتراك لعدم وجود باقات مضافة حاليًا. يجب على مدير الجيم إضافة باقة أولًا من قسم <strong>الاشتراكات</strong>.${
+                                  canManage
+                                      ? `<div style="margin-top:8px;"><a href="${subsHref}" style="color:inherit; text-decoration:underline;">الذهاب إلى الاشتراكات لإضافة باقة ←</a></div>`
+                                      : ""
+                              }`
+                            : `Cannot add a subscription because no plans exist yet. The gym manager must add a plan in <strong>Subscriptions</strong> first.${
+                                  canManage
+                                      ? `<div style="margin-top:8px;"><a href="${subsHref}" style="color:inherit; text-decoration:underline;">Go to Subscriptions to add a plan →</a></div>`
+                                      : ""
+                              }`;
+                    }
+                    document.getElementById("sub-total-amount").textContent = "0 EGP";
+                    const endsLabel = document.getElementById("sub-ends-label");
+                    if (endsLabel) endsLabel.textContent = "—";
+                    return;
+                }
+
+                select.disabled = false;
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.style.opacity = "";
+                    submitBtn.style.cursor = "";
+                }
+                if (alertBox) alertBox.style.display = "none";
+
+                select.innerHTML = plans
+                    .map(
+                        (p) =>
+                            `<option value="${esc(p.id)}" data-name="${esc(p.name)}" data-price="${Number(p.price || 0)}" data-duration="${esc(
+                                p.duration || "1 month"
+                            )}">${esc(p.name)} · ${Number(p.price || 0).toLocaleString()} EGP (${esc(
+                                formatPlanDurationLabel(p.duration || "1 month")
+                            )})</option>`
+                    )
+                    .join("");
+                updateSubTotal();
+            }
+
             function updateSubTotal() {
-                const price = document.getElementById("sub-plan-select").value;
-                document.getElementById("sub-total-amount").textContent = price + " EGP";
+                const select = document.getElementById("sub-plan-select");
+                const selectedOpt = select && select.options[select.selectedIndex];
+                const endsLabel = document.getElementById("sub-ends-label");
+                if (!selectedOpt || !selectedOpt.value) {
+                    document.getElementById("sub-total-amount").textContent = "0 EGP";
+                    if (endsLabel) endsLabel.textContent = "—";
+                    return;
+                }
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const price = Number(selectedOpt.getAttribute("data-price") || 0);
+                const duration = selectedOpt.getAttribute("data-duration") || "1 month";
+                document.getElementById("sub-total-amount").textContent = price.toLocaleString() + " EGP";
+                if (endsLabel) {
+                    const durationTxt = formatPlanDurationLabel(duration);
+                    endsLabel.textContent = isAr ? `مدة الباقة: ${durationTxt}` : `Plan duration: ${durationTxt}`;
+                }
             }
 
             function activateSubscription(e) {
                 e.preventDefault();
+                if (!currentMember) return;
+                const plans = getAvailableActivePlans();
+                if (!plans.length) {
+                    populateSubscriptionPlanOptions();
+                    return;
+                }
+                const select = document.getElementById("sub-plan-select");
+                const selectedOpt = select && select.options[select.selectedIndex];
+                if (!selectedOpt || !selectedOpt.value) return;
+
+                const planId = selectedOpt.value;
+                const planName = selectedOpt.getAttribute("data-name") || selectedOpt.text.split("·")[0].trim();
+                const priceNum = Number(selectedOpt.getAttribute("data-price") || 0);
+                const amountVal = priceNum.toLocaleString() + " EGP";
+                const startDate =
+                    (document.getElementById("sub-start-date") && document.getElementById("sub-start-date").value.trim()) ||
+                    (window.GYM_DEMO ? window.GYM_DEMO.formatShortDate() : "Today");
+
                 currentMember.status = "Active";
-                currentMember.plan = "Standard Plan";
+                currentMember.plan = planName;
+                if (!Array.isArray(currentMember.subscriptions)) currentMember.subscriptions = [];
+                currentMember.subscriptions.unshift({
+                    plan: planName,
+                    amount: amountVal,
+                    started: startDate,
+                    ended: "—",
+                    status: "Active"
+                });
+
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                const roleKeyName = isDemo ? window.GYM_DEMO.storageKey("gym_user_role") : "gym_user_role";
+                const currentStaffId = localStorage.getItem(roleKeyName) || "OWN-01";
+                const payMethod =
+                    (document.getElementById("sub-payment-method") && document.getElementById("sub-payment-method").value) || "Cash";
+
+                if (isDemo) {
+                    window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                        const idx = ws.members.findIndex((m) => m.id === currentMember.id);
+                        if (idx >= 0) ws.members[idx] = { ...currentMember };
+                        const planIdx = (ws.plans || []).findIndex((p) => p.id === planId);
+                        if (planIdx >= 0) {
+                            ws.plans[planIdx].activeMembers = Number(ws.plans[planIdx].activeMembers || 0) + 1;
+                        }
+                        ws.payments.unshift({
+                            id: "PAY-" + (ws.payments.length + 1),
+                            memberId: currentMember.id,
+                            member: currentMember.name,
+                            plan: planName,
+                            amount: priceNum,
+                            method: payMethod,
+                            date: startDate,
+                            staff: currentStaffId,
+                            status: "Paid"
+                        });
+                    });
+                } else {
+                    syncCurrentMemberToDemo();
+                    if (window.GYM_PLANS_STORE) {
+                        const allPlans = window.GYM_PLANS_STORE.getPlans();
+                        const planIdx = allPlans.findIndex((p) => p.id === planId);
+                        if (planIdx >= 0) {
+                            allPlans[planIdx].activeMembers = Number(allPlans[planIdx].activeMembers || 0) + 1;
+                            window.GYM_PLANS_STORE.savePlans(allPlans);
+                        }
+                    }
+                }
                 loadMemberProfile();
                 closeModal("modal-add-sub");
             }
 
             function confirmFreeze() {
+                if (!currentMember) return;
                 currentMember.status = "Frozen";
+                syncCurrentMemberToDemo();
                 loadMemberProfile();
                 closeModal("modal-freeze-member");
                 switchView("view-profile");
             }
 
-            document.addEventListener("DOMContentLoaded", loadMemberProfile);
+            function confirmDeleteMember(e) {
+                if (!currentMember) return;
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    e.preventDefault();
+                    window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                        ws.members = ws.members.filter((m) => m.id !== currentMember.id);
+                    });
+                    window.location.href = window.GYM_DEMO.withMode("members.html");
+                } else if (window.GYM_ATTENDANCE_STORE) {
+                    MOCK_DATA.members = MOCK_DATA.members.filter((m) => m.id !== currentMember.id);
+                    window.GYM_ATTENDANCE_STORE.saveMembers(MOCK_DATA.members);
+                }
+            }
+
+            document.addEventListener("DOMContentLoaded", () => {
+                loadMemberProfile();
+                populateSubscriptionPlanOptions();
+            });
+            document.addEventListener("gym:languagechange", populateSubscriptionPlanOptions);
         </script>
     </body>
 </html>

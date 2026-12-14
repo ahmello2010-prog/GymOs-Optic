@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/demo-mode.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -882,7 +883,7 @@
         </div>
 
         <script>
-            const platformGyms = [
+            const defaultPlatformGyms = [
                 {
                     name: "Iron House Gym",
                     owner: "Ahmed Samir",
@@ -933,7 +934,7 @@
                 }
             ];
 
-            const platformSubs = [
+            const defaultPlatformSubs = [
                 { gym: "Iron House Gym", owner: "Ahmed Samir", price: "2,000 EGP", plan: "Pro", date: "03 Nov 2026", status: "Active" },
                 { gym: "Peak Fitness", owner: "Mona Khaled", price: "1,000 EGP", plan: "Basic", date: "17 Oct 2026", status: "Active" },
                 { gym: "Nile Fit Club", owner: "Omar Hassan", price: "2,000 EGP", plan: "Pro", date: "02 Oct 2026", status: "Active" },
@@ -941,6 +942,9 @@
                 { gym: "Core Studio", owner: "Karim Nabil", price: "2,000 EGP", plan: "Pro", date: "08 Sep 2026", status: "Active" },
                 { gym: "Delta Strength", owner: "Hana Youssef", price: "1,000 EGP", plan: "Basic", date: "15 Aug 2026", status: "Expired" }
             ];
+
+            let platformGyms = defaultPlatformGyms;
+            let platformSubs = defaultPlatformSubs;
 
             let currentGymFilter = "all";
             let currentSubFilter = "all";
@@ -1150,7 +1154,8 @@
 
             function updatePlatformPreferenceButtons() {
                 const language = window.GYM_I18N.getLanguage();
-                const theme = localStorage.getItem("gym_admin_theme") || "light";
+                const themeKey = window.GYM_DEMO ? window.GYM_DEMO.storageKey("gym_admin_theme") : "gym_admin_theme";
+                const theme = localStorage.getItem(themeKey) || "light";
                 document.querySelectorAll("[data-admin-language]").forEach((button) => {
                     const active = button.dataset.adminLanguage === language;
                     button.classList.toggle("btn-primary", active);
@@ -1175,9 +1180,87 @@
                 updatePlatformPreferenceButtons();
             }
 
+            function applyDemoSuperAdmin() {
+                if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return;
+                const store = window.GYM_DEMO.getStore();
+                const accounts = Array.isArray(store.accounts) ? store.accounts : [];
+                const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
+
+                platformGyms = accounts.map((acc) => {
+                    const ws = store.workspaces && store.workspaces[acc.id];
+                    const branchCount = ws && Array.isArray(ws.branches) ? ws.branches.length : 1;
+                    return {
+                        name: acc.gymName,
+                        owner: acc.managerName,
+                        branches: `${branchCount} ${branchCount === 1 ? "branch" : "branches"}`,
+                        plan: "Standard Plan",
+                        date: window.GYM_DEMO.formatShortDate(acc.createdAt),
+                        status: "Active"
+                    };
+                });
+
+                platformSubs = accounts.map((acc) => ({
+                    gym: acc.gymName,
+                    owner: acc.managerName,
+                    price: "0 EGP",
+                    plan: "Demo Workspace",
+                    date: window.GYM_DEMO.formatShortDate(acc.createdAt),
+                    status: "Active"
+                }));
+
+                const totalMembers = accounts.reduce((sum, acc) => {
+                    const ws = store.workspaces && store.workspaces[acc.id];
+                    return sum + (ws && Array.isArray(ws.members) ? ws.members.length : 0);
+                }, 0);
+
+                const activeCount = platformGyms.filter((g) => g.status === "Active").length;
+                const suspendedCount = platformGyms.filter((g) => g.status === "Suspended").length;
+
+                document.getElementById("sa-total-gyms").textContent = String(platformGyms.length);
+                document.getElementById("sa-active-gyms").textContent = String(activeCount);
+                document.getElementById("sa-suspended-gyms").textContent = String(suspendedCount);
+                const gymStats = document.querySelectorAll("#sec-gyms .stat-card .stat-value");
+                if (gymStats.length >= 4) {
+                    gymStats[3].textContent = String(totalMembers);
+                }
+
+                const gymsFooter = document.querySelector("#sec-gyms > p");
+                if (gymsFooter) {
+                    gymsFooter.setAttribute("data-no-translate", "true");
+                    gymsFooter.textContent = isAr
+                        ? `عرض ${platformGyms.length} من ${platformGyms.length} صالة في وضع الديمو.`
+                        : `Showing ${platformGyms.length} of ${platformGyms.length} gyms in Demo Mode.`;
+                }
+
+                const subStats = document.querySelectorAll("#sec-subs .stat-card .stat-value");
+                if (subStats.length >= 4) {
+                    subStats[0].textContent = String(platformSubs.length);
+                    subStats[1].textContent = String(platformSubs.filter((s) => s.status === "Active").length);
+                    subStats[2].textContent = String(platformSubs.filter((s) => s.status === "Expired").length);
+                    subStats[3].textContent = "0";
+                }
+                const subsFooter = document.querySelector("#sec-subs > p");
+                if (subsFooter) {
+                    subsFooter.setAttribute("data-no-translate", "true");
+                    subsFooter.textContent = isAr
+                        ? `عرض ${platformSubs.length} من ${platformSubs.length} اشتراك في وضع الديمو.`
+                        : `Showing ${platformSubs.length} of ${platformSubs.length} subscriptions in Demo Mode.`;
+                }
+
+                const subGymSelect = document.getElementById("sub-gym-select");
+                if (subGymSelect) {
+                    subGymSelect.innerHTML = platformGyms.length
+                        ? platformGyms
+                              .map((g) => `<option value="${window.GYM_DEMO.escapeHtml(g.name)}">${window.GYM_DEMO.escapeHtml(g.name)}</option>`)
+                              .join("")
+                        : `<option value="">${isAr ? "لا توجد صالات بعد" : "No gyms yet"}</option>`;
+                }
+            }
+
             document.addEventListener("gym:languagechange", updatePlatformPreferenceButtons);
 
             document.addEventListener("DOMContentLoaded", () => {
+                applyDemoSuperAdmin();
                 renderGymsTable(platformGyms);
                 renderSubsTable(platformSubs);
                 updatePlatformPreferenceButtons();

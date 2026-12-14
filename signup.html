@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+    <head>
+        <script src="./js/demo-mode.js"></script>
+        <script src="./js/i18n.js"></script>
+        <script src="./js/ui-helpers.js"></script>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>GymOS - Create Gym Workspace</title>
+        <link rel="stylesheet" href="css/variables.css" />
+        <link rel="stylesheet" href="css/layout.css" />
+        <link rel="stylesheet" href="css/components.css" />
+        <link rel="stylesheet" href="./css/rtl.css" />
+        <style>
+            body.signup-page {
+                justify-content: center;
+                align-items: center;
+                background-color: var(--bg-login);
+                padding: 24px 16px;
+                min-height: 100vh;
+                height: auto;
+            }
+            .signup-box {
+                width: 100%;
+                max-width: 560px;
+                padding: 26px 32px;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            }
+            .signup-logo-image {
+                display: block;
+                width: min(200px, 68%);
+                height: auto;
+                margin: 0 auto 12px;
+            }
+            .auth-mode-tabs {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+                padding: 4px;
+                border-radius: var(--radius-sm);
+                background: var(--bg-main);
+                border: 1px solid var(--border-color);
+                margin-bottom: 16px;
+            }
+            .auth-mode-tab {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 8px 10px;
+                border-radius: 6px;
+                font-size: 13px;
+                font-weight: 700;
+                text-decoration: none;
+                color: var(--text-muted);
+                transition: background 0.2s, color 0.2s;
+            }
+            .auth-mode-tab.active {
+                background: var(--card-bg);
+                color: var(--text-dark);
+                box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+            }
+            .demo-banner {
+                display: none;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 9px 12px;
+                margin-bottom: 14px;
+                border-radius: var(--radius-sm);
+                background: var(--yellow-bg);
+                color: var(--yellow-text);
+                border: 1px solid rgba(198, 158, 0, 0.3);
+                font-size: 12px;
+                font-weight: 600;
+            }
+            .demo-banner a {
+                color: inherit;
+                text-decoration: underline;
+                white-space: nowrap;
+            }
+            .signup-head {
+                text-align: center;
+                margin-bottom: 16px;
+            }
+            .signup-title {
+                font-size: 21px;
+                font-weight: 700;
+                margin-bottom: 4px;
+            }
+            .signup-desc {
+                font-size: 13px;
+                color: var(--text-muted);
+            }
+            .signup-grid {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+            }
+            @media (max-width: 600px) {
+                .signup-box {
+                    padding: 20px 18px;
+                }
+                .signup-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+            .signup-box .form-group {
+                margin-bottom: 12px;
+                text-align: start;
+            }
+            .signup-box .form-label {
+                margin-bottom: 5px;
+                font-size: 11px;
+            }
+            .contact-row {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                margin-bottom: 8px;
+            }
+            .contact-row input {
+                flex: 1;
+            }
+            .btn-icon-remove {
+                padding: 8px 11px;
+                border-radius: var(--radius-sm);
+                border: 1px solid var(--border-color);
+                background: var(--bg-main);
+                color: var(--red-text);
+                cursor: pointer;
+                font-weight: 700;
+                font-size: 12px;
+            }
+            .add-contact-btn {
+                background: none;
+                border: none;
+                color: var(--primary-btn);
+                font-size: 12px;
+                font-weight: 700;
+                cursor: pointer;
+                padding: 2px 0;
+            }
+            .settings-notice {
+                margin: 14px 0 16px;
+                padding: 12px 14px;
+                border-radius: var(--radius-sm);
+                background: var(--bg-subtle);
+                border-inline-start: 3px solid var(--primary-btn);
+                color: var(--text-dark);
+                font-size: 13px;
+                line-height: 1.6;
+                font-weight: 600;
+                text-align: start;
+            }
+            .signup-error {
+                display: none;
+                margin-bottom: 12px;
+                padding: 10px 12px;
+                border-radius: var(--radius-sm);
+                background: var(--red-bg);
+                color: var(--red-text);
+                font-size: 12.5px;
+                font-weight: 600;
+                text-align: start;
+            }
+            .signup-footer {
+                margin-top: 14px;
+                padding-top: 12px;
+                border-top: 1px solid var(--border-color);
+                font-size: 12.5px;
+                color: var(--text-muted);
+                text-align: center;
+            }
+            .signup-footer a {
+                color: var(--primary-btn);
+                font-weight: 700;
+                text-decoration: underline;
+            }
+            .w-100 {
+                width: 100%;
+                padding: 11px;
+                font-size: 14px;
+            }
+        </style>
+    </head>
+    <body class="signup-page">
+        <div class="card signup-box" data-no-translate="true">
+            <img class="signup-logo-image" src="assets/gymos-logo-square.svg" alt="Optic GymOS" />
+
+            <div class="demo-banner" id="signup-demo-banner">
+                <span id="signup-demo-banner-text">وضع الديمو · إنشاء مساحة عمل فارغة ومعزولة</span>
+                <a
+                    href="index.html?mode=normal"
+                    data-exit-demo="true"
+                    onclick="event.preventDefault(); window.GYM_DEMO.exitDemoMode('index.html?mode=normal');"
+                    id="signup-exit-demo-link"
+                    >إنهاء الديمو</a
+                >
+            </div>
+
+            <nav class="auth-mode-tabs" aria-label="Authentication mode">
+                <a href="login.html" id="tab-login-link" class="auth-mode-tab">تسجيل الدخول (Log in)</a>
+                <a href="signup.html" id="tab-signup-link" class="auth-mode-tab active">إنشاء حساب (Sign up)</a>
+            </nav>
+
+            <div class="signup-head">
+                <h1 class="signup-title" id="signup-heading">إنشاء حساب الجيم ومساحة عملك</h1>
+                <p class="signup-desc" id="signup-subheading">
+                    أدخل البيانات الأساسية للجيم لتبدأ بمساحة عمل نظيفة وجاهزة للإدارة.
+                </p>
+            </div>
+
+            <div id="signup-error" class="signup-error" role="alert"></div>
+
+            <form id="gym-signup-form" onsubmit="handleGymSignup(event)">
+                <div class="signup-grid">
+                    <div class="form-group">
+                        <label class="form-label" for="signup-gym-name" id="lbl-gym-name">اسم الجيم *</label>
+                        <input
+                            type="text"
+                            id="signup-gym-name"
+                            class="form-control"
+                            placeholder="مثال: باور هاوس جيم"
+                            required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="signup-manager-name" id="lbl-manager-name">اسم المدير *</label>
+                        <input
+                            type="text"
+                            id="signup-manager-name"
+                            class="form-control"
+                            placeholder="الاسم الكامل للمدير أو المالك"
+                            required />
+                    </div>
+                </div>
+
+                <div class="signup-grid">
+                    <div class="form-group">
+                        <label class="form-label" for="signup-email" id="lbl-email">البريد الإلكتروني *</label>
+                        <input
+                            type="email"
+                            id="signup-email"
+                            class="form-control"
+                            placeholder="owner@yourgym.com"
+                            required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="signup-phone" id="lbl-phone">رقم الهاتف *</label>
+                        <input
+                            type="tel"
+                            id="signup-phone"
+                            class="form-control"
+                            placeholder="01XXXXXXXXX"
+                            required />
+                    </div>
+                </div>
+
+                <div class="signup-grid">
+                    <div class="form-group">
+                        <label class="form-label" for="signup-password" id="lbl-password">كلمة مرور الحساب *</label>
+                        <input
+                            type="password"
+                            id="signup-password"
+                            class="form-control"
+                            placeholder="6 أحرف على الأقل"
+                            minlength="6"
+                            required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="signup-confirm-password" id="lbl-confirm-password"
+                            >تأكيد كلمة المرور *</label
+                        >
+                        <input
+                            type="password"
+                            id="signup-confirm-password"
+                            class="form-control"
+                            placeholder="أعد كتابة كلمة المرور"
+                            minlength="6"
+                            required />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="signup-address" id="lbl-address">عنوان الجيم بالتفصيل *</label>
+                    <textarea
+                        id="signup-address"
+                        class="form-control"
+                        rows="2"
+                        placeholder="المدينة، الحي، اسم الشارع، رقم المبنى أو أقرب معلم"
+                        required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="signup-contact-0" id="lbl-contacts"
+                        >أرقام التواصل الخاصة بالجيم *</label
+                    >
+                    <div id="gym-contacts-container">
+                        <div class="contact-row">
+                            <input
+                                type="tel"
+                                id="signup-contact-0"
+                                class="form-control gym-contact-input"
+                                placeholder="رقم الاستقبال أو الخط الساخن للجيم"
+                                required />
+                        </div>
+                    </div>
+                    <button type="button" class="add-contact-btn" id="add-contact-btn" onclick="addContactField()">
+                        + إضافة رقم تواصل آخر
+                    </button>
+                </div>
+
+                <div class="settings-notice" id="signup-settings-notice">
+                    هناك بيانات أخرى يُرجى تجهيزها من صفحة الإعدادات الخاصة بك.
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100" id="signup-submit-btn">
+                    إنشاء مساحة العمل والدخول
+                </button>
+            </form>
+
+            <div class="signup-footer">
+                <span id="already-have-account">لديك حساب بالفعل؟</span>
+                <a href="login.html" id="footer-login-link">تسجيل الدخول (Log in)</a>
+            </div>
+        </div>
+
+        <script>
+            function isArabicUI() {
+                return !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+            }
+
+            function syncSignupCopy() {
+                const isAr = isArabicUI();
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                document.documentElement.lang = isAr ? "ar" : "en";
+                document.documentElement.dir = isAr ? "rtl" : "ltr";
+
+                const loginHref = isDemo ? "login.html?mode=demo" : "login.html";
+                const signupHref = isDemo ? "signup.html?mode=demo" : "signup.html";
+                document.getElementById("tab-login-link").href = loginHref;
+                document.getElementById("tab-signup-link").href = signupHref;
+                document.getElementById("footer-login-link").href = loginHref;
+
+                const demoBanner = document.getElementById("signup-demo-banner");
+                if (isDemo) {
+                    demoBanner.style.display = "flex";
+                    document.getElementById("signup-demo-banner-text").textContent = isAr
+                        ? "وضع الديمو · إنشاء مساحة عمل فارغة ومعزولة"
+                        : "Demo Mode · Creating a clean isolated workspace";
+                    document.getElementById("signup-exit-demo-link").textContent = isAr ? "إنهاء الديمو" : "Exit Demo";
+                } else {
+                    demoBanner.style.display = "none";
+                }
+
+                document.getElementById("tab-login-link").textContent = isAr ? "تسجيل الدخول (Log in)" : "Log in";
+                document.getElementById("tab-signup-link").textContent = isAr ? "إنشاء حساب (Sign up)" : "Sign up";
+                document.getElementById("signup-heading").textContent = isAr
+                    ? "إنشاء حساب الجيم ومساحة عملك"
+                    : "Create your gym workspace";
+                document.getElementById("signup-subheading").textContent = isAr
+                    ? "أدخل البيانات الأساسية للجيم لتبدأ بمساحة عمل نظيفة وخالية من البيانات التجريبية."
+                    : "Enter your gym details to start with a clean, empty workspace.";
+                document.getElementById("lbl-gym-name").textContent = isAr ? "اسم الجيم *" : "Gym Name *";
+                document.getElementById("signup-gym-name").placeholder = isAr
+                    ? "مثال: باور هاوس جيم"
+                    : "e.g. Power House Gym";
+                document.getElementById("lbl-manager-name").textContent = isAr ? "اسم المدير *" : "Manager Name *";
+                document.getElementById("signup-manager-name").placeholder = isAr
+                    ? "الاسم الكامل للمدير أو المالك"
+                    : "Full name of owner or manager";
+                document.getElementById("lbl-email").textContent = isAr ? "البريد الإلكتروني *" : "Email *";
+                document.getElementById("lbl-phone").textContent = isAr ? "رقم الهاتف *" : "Phone Number *";
+                document.getElementById("lbl-password").textContent = isAr ? "كلمة مرور الحساب *" : "Account Password *";
+                document.getElementById("signup-password").placeholder = isAr
+                    ? "6 أحرف على الأقل"
+                    : "At least 6 characters";
+                document.getElementById("lbl-confirm-password").textContent = isAr
+                    ? "تأكيد كلمة المرور *"
+                    : "Confirm Password *";
+                document.getElementById("signup-confirm-password").placeholder = isAr
+                    ? "أعد كتابة كلمة المرور"
+                    : "Re-enter password";
+                document.getElementById("lbl-address").textContent = isAr
+                    ? "عنوان الجيم بالتفصيل *"
+                    : "Detailed Gym Address *";
+                document.getElementById("signup-address").placeholder = isAr
+                    ? "المدينة، الحي، اسم الشارع، رقم المبنى أو أقرب معلم"
+                    : "City, district, street name, building number, landmark";
+                document.getElementById("lbl-contacts").textContent = isAr
+                    ? "أرقام التواصل الخاصة بالجيم *"
+                    : "Gym Contact Numbers *";
+                document.getElementById("signup-contact-0").placeholder = isAr
+                    ? "رقم الاستقبال أو الخط الساخن للجيم"
+                    : "Reception phone or gym hotline";
+                document.getElementById("add-contact-btn").textContent = isAr
+                    ? "+ إضافة رقم تواصل آخر"
+                    : "+ Add another contact number";
+                document.getElementById("signup-settings-notice").textContent = isAr
+                    ? "هناك بيانات أخرى يُرجى تجهيزها من صفحة الإعدادات الخاصة بك."
+                    : "هناك بيانات أخرى يُرجى تجهيزها من صفحة الإعدادات الخاصة بك. (Additional details can be configured later from your Settings page.)";
+                document.getElementById("signup-submit-btn").textContent = isAr
+                    ? "إنشاء مساحة العمل والدخول"
+                    : "Create Workspace & Enter";
+                document.getElementById("already-have-account").textContent = isAr
+                    ? "لديك حساب بالفعل؟ "
+                    : "Already have an account? ";
+                document.getElementById("footer-login-link").textContent = isAr ? "تسجيل الدخول (Log in)" : "Log in";
+            }
+
+            function addContactField() {
+                const container = document.getElementById("gym-contacts-container");
+                const isAr = isArabicUI();
+                const row = document.createElement("div");
+                row.className = "contact-row";
+                row.innerHTML = `
+                    <input type="tel" class="form-control gym-contact-input" placeholder="${
+                        isAr ? "رقم تواصل إضافي (واتساب / فرع / استقبال)" : "Additional contact number (WhatsApp / desk)"
+                    }" />
+                    <button type="button" class="btn-icon-remove" onclick="this.parentElement.remove()" aria-label="Remove">×</button>
+                `;
+                container.appendChild(row);
+            }
+
+            function showSignupError(msg) {
+                const el = document.getElementById("signup-error");
+                el.textContent = msg;
+                el.style.display = msg ? "block" : "none";
+            }
+
+            function handleGymSignup(event) {
+                event.preventDefault();
+                showSignupError("");
+
+                const isAr = isArabicUI();
+                const gymName = document.getElementById("signup-gym-name").value.trim();
+                const managerName = document.getElementById("signup-manager-name").value.trim();
+                const email = document.getElementById("signup-email").value.trim();
+                const phone = document.getElementById("signup-phone").value.trim();
+                const password = document.getElementById("signup-password").value;
+                const confirmPassword = document.getElementById("signup-confirm-password").value;
+                const address = document.getElementById("signup-address").value.trim();
+                const contactNumbers = Array.from(document.querySelectorAll(".gym-contact-input"))
+                    .map((input) => input.value.trim())
+                    .filter(Boolean);
+
+                if (!gymName || !managerName || !email || !phone || !address || !contactNumbers.length) {
+                    showSignupError(
+                        isAr
+                            ? "يرجى استكمال جميع الحقول الأساسية المطلوبة."
+                            : "Please complete all required gym workspace fields."
+                    );
+                    return;
+                }
+
+                if (password.length < 6) {
+                    showSignupError(
+                        isAr
+                            ? "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل."
+                            : "Password must be at least 6 characters long."
+                    );
+                    return;
+                }
+
+                if (password !== confirmPassword) {
+                    showSignupError(
+                        isAr
+                            ? "كلمتا المرور غير متطابقتين. يرجى التأكد والمحاولة مرة أخرى."
+                            : "Passwords do not match. Please verify and try again."
+                    );
+                    return;
+                }
+
+                const payload = {
+                    gymName,
+                    managerName,
+                    email,
+                    phone,
+                    password,
+                    address,
+                    contactNumbers
+                };
+
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                const result = isDemo
+                    ? window.GYM_DEMO.registerDemoWorkspace(payload)
+                    : window.GYM_DEMO.registerNormalWorkspace(payload);
+
+                if (!result.ok) {
+                    if (result.errorCode === "email_exists") {
+                        showSignupError(
+                            isAr
+                                ? "هذا البريد الإلكتروني مسجّل بالفعل. يمكنك تسجيل الدخول من Log in."
+                                : "This email is already registered. Please sign in via Log in."
+                        );
+                    } else {
+                        showSignupError(isAr ? "حدث خطأ أثناء إنشاء الحساب." : "Unable to create workspace.");
+                    }
+                    return;
+                }
+
+                window.location.href = isDemo ? "pages/dashboard.html?mode=demo" : "pages/dashboard.html";
+            }
+
+            document.addEventListener("DOMContentLoaded", syncSignupCopy);
+            document.addEventListener("gym:languagechange", syncSignupCopy);
+        </script>
+    </body>
+</html>

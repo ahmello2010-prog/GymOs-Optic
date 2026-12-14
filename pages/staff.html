@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/demo-mode.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -72,6 +73,129 @@
                 color: #fff;
                 border-color: var(--sidebar-bg);
             }
+            .password-field-wrap {
+                position: relative;
+                display: flex;
+                align-items: center;
+            }
+            .password-field-wrap .form-control {
+                width: 100%;
+                padding-inline-end: 68px;
+            }
+            .password-toggle-btn {
+                position: absolute;
+                inset-inline-end: 8px;
+                border: 0;
+                background: transparent;
+                color: var(--primary-btn);
+                font-size: 11px;
+                font-weight: 700;
+                cursor: pointer;
+                padding: 4px 6px;
+            }
+            .staff-form-error {
+                display: none;
+                margin-bottom: 12px;
+                padding: 9px 12px;
+                border-radius: var(--radius-sm);
+                background: var(--red-bg);
+                color: var(--red-text);
+                font-size: 12px;
+                font-weight: 600;
+            }
+            .staff-form-hint {
+                display: block;
+                margin-top: 5px;
+                font-size: 11.5px;
+                color: var(--text-muted);
+                line-height: 1.45;
+            }
+            .preview-item.pinned-setting {
+                margin-top: 8px;
+                padding-top: 9px;
+                border-top: 1px dashed rgba(255, 255, 255, 0.22);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 6px;
+                color: #f7d374;
+            }
+            .preview-fixed-tag {
+                font-size: 10px;
+                padding: 2px 6px;
+                border-radius: 999px;
+                background: rgba(235, 189, 75, 0.2);
+                color: #f7d374;
+                font-weight: 700;
+            }
+            .danger-modal-backdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 9999;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 20px;
+                background: rgba(8, 10, 14, 0.68);
+                backdrop-filter: blur(4px);
+            }
+            .danger-modal-backdrop.open {
+                display: flex;
+            }
+            .danger-modal-card {
+                width: min(430px, 100%);
+                background: var(--card-bg);
+                border: 1px solid var(--border-color);
+                border-radius: var(--radius-md);
+                padding: 28px 24px 24px;
+                text-align: center;
+                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+            }
+            .warning-triangle-badge {
+                width: 64px;
+                height: 64px;
+                margin: 0 auto 14px;
+                border-radius: 50%;
+                background: rgba(220, 38, 38, 0.12);
+                border: 1px solid rgba(220, 38, 38, 0.32);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #dc2626;
+            }
+            .danger-modal-title {
+                margin: 0 0 8px;
+                font-size: 17px;
+                font-weight: 700;
+                color: var(--text-dark);
+                line-height: 1.5;
+            }
+            .danger-modal-desc {
+                margin: 0 0 22px;
+                font-size: 13px;
+                color: var(--text-muted);
+                line-height: 1.6;
+            }
+            .danger-modal-actions {
+                display: flex;
+                gap: 10px;
+                justify-content: center;
+            }
+            .btn-danger-solid {
+                background: #dc2626;
+                color: #ffffff;
+                border: 1px solid #dc2626;
+                padding: 10px 16px;
+                border-radius: var(--radius-sm);
+                font-size: 13px;
+                font-weight: 700;
+                cursor: pointer;
+                flex: 1;
+            }
+            .btn-danger-solid:hover {
+                background: #b91c1c;
+                border-color: #b91c1c;
+            }
         </style>
     </head>
     <body>
@@ -116,14 +240,17 @@
                     >
                     <ol style="font-size: 13px; color: var(--text-dark); padding-left: 18px; line-height: 1.8">
                         <li>
-                            The owner adds a staff member (receptionist, trainer, accountant, cleaner, anyone) and gets
-                            a new ID.
+                            The owner adds a staff member (receptionist, trainer, accountant, cleaner, anyone) and sets
+                            their Staff ID and password.
                         </li>
                         <li>
                             The owner picks the pages and actions that this ID can use. Two receptionists can have
                             different access.
                         </li>
-                        <li>Staff sign in with their ID and only see what the owner turned on.</li>
+                        <li>
+                            Staff sign in with their ID &amp; password and only see what the owner turned on (Settings
+                            for Appearance &amp; Language always stays fixed in the sidebar).
+                        </li>
                     </ol>
                 </div>
             </div>
@@ -145,13 +272,15 @@
                 <div class="staff-edit-grid">
                     <!-- العمود 1: بيانات الموظف -->
                     <div class="card">
+                        <div id="st-form-error" class="staff-form-error" role="alert" data-no-translate="true"></div>
+
                         <div class="form-group">
-                            <label class="form-label">Full Name</label>
-                            <input type="text" id="st-name" class="form-control" value="Mariam" />
+                            <label class="form-label" for="st-name">Full Name</label>
+                            <input type="text" id="st-name" class="form-control" value="Mariam" data-no-translate="true" />
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Job Title</label>
-                            <input type="text" id="st-title" class="form-control" value="Receptionist" />
+                            <label class="form-label" for="st-title">Job Title</label>
+                            <input type="text" id="st-title" class="form-control" value="Receptionist" data-no-translate="true" />
                         </div>
                         <div class="quick-titles">
                             <span class="title-pill active" onclick="applyPreset(this, 'Receptionist')"
@@ -164,35 +293,71 @@
                             <span class="title-pill" onclick="applyPreset(this, 'Other')">Other</span>
                         </div>
                         <div class="form-group">
-                            <label class="form-label">Staff ID</label>
-                            <strong id="st-id-display" style="font-size: 20px; color: var(--sidebar-bg)">ST-01</strong>
+                            <label class="form-label" for="st-id-input">Staff ID</label>
+                            <input
+                                type="text"
+                                id="st-id-input"
+                                class="form-control"
+                                placeholder="ST-01"
+                                autocomplete="off"
+                                data-no-translate="true"
+                                oninput="handleStaffIdInputChange()" />
+                            <small id="st-id-hint" class="staff-form-hint" data-no-translate="true"></small>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="st-password" id="st-password-label">Password</label>
+                            <div class="password-field-wrap">
+                                <input
+                                    type="password"
+                                    id="st-password"
+                                    class="form-control"
+                                    placeholder="••••••••"
+                                    autocomplete="new-password"
+                                    data-no-translate="true" />
+                                <button
+                                    type="button"
+                                    id="toggle-st-pass"
+                                    class="password-toggle-btn"
+                                    data-no-translate="true"
+                                    onclick="toggleStaffPasswordVisibility()">
+                                    إظهار
+                                </button>
+                            </div>
+                            <small id="st-password-hint" class="staff-form-hint" data-no-translate="true"></small>
                         </div>
                         <div class="form-group">
                             <label class="form-label">Branch</label>
                             <input
                                 type="text"
+                                id="st-branch-input"
                                 class="form-control"
                                 value="Branch 1"
                                 readonly
                                 style="background: var(--bg-main)" />
                         </div>
-                        <p id="st-add-note" style="display: none; font-size: 12px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5">
-                            The first password is sent to the staff member. They change it at first sign-in.
-                        </p>
                         <div id="st-edit-meta" style="margin-bottom: 14px">
                             <div class="form-group" style="margin-bottom: 10px">
                                 <label class="form-label">Last Sign-In</label>
-                                <div style="font-size: 13px; color: var(--text-dark)">Today, 9:02 PM</div>
+                                <div id="st-last-signin" style="font-size: 13px; color: var(--text-dark)">Today, 9:02 PM</div>
                             </div>
                             <div class="form-group" style="margin-bottom: 12px">
                                 <label class="form-label">Status</label>
-                                <div><span class="badge badge-green">Active</span></div>
+                                <div id="st-status-badge"><span class="badge badge-green">Active</span></div>
                             </div>
                             <div style="display: flex; gap: 8px; flex-wrap: wrap">
-                                <button type="button" class="btn btn-outline" style="font-size: 12px; padding: 6px 10px">
+                                <button
+                                    type="button"
+                                    class="btn btn-outline"
+                                    style="font-size: 12px; padding: 6px 10px"
+                                    onclick="focusPasswordReset()">
                                     Reset password
                                 </button>
-                                <button type="button" class="btn btn-outline" style="font-size: 12px; padding: 6px 10px; color: var(--red-text)">
+                                <button
+                                    type="button"
+                                    id="st-disable-btn"
+                                    class="btn btn-outline"
+                                    style="font-size: 12px; padding: 6px 10px; color: var(--red-text); border-color: rgba(220,38,38,0.35)"
+                                    onclick="requestDisableCurrentStaff()">
                                     Disable this ID
                                 </button>
                             </div>
@@ -257,6 +422,14 @@
                                     class="toggle-switch perm-check"
                                     data-page="Check-in"
                                     checked
+                                    onchange="updateLivePreview()" />
+                            </div>
+                            <div class="toggle-row">
+                                <span>Attendance</span
+                                ><input
+                                    type="checkbox"
+                                    class="toggle-switch perm-check"
+                                    data-page="Attendance"
                                     onchange="updateLivePreview()" />
                             </div>
                             <div class="toggle-row">
@@ -332,8 +505,16 @@
                                     onchange="updateLivePreview()" />
                             </div>
                             <div class="toggle-row">
-                                <span>Settings</span
-                                ><input
+                                <div>
+                                    <span>Settings</span>
+                                    <small
+                                        id="settings-perm-note"
+                                        style="display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px"
+                                        data-no-translate="true"
+                                        >المظهر واللغة ثابتان دائمًا في القائمة الجانبية</small
+                                    >
+                                </div>
+                                <input
                                     type="checkbox"
                                     class="toggle-switch perm-check"
                                     data-page="Settings"
@@ -355,14 +536,14 @@
 
                     <!-- العمود 3: المعاينة الحية للقائمة الجانبية كما يراها الموظف -->
                     <div class="card">
-                        <span class="form-label" style="margin-bottom: 10px" id="preview-title">WHAT ST-01 WILL SEE</span>
-                        <div class="preview-sidebar" id="live-sidebar-preview">
+                        <span class="form-label" style="margin-bottom: 10px" id="preview-title" data-no-translate="true">WHAT ST-01 WILL SEE</span>
+                        <div class="preview-sidebar" id="live-sidebar-preview" data-no-translate="true">
                             <!-- يتم تحديثها تلقائياً -->
                         </div>
-                        <p id="preview-count-text" style="font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-bottom: 12px">
+                        <p id="preview-count-text" style="font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-bottom: 12px" data-no-translate="true">
                             4 items instead of 8. Pages you switch off are hidden for this ID.
                         </p>
-                        <button type="button" id="preview-as-btn" class="btn btn-outline" style="width: 100%" onclick="window.location.href='dashboard.html'">
+                        <button type="button" id="preview-as-btn" class="btn btn-outline" style="width: 100%" data-no-translate="true" onclick="previewAsEditedStaff()">
                             Preview as ST-01
                         </button>
                     </div>
@@ -370,139 +551,250 @@
             </div>
         </main>
 
+        <!-- نافذة تأكيد تعطيل وحذف بيانات الموظف -->
+        <div
+            id="staff-delete-modal"
+            class="danger-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="staff-delete-title"
+            onclick="if (event.target === this) closeDeleteStaffModal();">
+            <div class="danger-modal-card" data-no-translate="true">
+                <div class="warning-triangle-badge" aria-hidden="true">
+                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                </div>
+                <h3 id="staff-delete-title" class="danger-modal-title">هل أنت متأكد من إزالة الموظف؟</h3>
+                <p id="staff-delete-desc" class="danger-modal-desc">
+                    سيتم حذف جميع بيانات هذا الموظف ومعرّفه وكلمة المرور والصلاحيات نهائيًا.
+                </p>
+                <div class="danger-modal-actions">
+                    <button type="button" id="staff-delete-cancel-btn" class="btn btn-outline" style="flex: 1" onclick="closeDeleteStaffModal()">
+                        إلغاء
+                    </button>
+                    <button type="button" id="staff-delete-confirm-btn" class="btn-danger-solid" onclick="confirmDeleteStaff()">
+                        تأكيد الإزالة
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
         <script>
-            const staffList = [
-                {
-                    id: "OWN-01",
-                    name: "Ahmed",
-                    role: "Owner",
-                    access: [
-                        "Members",
-                        "Subscriptions",
-                        "Payments",
-                        "Check-in",
-                        "Renewals",
-                        "Reports",
-                        "Staff & access",
-                        "Settings"
-                    ],
-                    accessLabel: "Everything",
-                    status: "Active"
-                },
-                {
-                    id: "ST-01",
-                    name: "Mariam",
-                    role: "Receptionist",
-                    access: ["Members", "Payments", "Check-in"],
-                    accessLabel: "Registration (Members), Payments, Check-in",
-                    status: "Active"
-                },
-                {
-                    id: "ST-02",
-                    name: "Youssef",
-                    role: "Receptionist",
-                    access: ["Leads", "Subscriptions", "Renewals"],
-                    accessLabel: "Leads, Subscriptions, Renewals",
-                    status: "Active"
-                },
-                {
-                    id: "ST-03",
-                    name: "Sara",
-                    role: "Receptionist",
-                    access: ["Check-in"],
-                    accessLabel: "Check-in only",
-                    status: "Active"
-                },
-                {
-                    id: "ST-04",
-                    name: "Dina",
-                    role: "Accountant",
-                    access: ["Reports", "Expenses", "Withdrawals", "Salaries"],
-                    accessLabel: "Reports, Expenses, Withdrawals, Salaries",
-                    status: "Active"
-                },
-                {
-                    id: "ST-05",
-                    name: "Hany",
-                    role: "Trainer",
-                    access: ["My classes", "Members", "Check-in"],
-                    accessLabel: "My classes, Members, Check-in",
-                    status: "Active"
-                },
-                { id: "ST-06", name: "Mahmoud", role: "Cleaner", access: [], accessLabel: "No pages yet", status: "Invited" }
-            ];
-
+            let staffList = [];
             let currentEditingIndex = -1;
+            let pendingDeleteStaffId = null;
+
+            function isArabicUI() {
+                return !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+            }
+
+            function showStaffFormError(msg) {
+                const el = document.getElementById("st-form-error");
+                if (!el) return;
+                el.textContent = msg || "";
+                el.style.display = msg ? "block" : "none";
+            }
+
+            function loadStaffList() {
+                if (window.GYM_STAFF_STORE) {
+                    staffList = window.GYM_STAFF_STORE.getStaffList();
+                } else {
+                    staffList = [];
+                }
+            }
+
+            function persistStaffList() {
+                if (window.GYM_STAFF_STORE) {
+                    window.GYM_STAFF_STORE.saveStaffList(staffList);
+                }
+            }
+
+            function suggestNextStaffId() {
+                const used = new Set(staffList.map((s) => String(s.id || "").trim().toUpperCase()));
+                let num = 1;
+                while (used.has("ST-" + String(num).padStart(2, "0"))) {
+                    num++;
+                }
+                return "ST-" + String(num).padStart(2, "0");
+            }
 
             function renderStaffTable() {
                 const tbody = document.getElementById("staff-table-body");
+                if (!tbody) return;
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
+                const isAr = isArabicUI();
                 tbody.innerHTML = staffList
                     .map((st, idx) => {
-                        const initials = window.GYM_I18N.getInitials(st.name);
+                        const initials = window.GYM_I18N ? window.GYM_I18N.getInitials(st.name) : st.name.charAt(0);
                         const accessText =
-                            st.accessLabel ||
-                            (st.id === "OWN-01"
-                                ? "Everything"
-                                : st.access.length
+                            st.id === "OWN-01"
+                                ? isAr
+                                    ? "كل الصفحات"
+                                    : "Everything"
+                                : Array.isArray(st.access) && st.access.length
                                   ? st.access.join(", ")
-                                  : "No pages yet");
-                        const actionLink =
+                                  : isAr
+                                    ? "لوحة التحكم والإعدادات (المظهر واللغة)"
+                                    : "Dashboard & Settings (Appearance & Language)";
+                        const actionLinks =
                             st.id === "OWN-01"
                                 ? ""
-                                : `<a href="#" onclick="openStaffEditor('edit', ${idx}); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Edit access</a>`;
+                                : `<div style="display:inline-flex; align-items:center; gap:12px;">
+                                       <a href="#" onclick="openStaffEditor('edit', ${idx}); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;" data-no-translate="true">${isAr ? "تعديل الصلاحيات" : "Edit access"}</a>
+                                       <a href="#" onclick="openDeleteStaffModal(${idx}); return false;" style="color:var(--red-text); font-weight:600; font-size:12.5px; text-decoration:none;" data-no-translate="true">${isAr ? "تعطيل" : "Disable"}</a>
+                                   </div>`;
                         return `
           <tr>
-            <td><strong>${st.id}</strong></td>
+            <td><strong data-no-translate="true">${esc(st.id)}</strong></td>
             <td>
               <div style="display:flex; align-items:center; gap:10px;">
-                <div style="width:32px; height:32px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;">${initials}</div>
-                <strong>${st.name}</strong>
+                <div style="width:32px; height:32px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;" data-no-translate="true">${esc(initials)}</div>
+                <strong data-no-translate="true">${esc(st.name)}</strong>
               </div>
             </td>
-            <td>${st.role}</td>
-            <td style="font-size:13px; color:var(--text-muted);">${accessText}</td>
-            <td>${renderStatusBadge(st.status)}</td>
-            <td style="text-align:right;">${actionLink}</td>
+            <td data-no-translate="true">${esc(st.role)}</td>
+            <td style="font-size:13px; color:var(--text-muted);" data-no-translate="true">${esc(accessText)}</td>
+            <td>${renderStatusBadge(st.status || "Active")}</td>
+            <td style="text-align:right;">${actionLinks}</td>
           </tr>
         `;
                     })
                     .join("");
             }
 
+            function syncEditorStaticCopy() {
+                const isAr = isArabicUI();
+                const settingsNote = document.getElementById("settings-perm-note");
+                if (settingsNote) {
+                    settingsNote.textContent = isAr
+                        ? "المظهر واللغة ثابتان دائمًا في القائمة الجانبية"
+                        : "Appearance & Language always stays fixed in the sidebar";
+                }
+                const toggleBtn = document.getElementById("toggle-st-pass");
+                const passInput = document.getElementById("st-password");
+                if (toggleBtn && passInput) {
+                    const isHidden = passInput.type === "password";
+                    toggleBtn.textContent = isAr ? (isHidden ? "إظهار" : "إخفاء") : isHidden ? "Show" : "Hide";
+                }
+            }
+
+            function toggleStaffPasswordVisibility() {
+                const passInput = document.getElementById("st-password");
+                if (!passInput) return;
+                passInput.type = passInput.type === "password" ? "text" : "password";
+                syncEditorStaticCopy();
+            }
+
+            function focusPasswordReset() {
+                const passInput = document.getElementById("st-password");
+                const passHint = document.getElementById("st-password-hint");
+                const isAr = isArabicUI();
+                if (passInput) {
+                    passInput.type = "text";
+                    passInput.value = "";
+                    passInput.focus();
+                    syncEditorStaticCopy();
+                }
+                if (passHint) {
+                    passHint.style.color = "var(--primary-btn)";
+                    passHint.textContent = isAr
+                        ? "اكتب كلمة المرور الجديدة ثم اضغط «حفظ الصلاحيات» لتحديثها فورًا."
+                        : "Enter the new password above, then click Save access to apply it.";
+                }
+            }
+
+            function handleStaffIdInputChange() {
+                const idInput = document.getElementById("st-id-input");
+                if (!idInput) return;
+                const cleanId = idInput.value.trim().toUpperCase() || "ST-01";
+                const isAr = isArabicUI();
+                document.getElementById("preview-title").textContent = isAr
+                    ? `ما سيراه المعرّف ${cleanId}`
+                    : `WHAT ${cleanId} WILL SEE`;
+                document.getElementById("preview-as-btn").textContent = isAr
+                    ? `معاينة كـ ${cleanId}`
+                    : `Preview as ${cleanId}`;
+            }
+
             function openStaffEditor(mode, idx = -1) {
                 currentEditingIndex = idx;
-                const isEdit = mode === "edit" && idx >= 0;
-                document.getElementById("st-add-note").style.display = isEdit ? "none" : "block";
+                showStaffFormError("");
+                const isEdit = mode === "edit" && idx >= 0 && staffList[idx];
+                const isAr = isArabicUI();
+
                 document.getElementById("st-edit-meta").style.display = isEdit ? "block" : "none";
-                document.getElementById("st-submit-btn").textContent = isEdit ? "Save access" : "Create ID";
+                document.getElementById("st-submit-btn").textContent = isEdit
+                    ? isAr
+                        ? "حفظ الصلاحيات"
+                        : "Save access"
+                    : isAr
+                      ? "إنشاء وحفظ الموظف"
+                      : "Create & save ID";
+
+                const idInput = document.getElementById("st-id-input");
+                const idHint = document.getElementById("st-id-hint");
+                const passInput = document.getElementById("st-password");
+                const passHint = document.getElementById("st-password-hint");
+                passInput.type = "password";
+                passInput.value = "";
+                passHint.style.color = "";
 
                 if (isEdit) {
                     const st = staffList[idx];
-                    document.getElementById("editor-heading").textContent = "Edit access · " + st.name;
-                    document.getElementById("editor-subtitle").textContent = `Choose exactly what ID ${st.id} can open and do. Same screen for any staff member.`;
+                    document.getElementById("editor-heading").textContent = isAr
+                        ? `تعديل الصلاحيات · ${st.name}`
+                        : `Edit access · ${st.name}`;
+                    document.getElementById("editor-subtitle").textContent = isAr
+                        ? `حدّد بالضبط الصفحات التي يمكن للمعرّف ${st.id} فتحها واستخدامها.`
+                        : `Choose exactly what ID ${st.id} can open and do. Same screen for any staff member.`;
                     document.getElementById("st-name").value = st.name;
                     document.getElementById("st-title").value = st.role;
-                    document.getElementById("st-id-display").textContent = st.id;
-                    document.getElementById("preview-title").textContent = `WHAT ${st.id} WILL SEE`;
-                    document.getElementById("preview-as-btn").textContent = `Preview as ${st.id}`;
+                    idInput.value = st.id;
+                    idHint.textContent = isAr
+                        ? "معرّف الموظف المستخدم لتسجيل الدخول."
+                        : "Staff ID used for signing in.";
+                    passInput.placeholder = isAr ? "اتركه فارغًا للإبقاء على كلمة المرور الحالية" : "Leave blank to keep current password";
+                    passHint.textContent = st.password
+                        ? isAr
+                            ? "كلمة المرور محفوظة بالفعل. اكتب كلمة جديدة فقط إذا أردت تغييرها."
+                            : "Password is saved. Enter a new password only if you want to change it."
+                        : isAr
+                          ? "يمكنك تعيين كلمة مرور جديدة لهذا المعرّف."
+                          : "You can assign a password for this Staff ID.";
+
                     document.querySelectorAll(".perm-check").forEach((chk) => {
-                        chk.checked = st.access.includes(chk.getAttribute("data-page"));
+                        chk.checked = Array.isArray(st.access) && st.access.includes(chk.getAttribute("data-page"));
                     });
                 } else {
-                    const newId = "ST-0" + staffList.length;
-                    document.getElementById("editor-heading").textContent = "Add staff";
-                    document.getElementById("editor-subtitle").textContent = "Create an ID, then choose what it can open. You can change it any time.";
-                    document.getElementById("st-name").value = "Kareem Adel";
-                    document.getElementById("st-title").value = "Trainer";
-                    document.getElementById("st-id-display").textContent = newId;
-                    document.getElementById("preview-title").textContent = `WHAT ${newId} WILL SEE`;
-                    document.getElementById("preview-as-btn").textContent = `Preview as ${newId}`;
+                    const newId = suggestNextStaffId();
+                    document.getElementById("editor-heading").textContent = isAr ? "إضافة موظف جديد" : "Add staff";
+                    document.getElementById("editor-subtitle").textContent = isAr
+                        ? "حدّد المعرّف وكلمة المرور وصفحات القائمة الجانبية الخاصة بالموظف."
+                        : "Set the Staff ID, password, and exact sidebar pages this account can open.";
+                    document.getElementById("st-name").value = "";
+                    document.getElementById("st-name").placeholder = isAr ? "أدخل اسم الموظف" : "Enter staff name";
+                    document.getElementById("st-title").value = "Receptionist";
+                    idInput.value = newId;
+                    idHint.textContent = isAr
+                        ? "مطلوب: يمكنك قبول المعرّف المقترح أو كتابة معرّف خاص (مثل REC-02)."
+                        : "Required: keep the suggested ID or enter a custom one (e.g. REC-02).";
+                    passInput.placeholder = isAr ? "أدخل كلمة مرور الموظف (مطلوب)" : "Enter staff password (required)";
+                    passHint.textContent = isAr
+                        ? "مطلوب: سيتم حفظ المعرّف وكلمة المرور لاستخدامهما عند تسجيل دخول الموظف."
+                        : "Required: Staff ID and password will be saved for staff sign-in.";
+
                     document.querySelectorAll(".perm-check").forEach((chk) => {
-                        chk.checked = ["My classes", "Members", "Check-in"].includes(chk.getAttribute("data-page"));
+                        chk.checked = ["Members", "Payments", "Check-in"].includes(chk.getAttribute("data-page"));
                     });
                 }
+
+                syncEditorStaticCopy();
+                handleStaffIdInputChange();
                 updateLivePreview();
                 switchView("view-staff-editor");
             }
@@ -517,7 +809,7 @@
                     Trainer: ["My classes", "Members", "Check-in"],
                     Accountant: ["Reports", "Expenses", "Withdrawals", "Salaries"],
                     Cleaner: [],
-                    Manager: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals", "Reports"],
+                    Manager: ["Members", "Subscriptions", "Payments", "Check-in", "Attendance", "Renewals", "Reports"],
                     Other: []
                 };
                 const allowed = presets[presetRole] || [];
@@ -542,44 +834,256 @@
             }
 
             function updateLivePreview() {
-                const checkedPages = ["Dashboard"];
+                const isAr = isArabicUI();
+                const checkedPages = [];
                 document.querySelectorAll(".perm-check:checked").forEach((chk) => {
                     checkedPages.push(chk.getAttribute("data-page"));
                 });
 
+                const hasFullSettings = checkedPages.includes("Settings");
+                const visiblePages = [
+                    { label: isAr ? "لوحة التحكم" : "Dashboard", active: true }
+                ];
+
+                const pageLabelMap = {
+                    Members: isAr ? "الأعضاء" : "Members",
+                    Subscriptions: isAr ? "الاشتراكات" : "Subscriptions",
+                    Payments: isAr ? "المدفوعات" : "Payments",
+                    "Check-in": isAr ? "تسجيل الحضور" : "Check-in",
+                    Attendance: isAr ? "الحضور" : "Attendance",
+                    Renewals: isAr ? "التجديدات" : "Renewals",
+                    Leads: isAr ? "الأعضاء (العملاء المحتملون)" : "Members (Leads)",
+                    "My classes": isAr ? "حصصي" : "My classes",
+                    "Classes & trainers": isAr ? "حصصي" : "My classes",
+                    Reports: isAr ? "التقارير" : "Reports",
+                    Expenses: isAr ? "المصروفات" : "Expenses",
+                    Withdrawals: isAr ? "المسحوبات" : "Withdrawals",
+                    Salaries: isAr ? "الرواتب" : "Salaries",
+                    "Staff & access": isAr ? "الموظفون والصلاحيات" : "Staff & access"
+                };
+
+                const addedLabels = new Set([visiblePages[0].label]);
+                checkedPages.forEach((p) => {
+                    if (p === "Settings") return;
+                    const label = pageLabelMap[p] || p;
+                    if (!addedLabels.has(label)) {
+                        addedLabels.add(label);
+                        visiblePages.push({ label, active: false });
+                    }
+                });
+
                 const previewBox = document.getElementById("live-sidebar-preview");
-                previewBox.innerHTML = checkedPages
-                    .map((p, i) => `<div class="preview-item ${i === 0 ? "active" : ""}">${p}</div>`)
+                const fixedSettingsLabel = hasFullSettings
+                    ? isAr
+                        ? "الإعدادات (كاملة)"
+                        : "Settings (Full)"
+                    : isAr
+                      ? "الإعدادات (المظهر واللغة)"
+                      : "Settings (Appearance & Language)";
+
+                const itemsHtml = visiblePages
+                    .map((item) => `<div class="preview-item ${item.active ? "active" : ""}">${item.label}</div>`)
                     .join("");
-                document.getElementById("preview-count-text").textContent =
-                    `${checkedPages.length} items instead of 8. Pages you switch off are hidden for this ID.`;
+                const pinnedSettingsHtml = `<div class="preview-item pinned-setting"><span>${fixedSettingsLabel}</span><span class="preview-fixed-tag">${
+                    isAr ? "ثابت" : "Fixed"
+                }</span></div>`;
+
+                previewBox.innerHTML = itemsHtml + pinnedSettingsHtml;
+
+                const totalCount = visiblePages.length + 1;
+                document.getElementById("preview-count-text").textContent = isAr
+                    ? `سيظهر لهذا الموظف ${totalCount} عناصر في القائمة الجانبية (الإعدادات للمظهر واللغة ثابتة دائمًا).`
+                    : `${totalCount} items in the sidebar for this ID (Settings for Appearance & Language always stays fixed).`;
             }
 
-            function saveStaffData() {
+            function saveStaffData(options = {}) {
+                const isAr = isArabicUI();
+                showStaffFormError("");
+
+                const nameVal = document.getElementById("st-name").value.trim();
+                const idVal = document.getElementById("st-id-input").value.trim().toUpperCase();
+                const passVal = document.getElementById("st-password").value;
+                const roleVal = document.getElementById("st-title").value.trim() || "Staff";
+                const isEdit = currentEditingIndex >= 0 && Boolean(staffList[currentEditingIndex]);
+                const existingStaff = isEdit ? staffList[currentEditingIndex] : null;
+
+                if (!nameVal) {
+                    showStaffFormError(isAr ? "يرجى إدخال اسم الموظف." : "Please enter the staff member's full name.");
+                    document.getElementById("st-name").focus();
+                    return null;
+                }
+                if (!idVal) {
+                    showStaffFormError(isAr ? "يرجى تحديد معرّف الموظف (Staff ID)." : "Please specify a Staff ID.");
+                    document.getElementById("st-id-input").focus();
+                    return null;
+                }
+                if (idVal === "OWN-01") {
+                    showStaffFormError(
+                        isAr ? "المعرّف OWN-01 محجوز للمالك. اختر معرّفًا آخر." : "ID OWN-01 is reserved for the Owner. Choose another ID."
+                    );
+                    document.getElementById("st-id-input").focus();
+                    return null;
+                }
+                const duplicateIdx = staffList.findIndex(
+                    (st, idx) => idx !== currentEditingIndex && String(st.id || "").trim().toUpperCase() === idVal
+                );
+                if (duplicateIdx !== -1) {
+                    showStaffFormError(
+                        isAr
+                            ? `المعرّف (${idVal}) مستخدم بالفعل لموظف آخر. اختر معرّفًا مختلفًا.`
+                            : `Staff ID (${idVal}) is already in use. Please choose a unique ID.`
+                    );
+                    document.getElementById("st-id-input").focus();
+                    return null;
+                }
+
+                const finalPassword = passVal ? passVal : existingStaff ? existingStaff.password || "" : "";
+                if (!isEdit && (!passVal || passVal.length < 4)) {
+                    showStaffFormError(
+                        isAr
+                            ? "يرجى إدخال كلمة مرور للموظف (4 أحرف أو أرقام على الأقل)."
+                            : "Please set a password for this staff member (at least 4 characters)."
+                    );
+                    document.getElementById("st-password").focus();
+                    return null;
+                }
+                if (isEdit && passVal && passVal.length < 4) {
+                    showStaffFormError(
+                        isAr
+                            ? "كلمة المرور الجديدة يجب أن تكون 4 أحرف على الأقل."
+                            : "New password must be at least 4 characters."
+                    );
+                    document.getElementById("st-password").focus();
+                    return null;
+                }
+
+                const roleLower = roleVal.toLowerCase();
+                const roleKey = roleLower.includes("account")
+                    ? "accountant"
+                    : roleLower.includes("train") || roleLower.includes("coach")
+                      ? "trainer"
+                      : "reception";
+
                 const selectedAccess = [];
                 document
                     .querySelectorAll(".perm-check:checked")
                     .forEach((chk) => selectedAccess.push(chk.getAttribute("data-page")));
 
                 const staffObj = {
-                    id: document.getElementById("st-id-display").textContent,
-                    name: document.getElementById("st-name").value,
-                    role: document.getElementById("st-title").value,
+                    id: idVal,
+                    name: nameVal,
+                    role: roleVal,
+                    roleKey,
+                    password: finalPassword,
                     access: selectedAccess,
                     accessLabel: selectedAccess.length ? selectedAccess.join(", ") : "No pages yet",
                     status: "Active"
                 };
 
-                if (currentEditingIndex >= 0) {
+                if (isEdit) {
                     staffList[currentEditingIndex] = staffObj;
                 } else {
                     staffList.push(staffObj);
+                    currentEditingIndex = staffList.length - 1;
                 }
+
+                persistStaffList();
                 renderStaffTable();
+                if (!options.stayInEditor) {
+                    switchView("view-staff-list");
+                }
+                return staffObj;
+            }
+
+            function previewAsEditedStaff() {
+                const saved = saveStaffData({ stayInEditor: true });
+                if (!saved) return;
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                const roleStorageKey = isDemo ? window.GYM_DEMO.storageKey("gym_user_role") : "gym_user_role";
+                try {
+                    localStorage.setItem(roleStorageKey, saved.id);
+                } catch (_err) {
+                    // Ignore
+                }
+                window.location.href = isDemo ? window.GYM_DEMO.withMode("dashboard.html") : "dashboard.html";
+            }
+
+            function openDeleteStaffModal(idx) {
+                const st = staffList[idx];
+                if (!st || st.id === "OWN-01") return;
+                pendingDeleteStaffId = st.id;
+
+                const isAr = isArabicUI();
+                const titleEl = document.getElementById("staff-delete-title");
+                const descEl = document.getElementById("staff-delete-desc");
+                const cancelBtn = document.getElementById("staff-delete-cancel-btn");
+                const confirmBtn = document.getElementById("staff-delete-confirm-btn");
+
+                if (titleEl) {
+                    titleEl.textContent = isAr
+                        ? `هل أنت متأكد من إزالة الموظف (${st.name})؟`
+                        : `Are you sure you want to remove staff member (${st.name})?`;
+                }
+                if (descEl) {
+                    descEl.textContent = isAr
+                        ? `عند التأكيد سيتم حذف جميع بيانات الموظف (${st.name}) والمعرّف (${st.id}) وكلمة المرور والصلاحيات الخاصة به نهائيًا.`
+                        : `Confirming will permanently delete all data, Staff ID (${st.id}), password, and permissions for ${st.name}.`;
+                }
+                if (cancelBtn) cancelBtn.textContent = isAr ? "إلغاء" : "Cancel";
+                if (confirmBtn) confirmBtn.textContent = isAr ? "تأكيد الإزالة" : "Confirm removal";
+
+                const modal = document.getElementById("staff-delete-modal");
+                if (modal) modal.classList.add("open");
+            }
+
+            function requestDisableCurrentStaff() {
+                if (currentEditingIndex >= 0 && staffList[currentEditingIndex]) {
+                    openDeleteStaffModal(currentEditingIndex);
+                }
+            }
+
+            function closeDeleteStaffModal() {
+                pendingDeleteStaffId = null;
+                const modal = document.getElementById("staff-delete-modal");
+                if (modal) modal.classList.remove("open");
+            }
+
+            function confirmDeleteStaff() {
+                if (!pendingDeleteStaffId) return;
+                const idToDelete = pendingDeleteStaffId;
+                if (window.GYM_STAFF_STORE) {
+                    window.GYM_STAFF_STORE.deleteStaffById(idToDelete);
+                    loadStaffList();
+                } else {
+                    staffList = staffList.filter((s) => s.id !== idToDelete);
+                }
+                currentEditingIndex = -1;
+                closeDeleteStaffModal();
+                renderStaffTable();
+                if (typeof renderSidebar === "function") renderSidebar();
                 switchView("view-staff-list");
             }
 
-            document.addEventListener("DOMContentLoaded", renderStaffTable);
+            document.addEventListener("DOMContentLoaded", () => {
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    const ws = window.GYM_DEMO.getActiveWorkspace();
+                    if (!ws) {
+                        window.location.href = "../signup.html?mode=demo";
+                        return;
+                    }
+                }
+                loadStaffList();
+                renderStaffTable();
+                syncEditorStaticCopy();
+            });
+            document.addEventListener("gym:languagechange", () => {
+                renderStaffTable();
+                syncEditorStaticCopy();
+                if (document.getElementById("view-staff-editor").classList.contains("active")) {
+                    handleStaffIdInputChange();
+                    updateLivePreview();
+                }
+            });
         </script>
     </body>
 </html>

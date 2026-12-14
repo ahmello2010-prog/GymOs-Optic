@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/demo-mode.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -253,10 +254,99 @@
             function applySubCancel() {
                 document.getElementById("sub-header-badge").innerHTML = renderStatusBadge("Expired");
                 document.getElementById("sub-card-badge").innerHTML =
-                    '<span class="badge badge-yellow">Cancels on 28 Dec</span>';
-                document.getElementById("sub-days-text").textContent = "Access ends after 28 Dec 2026.";
+                    '<span class="badge badge-yellow">Cancelled</span>';
+                document.getElementById("sub-days-text").textContent = "Subscription cancelled.";
                 closeModal("modal-cancel-sub");
             }
+
+            document.addEventListener("DOMContentLoaded", () => {
+                if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return;
+                const ws = window.GYM_DEMO.getActiveWorkspace();
+                if (!ws) {
+                    window.location.href = "../signup.html?mode=demo";
+                    return;
+                }
+                const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
+                const params = new URLSearchParams(window.location.search);
+                const memberId = params.get("id");
+                const member = memberId
+                    ? (ws.members || []).find((m) => m.id === memberId)
+                    : (ws.members || []).find((m) => m.subscriptions && m.subscriptions.length);
+
+                if (!member || !member.subscriptions || !member.subscriptions.length) {
+                    const main = document.querySelector("main.main-content");
+                    const subsHref = window.GYM_DEMO.withMode("subscriptions.html");
+                    const membersHref = window.GYM_DEMO.withMode("members.html");
+                    if (main) {
+                        main.innerHTML = `
+                            <div class="page-header">
+                                <div>
+                                    <a href="${subsHref}" style="font-size: 13px; color: var(--primary-btn); text-decoration: none; font-weight: 600" data-no-translate="true">${isAr ? "← الاشتراكات" : "← Subscriptions"}</a>
+                                    <h1 style="margin-top: 6px" data-no-translate="true">${isAr ? "تفاصيل الاشتراك" : "Subscription details"}</h1>
+                                </div>
+                            </div>
+                            <div class="card" style="text-align: center; padding: 48px 24px;" data-no-translate="true">
+                                <h2 style="margin-bottom: 8px">${isAr ? "لا توجد اشتراكات مفعلة بعد" : "No active subscriptions yet"}</h2>
+                                <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 20px">${
+                                    isAr
+                                        ? "أضف عضوًا ثم قم بتفعيل اشتراك له من ملفه الشخصي لعرض تفاصيل الاشتراك وسجل المدفوعات هنا."
+                                        : "Add a member and activate a subscription from their profile to view details and payment history here."
+                                }</p>
+                                <a href="${membersHref}" class="btn btn-primary">${isAr ? "الذهاب إلى الأعضاء" : "Go to Members"}</a>
+                            </div>
+                        `;
+                    }
+                    return;
+                }
+
+                const esc = window.GYM_DEMO.escapeHtml;
+                const latestSub = member.subscriptions[0];
+                const headerP = document.querySelector(".page-header p");
+                if (headerP) {
+                    headerP.setAttribute("data-no-translate", "true");
+                    headerP.textContent = `${member.name} · ${member.id}`;
+                }
+                document.getElementById("sub-header-badge").innerHTML = renderStatusBadge(member.status);
+                document.getElementById("sub-card-badge").innerHTML = renderStatusBadge(member.status);
+                const planCard = document.querySelector(".details-grid > .card:first-child");
+                if (planCard) {
+                    const h2 = planCard.querySelector("h2");
+                    const p = planCard.querySelector("p");
+                    if (h2) {
+                        h2.setAttribute("data-no-translate", "true");
+                        h2.textContent = latestSub.plan;
+                    }
+                    if (p) {
+                        p.setAttribute("data-no-translate", "true");
+                        p.textContent = latestSub.amount || "";
+                    }
+                    const rows = planCard.querySelectorAll(".meta-row strong");
+                    if (rows.length >= 4) {
+                        rows[0].textContent = latestSub.started || window.GYM_DEMO.formatShortDate();
+                        rows[1].textContent = latestSub.ended || "—";
+                        rows[2].textContent = "Off";
+                        rows[3].textContent = member.branch || "Branch 1";
+                    }
+                }
+                const payTbody = document.querySelector(".card.table-container tbody");
+                if (payTbody) {
+                    const memberPayments = (ws.payments || []).filter(
+                        (p) => p.memberId === member.id || p.member === member.name
+                    );
+                    payTbody.innerHTML = memberPayments.length
+                        ? memberPayments
+                              .map(
+                                  (p) =>
+                                      `<tr><td data-no-translate="true">${esc(p.date)}</td><td>${esc(
+                                          p.plan
+                                      )}</td><td>${esc(p.method)}</td><td><strong>${esc(
+                                          p.amount
+                                      )}</strong></td><td>${renderStatusBadge(p.status || "Paid")}</td></tr>`
+                              )
+                              .join("")
+                        : window.GYM_DEMO.getEmptyRowHtml(5, "No payment history yet.", "لا يوجد سجل مدفوعات بعد.");
+                }
+            });
         </script>
     </body>
 </html>

@@ -3,30 +3,70 @@ function renderSidebar() {
     const sidebarEl = document.getElementById("app-sidebar");
     if (!sidebarEl) return;
 
-    const savedRoleId = localStorage.getItem("gym_user_role") || "OWN-01";
-    const currentUser = MOCK_DATA.roles[savedRoleId] || MOCK_DATA.roles["OWN-01"];
+    const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+    if (window.GYM_STAFF_STORE && typeof window.GYM_STAFF_STORE.syncRoles === "function") {
+        window.GYM_STAFF_STORE.syncRoles();
+    }
+    const roleStorageKey = isDemo ? window.GYM_DEMO.storageKey("gym_user_role") : "gym_user_role";
+    const savedRoleId = localStorage.getItem(roleStorageKey) || "OWN-01";
+    const rolesMap = isDemo ? window.GYM_DEMO.getDemoRolesMap() : MOCK_DATA.roles;
+
+    // If the currently signed-in staff ID was removed/deleted, fall back cleanly
+    let currentUser = rolesMap[savedRoleId];
+    if (!currentUser) {
+        if (savedRoleId && savedRoleId !== "OWN-01") {
+            try {
+                localStorage.removeItem(roleStorageKey);
+            } catch (_err) {
+                // Ignore
+            }
+            window.location.href = isDemo ? "../login.html?mode=demo" : "../login.html";
+            return;
+        }
+        currentUser = rolesMap["OWN-01"] || Object.values(rolesMap)[0];
+    }
+
     const currentPage = window.location.pathname.split("/").pop();
-    const currentSearch = window.location.search;
+    const currentSearch = window.location.search.replace(/([?&])mode=demo(&|$)/, "$1").replace(/[?&]$/, "");
+    const demoWs = isDemo ? window.GYM_DEMO.getActiveWorkspace() : null;
+    const escapeHtml = (val) => (window.GYM_DEMO ? window.GYM_DEMO.escapeHtml(val) : String(val ?? ""));
+    const withMode = (href) => (isDemo ? window.GYM_DEMO.withMode(href) : href);
+    const isOwner = currentUser.id === "OWN-01" || currentUser.roleKey === "owner";
+    const userAccess = Array.isArray(currentUser.access) ? currentUser.access : null;
 
     const navItems = [
-        { key: "nav.dashboard", href: "dashboard.html", roles: "all" },
-        { key: "nav.myclasses", href: "dashboard.html#today-classes", roles: "trainer" },
-        { key: "nav.members", href: "members.html", roles: "owner,reception,trainer" },
-        { key: "nav.subscriptions", href: "subscriptions.html", roles: "owner,reception" },
-        { key: "nav.payments", href: "payments.html", roles: "owner,reception" },
-        { key: "nav.checkin", href: "checkin.html", roles: "reception,trainer" },
-        { key: "nav.attendance", href: "attendance.html", roles: "owner" },
-        { key: "nav.renewals", href: "renewals.html", roles: "owner,reception" },
-        { key: "nav.reports", href: "reports.html", roles: "owner,accountant" },
-        { key: "nav.expenses", href: "expenses.html", roles: "accountant" },
-        { key: "nav.withdrawals", href: "reports.html?tab=withdrawals", roles: "accountant" },
-        { key: "nav.salaries", href: "reports.html?tab=salaries", roles: "accountant" },
-        { key: "nav.staff", href: "staff.html", roles: "owner" },
-        { key: "nav.settings", href: "settings.html", roles: "owner" }
+        { key: "nav.dashboard", href: "dashboard.html", roles: "all", fixed: true },
+        { key: "nav.myclasses", href: "dashboard.html#today-classes", roles: "trainer", perm: "My classes", altPerms: ["Classes & trainers"] },
+        { key: "nav.members", href: "members.html", roles: "owner,reception,trainer", perm: "Members", altPerms: ["Leads"] },
+        { key: "nav.subscriptions", href: "subscriptions.html", roles: "owner,reception", perm: "Subscriptions" },
+        { key: "nav.payments", href: "payments.html", roles: "owner,reception", perm: "Payments" },
+        { key: "nav.checkin", href: "checkin.html", roles: "reception,trainer", perm: "Check-in" },
+        { key: "nav.attendance", href: "attendance.html", roles: "owner", perm: "Attendance" },
+        { key: "nav.renewals", href: "renewals.html", roles: "owner,reception", perm: "Renewals" },
+        { key: "nav.reports", href: "reports.html", roles: "owner,accountant", perm: "Reports" },
+        { key: "nav.expenses", href: "expenses.html", roles: "accountant", perm: "Expenses" },
+        { key: "nav.withdrawals", href: "reports.html?tab=withdrawals", roles: "accountant", perm: "Withdrawals" },
+        { key: "nav.salaries", href: "reports.html?tab=salaries", roles: "accountant", perm: "Salaries" },
+        { key: "nav.staff", href: "staff.html", roles: "owner", perm: "Staff & access" },
+        // Settings (Appearance & Language) is permanently fixed in the sidebar for every account
+        { key: "nav.settings", href: "settings.html", roles: "all", fixed: true }
     ];
 
+    function canSeeNavItem(item) {
+        if (item.fixed) return true;
+        if (isOwner) {
+            return item.roles === "all" || item.roles.includes("owner");
+        }
+        if (userAccess !== null) {
+            if (item.perm && userAccess.includes(item.perm)) return true;
+            if (Array.isArray(item.altPerms) && item.altPerms.some((p) => userAccess.includes(p))) return true;
+            return false;
+        }
+        return item.roles === "all" || item.roles.includes(currentUser.roleKey);
+    }
+
     const linksMarkup = navItems
-        .filter((item) => item.roles === "all" || item.roles.includes(currentUser.roleKey))
+        .filter(canSeeNavItem)
         .map((item) => {
             const isActive =
                 (currentPage + currentSearch) === item.href ||
@@ -34,48 +74,146 @@ function renderSidebar() {
                 (currentPage === "member-profile.html" && item.href === "members.html") ||
                 (currentPage === "subscription-details.html" && item.href === "subscriptions.html");
             const label = window.GYM_I18N ? window.GYM_I18N.translate(item.key) : item.key;
-            return `<li><a href="${item.href}" class="${isActive ? "active" : ""}" data-i18n="${item.key}">${label}</a></li>`;
+            return `<li><a href="${withMode(item.href)}" class="${isActive ? "active" : ""}" data-i18n="${item.key}">${label}</a></li>`;
         })
         .join("");
 
+    const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
     const branchOne = window.GYM_I18N ? window.GYM_I18N.translate("branch.one") : "Branch 1";
     const branchTwo = window.GYM_I18N ? window.GYM_I18N.translate("branch.two") : "Branch 2";
     const branchAll = window.GYM_I18N ? window.GYM_I18N.translate("branch.all") : "All branches";
+
+    let branchOptionsMarkup = `
+        <option value="Branch 1" data-i18n="branch.one">${branchOne}</option>
+        <option value="Branch 2" data-i18n="branch.two">${branchTwo}</option>
+        <option value="All branches" data-i18n="branch.all">${branchAll}</option>
+    `;
+    if (isDemo) {
+        const branches = demoWs && Array.isArray(demoWs.branches) && demoWs.branches.length
+            ? demoWs.branches
+            : [{ name: "Branch 1", nameAr: "الفرع 1" }];
+        branchOptionsMarkup = branches
+            .map(
+                (b) =>
+                    `<option value="${escapeHtml(b.name)}" data-no-translate="true">${escapeHtml(
+                        isAr && b.nameAr ? b.nameAr : b.name
+                    )}</option>`
+            )
+            .join("");
+        if (branches.length > 1) {
+            branchOptionsMarkup += `<option value="All branches" data-i18n="branch.all">${branchAll}</option>`;
+        }
+    }
+
     const avatarLabel = window.GYM_I18N ? window.GYM_I18N.getInitials(currentUser.name) : currentUser.avatar;
-    const roleTranslationKey = {
+    const standardRoleKeys = {
         owner: "role.owner",
-        reception: "role.receptionist",
+        receptionist: "role.receptionist",
         accountant: "role.accountant",
         trainer: "role.trainer"
-    }[currentUser.roleKey];
-    const roleTitle = roleTranslationKey && window.GYM_I18N
-        ? `${currentUser.id} · ${window.GYM_I18N.translate(roleTranslationKey)}`
-        : currentUser.title;
+    };
+    const rawRoleName = String(currentUser.role || "").trim();
+    const matchedRoleI18n = standardRoleKeys[rawRoleName.toLowerCase()];
+    const roleTitle = matchedRoleI18n && window.GYM_I18N
+        ? `${currentUser.id} · ${window.GYM_I18N.translate(matchedRoleI18n)}`
+        : rawRoleName
+          ? `${currentUser.id} · ${rawRoleName}`
+          : currentUser.title;
     const signoutLabel = window.GYM_I18N ? window.GYM_I18N.translate("action.signout") : "Sign out";
+    const signoutHref = isDemo ? "../index.html?mode=demo" : "../index.html";
+
+    const demoHeaderMarkup = isDemo
+        ? `<div style="margin-top:8px; padding:6px 10px; border-radius:8px; background:rgba(235,189,75,0.16); border:1px solid rgba(235,189,75,0.38); font-size:11px; color:#f7d374; font-weight:700; display:flex; align-items:center; justify-content:space-between; gap:6px;" data-no-translate="true">
+            <span>DEMO MODE</span>
+            ${demoWs ? `<span style="font-weight:500; opacity:0.9; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(demoWs.gymName)}</span>` : ""}
+           </div>`
+        : "";
+
+    const exitDemoMarkup = isDemo
+        ? `<a href="../index.html?mode=normal" data-exit-demo="true" onclick="event.preventDefault(); window.GYM_DEMO.exitDemoMode('../index.html?mode=normal');" class="signout-link" style="margin-top:8px; color:#f7d374; font-weight:600;" data-no-translate="true">${
+              isAr ? "إنهاء وضع الديمو" : "Exit Demo Mode"
+          }</a>`
+        : "";
 
     sidebarEl.innerHTML = `
     <div>
       <div class="brand">
         <img class="brand-logo" src="../assets/gymos-logo.svg" alt="Optic GymOS">
+        ${demoHeaderMarkup}
       </div>
       <ul class="nav-links">${linksMarkup}</ul>
     </div>
     <div class="sidebar-footer">
       <select class="branch-select" id="global-branch-select">
-        <option value="Branch 1" data-i18n="branch.one">${branchOne}</option>
-        <option value="Branch 2" data-i18n="branch.two">${branchTwo}</option>
-        <option value="All branches" data-i18n="branch.all">${branchAll}</option>
+        ${branchOptionsMarkup}
       </select>
       <div class="user-info">
-        <div class="avatar">${avatarLabel}</div>
+        <div class="avatar" data-no-translate="true">${escapeHtml(avatarLabel)}</div>
         <div class="user-details">
-          <div>${currentUser.name}</div>
-          <span>${roleTitle}</span>
+          <div data-no-translate="true">${escapeHtml(currentUser.name)}</div>
+          <span data-no-translate="true">${escapeHtml(roleTitle)}</span>
         </div>
       </div>
-      <a href="../index.html" class="signout-link"><span class="back-arrow">←</span> <span data-i18n="action.signout">${signoutLabel}</span></a>
+      <a href="${signoutHref}" class="signout-link"><span class="back-arrow">←</span> <span data-i18n="action.signout">${signoutLabel}</span></a>
+      ${exitDemoMarkup}
     </div>
   `;
+
+    enforceStaffPageAccess(currentUser, isOwner, userAccess, currentPage, currentSearch, isAr, withMode, escapeHtml);
+}
+
+function enforceStaffPageAccess(currentUser, isOwner, userAccess, currentPage, currentSearch, isAr, withMode, escapeHtml) {
+    if (isOwner || !Array.isArray(userAccess)) return;
+    if (!currentPage || currentPage === "dashboard.html" || currentPage === "settings.html" || currentPage === "super-admin.html") {
+        return;
+    }
+
+    const pagePermissionsMap = {
+        "members.html": ["Members", "Leads"],
+        "member-profile.html": ["Members", "Leads"],
+        "subscriptions.html": ["Subscriptions"],
+        "subscription-details.html": ["Subscriptions"],
+        "payments.html": ["Payments"],
+        "checkin.html": ["Check-in"],
+        "attendance.html": ["Attendance"],
+        "renewals.html": ["Renewals"],
+        "expenses.html": ["Expenses"],
+        "staff.html": ["Staff & access"]
+    };
+
+    let requiredPerms = pagePermissionsMap[currentPage];
+    if (currentPage === "reports.html") {
+        if (currentSearch.includes("tab=withdrawals")) {
+            requiredPerms = ["Withdrawals", "Reports"];
+        } else if (currentSearch.includes("tab=salaries")) {
+            requiredPerms = ["Salaries", "Reports"];
+        } else {
+            requiredPerms = ["Reports", "Withdrawals", "Salaries"];
+        }
+    }
+
+    if (!requiredPerms) return;
+    const isAllowed = requiredPerms.some((perm) => userAccess.includes(perm));
+    if (isAllowed) return;
+
+    const mainEl = document.querySelector("main.main-content");
+    if (!mainEl) return;
+    mainEl.innerHTML = `
+        <div class="card" style="max-width:480px; margin:64px auto; text-align:center; padding:36px 28px;" data-no-translate="true">
+            <div style="font-size:34px; margin-bottom:12px;">🔒</div>
+            <h2 style="margin-bottom:8px;">${isAr ? "لا تملك صلاحية فتح هذه الصفحة" : "Your ID can't open this page"}</h2>
+            <p style="font-size:13px; color:var(--text-muted); margin-bottom:22px; line-height:1.6;">
+                ${
+                    isAr
+                        ? `المعرّف ${escapeHtml(currentUser.id)} غير مصرح له بالدخول إلى هذه الصفحة. تواصل مع المدير لتحديث صلاحياتك.`
+                        : `ID ${escapeHtml(currentUser.id)} does not have access to this page. Ask the gym owner to update your permissions.`
+                }
+            </p>
+            <a href="${withMode("dashboard.html")}" class="btn btn-primary">${
+                isAr ? "العودة إلى لوحة التحكم" : "Back to dashboard"
+            }</a>
+        </div>
+    `;
 }
 
 document.addEventListener("DOMContentLoaded", renderSidebar);

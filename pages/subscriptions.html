@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/demo-mode.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -349,6 +350,18 @@
             let editingPlanIndex = -1;
             let selectedDuration = "1 month";
 
+            function canManageSubscriptionPlans() {
+                return !window.GYM_PLANS_STORE || window.GYM_PLANS_STORE.canManagePlans();
+            }
+
+            function syncPlanManagementPermissions() {
+                const canManage = canManageSubscriptionPlans();
+                const addBtn = document.querySelector(".page-header .btn.btn-primary");
+                if (addBtn) {
+                    addBtn.style.display = canManage ? "" : "none";
+                }
+            }
+
             function switchSubsTab(btn, panelId) {
                 document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
                 btn.classList.add("active");
@@ -358,23 +371,73 @@
 
             function renderPlansTable() {
                 const tbody = document.getElementById("plans-table-body");
-                tbody.innerHTML = MOCK_DATA.plans
+                const plans = window.GYM_PLANS_STORE ? window.GYM_PLANS_STORE.getPlans() : MOCK_DATA.plans;
+                MOCK_DATA.plans = plans.slice();
+                const canManage = canManageSubscriptionPlans();
+                if (!plans.length) {
+                    const emptyEn = canManage
+                        ? 'No subscription plans yet. Click "+ Add plan" to create your first plan.'
+                        : "No subscription plans have been added yet. Ask the gym manager to add plans first.";
+                    const emptyAr = canManage
+                        ? 'لا توجد باقات اشتراك بعد. اضغط «+ إضافة باقة» لإنشاء أول باقة.'
+                        : "لا توجد باقات اشتراك مضافة بعد. يجب على مدير الجيم إضافة الباقات أولًا.";
+                    tbody.innerHTML = window.GYM_DEMO
+                        ? window.GYM_DEMO.getEmptyRowHtml(7, emptyEn, emptyAr)
+                        : "";
+                    return;
+                }
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
+                tbody.innerHTML = plans
                     .map(
                         (p, index) => `
         <tr>
-          <td><strong>${p.name}</strong></td>
-          <td>${p.duration}</td>
-          <td><strong>${p.price.toLocaleString()} EGP</strong></td>
+          <td><strong data-no-translate="true">${esc(p.name)}</strong></td>
+          <td>${esc(p.duration)}</td>
+          <td><strong>${Number(p.price || 0).toLocaleString()} EGP</strong></td>
           <td>${p.freezeDays} days</td>
           <td>${p.activeMembers}</td>
           <td>${renderStatusBadge(p.status)}</td>
           <td style="text-align:right;">
-            <a href="#" onclick="openPlanModal('edit', ${index}); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Edit</a>
+            ${
+                canManage
+                    ? `<a href="#" onclick="openPlanModal('edit', ${index}); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Edit</a>`
+                    : ""
+            }
           </td>
         </tr>
       `
                     )
                     .join("");
+            }
+
+            function renderDemoSubscriptionsPage() {
+                if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return;
+                const ws = window.GYM_DEMO.getActiveWorkspace();
+                if (!ws) {
+                    window.location.href = "../signup.html?mode=demo";
+                    return;
+                }
+                const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
+                const statVals = document.querySelectorAll("#tab-renewals .stat-card .stat-value");
+                const statSubs = document.querySelectorAll("#tab-renewals .stat-card .stat-sub");
+                const renewals = Array.isArray(ws.renewals) ? ws.renewals : [];
+                if (statVals.length >= 3) {
+                    statVals[0].textContent = String(renewals.filter((r) => r.status === "Expiring soon").length);
+                    statVals[1].textContent = String(renewals.filter((r) => r.status === "Expired").length);
+                    statVals[2].textContent = "0";
+                }
+                if (statSubs.length >= 3) {
+                    statSubs[2].setAttribute("data-no-translate", "true");
+                    statSubs[2].textContent = isAr ? "معدل التجديد 0%" : "0% renewal rate";
+                }
+                const renewalsTbody = document.querySelector("#tab-renewals tbody");
+                if (renewalsTbody) {
+                    renewalsTbody.innerHTML = window.GYM_DEMO.getEmptyRowHtml(
+                        7,
+                        "No renewals due yet.",
+                        "لا توجد اشتراكات مستحقة للتجديد بعد."
+                    );
+                }
             }
 
             function selectDuration(el, val) {
@@ -384,6 +447,7 @@
             }
 
             function openPlanModal(mode, index = -1) {
+                if (!canManageSubscriptionPlans()) return;
                 editingPlanIndex = index;
                 if (mode === "edit" && index >= 0) {
                     const plan = MOCK_DATA.plans[index];
@@ -411,26 +475,39 @@
 
             function savePlan(e) {
                 e.preventDefault();
+                if (!canManageSubscriptionPlans()) return;
+                const plans = window.GYM_PLANS_STORE ? window.GYM_PLANS_STORE.getPlans() : MOCK_DATA.plans.slice();
                 const planObj = {
-                    id: "PL-0" + (MOCK_DATA.plans.length + 1),
-                    name: document.getElementById("plan-name-input").value,
+                    id: editingPlanIndex >= 0 && plans[editingPlanIndex] ? plans[editingPlanIndex].id : "PL-0" + (plans.length + 1),
+                    name: document.getElementById("plan-name-input").value.trim(),
                     duration: selectedDuration,
                     price: Number(document.getElementById("plan-price-input").value),
                     freezeDays: Number(document.getElementById("plan-freeze-input").value),
-                    activeMembers: editingPlanIndex >= 0 ? MOCK_DATA.plans[editingPlanIndex].activeMembers : 0,
+                    note: document.getElementById("plan-note-input").value.trim(),
+                    activeMembers: editingPlanIndex >= 0 && plans[editingPlanIndex] ? plans[editingPlanIndex].activeMembers : 0,
                     status: document.getElementById("plan-active-check").checked ? "Active" : "Hidden"
                 };
 
                 if (editingPlanIndex >= 0) {
-                    MOCK_DATA.plans[editingPlanIndex] = planObj;
+                    plans[editingPlanIndex] = planObj;
                 } else {
-                    MOCK_DATA.plans.push(planObj);
+                    plans.push(planObj);
+                }
+                if (window.GYM_PLANS_STORE) {
+                    window.GYM_PLANS_STORE.savePlans(plans);
+                } else {
+                    MOCK_DATA.plans = plans;
                 }
                 renderPlansTable();
                 closeModal("modal-plan");
             }
 
-            document.addEventListener("DOMContentLoaded", renderPlansTable);
+            document.addEventListener("DOMContentLoaded", () => {
+                renderDemoSubscriptionsPage();
+                syncPlanManagementPermissions();
+                renderPlansTable();
+            });
+            document.addEventListener("gym:languagechange", renderPlansTable);
         </script>
     </body>
 </html>

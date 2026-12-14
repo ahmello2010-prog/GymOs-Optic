@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/demo-mode.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -84,34 +85,60 @@
                     class="search-input"
                     placeholder="Name, phone or member ID…"
                     onkeyup="if(event.key==='Enter') simulateSearch()" />
-                <button class="btn btn-primary" onclick="openModal('modal-qr')" style="padding: 12px 24px">
+                <button class="btn btn-outline" type="button" onclick="simulateSearch()" style="padding: 12px 18px">
+                    Search
+                </button>
+                <button class="btn btn-primary" type="button" onclick="openQrModal()" style="padding: 12px 24px">
                     Scan QR
                 </button>
             </div>
 
+            <div
+                id="checkin-toast"
+                style="
+                    display: none;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 12px;
+                    background: var(--green-bg);
+                    color: var(--green-text);
+                    padding: 12px 16px;
+                    border-radius: var(--radius-sm);
+                    font-size: 13px;
+                    font-weight: 600;
+                    margin-bottom: 18px;
+                "
+                data-no-translate="true">
+                <span id="checkin-toast-text"></span>
+                <a
+                    id="checkin-toast-link"
+                    href="attendance.html"
+                    style="color: inherit; text-decoration: underline; white-space: nowrap"></a>
+            </div>
+
             <div class="role-switcher">
                 <strong>Test Modals:</strong>
-                <button onclick="openModal('modal-granted')">1. Granted</button>
-                <button onclick="openModal('modal-expired')">2. Expired</button>
-                <button onclick="openModal('modal-frozen')">3. Frozen</button>
-                <button onclick="openModal('modal-exception')">4. Exception</button>
-                <button onclick="openModal('modal-notfound')">5. Not Found</button>
+                <button type="button" onclick="openTestModalWithRealMember('granted')">1. Granted</button>
+                <button type="button" onclick="openTestModalWithRealMember('expired')">2. Expired</button>
+                <button type="button" onclick="openTestModalWithRealMember('frozen')">3. Frozen</button>
+                <button type="button" onclick="openTestModalWithRealMember('exception')">4. Exception</button>
+                <button type="button" onclick="openTestModalWithRealMember('notfound')">5. Not Found</button>
             </div>
 
             <div class="stats-grid-3">
                 <div class="card stat-card">
                     <div class="stat-label">Checked in today</div>
-                    <div class="stat-value">128</div>
-                    <div class="stat-sub" style="color: var(--green-text)">+12% vs yesterday</div>
+                    <div class="stat-value">0</div>
+                    <div class="stat-sub" style="color: var(--green-text)">Today</div>
                 </div>
                 <div class="card stat-card">
                     <div class="stat-label">In the gym now</div>
-                    <div class="stat-value">36</div>
+                    <div class="stat-value">0</div>
                     <div class="stat-sub">Peak 6–9 PM</div>
                 </div>
                 <div class="card stat-card">
                     <div class="stat-label">Exceptions today</div>
-                    <div class="stat-value">2</div>
+                    <div class="stat-value">0</div>
                     <div class="stat-sub" style="color: var(--yellow-text)">Needs owner review</div>
                 </div>
             </div>
@@ -120,7 +147,8 @@
                 <div style="display: flex; justify-content: space-between; margin-bottom: 16px">
                     <strong>Recent check-ins</strong>
                     <a
-                        href="members.html"
+                        id="checkin-view-attendance"
+                        href="attendance.html"
                         style="font-size: 13px; color: var(--primary-btn); font-weight: 600; text-decoration: none"
                         >View all</a
                     >
@@ -134,85 +162,31 @@
                             <th>Status</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <tr>
-                            <td>
-                                <strong>Omar Tarek</strong><br /><span style="font-size: 12px; color: var(--text-muted)"
-                                    >M-0412</span
-                                >
-                            </td>
-                            <td>10:14 AM</td>
-                            <td>QR</td>
-                            <td><span class="badge badge-green">Active</span></td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <strong>Salma Adel</strong><br /><span style="font-size: 12px; color: var(--text-muted)"
-                                    >M-0388</span
-                                >
-                            </td>
-                            <td>10:02 AM</td>
-                            <td>QR</td>
-                            <td><span class="badge badge-green">Active</span></td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <strong>Karim Nabil</strong><br /><span
-                                    style="font-size: 12px; color: var(--text-muted)"
-                                    >M-0355</span
-                                >
-                            </td>
-                            <td>9:47 AM</td>
-                            <td>Manual</td>
-                            <td><span class="badge badge-yellow">Exception</span></td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <strong>Nour Hassan</strong><br /><span
-                                    style="font-size: 12px; color: var(--text-muted)"
-                                    >M-0340</span
-                                >
-                            </td>
-                            <td>9:31 AM</td>
-                            <td>QR</td>
-                            <td><span class="badge badge-blue">Frozen</span></td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <strong>Menna Samy</strong><br /><span style="font-size: 12px; color: var(--text-muted)"
-                                    >M-0311</span
-                                >
-                            </td>
-                            <td>9:12 AM</td>
-                            <td>QR</td>
-                            <td><span class="badge badge-green">Active</span></td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <strong>Huda Ali</strong><br /><span style="font-size: 12px; color: var(--text-muted)"
-                                    >M-0298</span
-                                >
-                            </td>
-                            <td>8:55 AM</td>
-                            <td>Manual</td>
-                            <td><span class="badge badge-red">Expired</span></td>
-                        </tr>
-                    </tbody>
+                    <tbody id="recent-checkins-tbody"></tbody>
                 </table>
-                <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">Showing 6 of 128 check-ins</p>
+                <p id="recent-checkins-footer" style="font-size: 12px; color: var(--text-muted); margin-top: 12px"></p>
             </div>
         </main>
         <!-- النافذة 1: مسح رمز QR (صورة 5) -->
         <div id="modal-qr" class="modal-overlay">
             <div class="modal-box" style="text-align: center">
-                <h2 style="margin-bottom: 20px">Scan member QR</h2>
-                <div class="qr-frame" onclick="closeModal('modal-qr'); openModal('modal-granted');">
+                <h2 style="margin-bottom: 16px">Scan member QR</h2>
+                <div class="qr-frame" onclick="simulateQrScan()">
                     [Click frame to simulate scan]
                 </div>
-                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px">
+                <div id="qr-sim-member-wrap" class="form-group" style="text-align: start; margin-bottom: 14px">
+                    <label class="form-label" id="qr-sim-member-label" data-no-translate="true">Registered member to simulate</label>
+                    <select id="qr-sim-member-select" class="form-control" data-no-translate="true"></select>
+                </div>
+                <div
+                    id="qr-no-members-alert"
+                    class="alert-red"
+                    style="display: none; font-weight: 600; font-size: 12px"
+                    data-no-translate="true"></div>
+                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px">
                     Point the camera at the member's QR code
                 </p>
-                <button class="btn btn-outline" style="width: 100%" onclick="closeModal('modal-qr')">Cancel</button>
+                <button type="button" class="btn btn-outline" style="width: 100%" onclick="closeModal('modal-qr')">Cancel</button>
             </div>
         </div>
 
@@ -221,23 +195,38 @@
             <div class="modal-box" style="text-align: center">
                 <div class="modal-icon" style="background: var(--green-bg); color: var(--green-text)">✓</div>
                 <h2>Access granted</h2>
-                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px">Welcome back, Omar</p>
+                <p id="granted-welcome" style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px" data-no-translate="true"></p>
                 <div class="info-box" style="display: flex; justify-content: space-between; align-items: center">
                     <div>
-                        <strong>Omar Tarek</strong><br /><span style="font-size: 12px; color: var(--text-muted)"
-                            >M-0412 · Premium Plan<br />Valid until 12 Dec 2026</span
+                        <strong id="granted-member-name" data-no-translate="true">—</strong><br /><span
+                            id="granted-member-meta"
+                            style="font-size: 12px; color: var(--text-muted)"
+                            data-no-translate="true"
+                            >—</span
                         >
                     </div>
-                    <span class="badge badge-green">Active</span>
+                    <span id="granted-status-badge"><span class="badge badge-green">Active</span></span>
                 </div>
-                <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 20px">
-                    Last visit: 3 days ago · 9 visits this month
-                </p>
+                <p id="granted-visit-summary" style="font-size: 12px; color: var(--text-muted); margin-bottom: 20px" data-no-translate="true"></p>
                 <div style="display: flex; gap: 10px; margin-bottom: 12px">
-                    <button class="btn btn-primary" style="flex: 1" onclick="closeModal('modal-granted')">Done</button>
-                    <a href="member-profile.html?id=M-0412" class="btn btn-outline" style="flex: 1">Open profile</a>
+                    <button
+                        type="button"
+                        id="granted-confirm-btn"
+                        class="btn btn-primary"
+                        style="flex: 1"
+                        onclick="confirmMemberCheckin(false)"
+                        data-no-translate="true">
+                        Confirm check-in
+                    </button>
+                    <a id="granted-profile-link" href="member-profile.html" class="btn btn-outline" style="flex: 1">Open profile</a>
                 </div>
-                <p style="font-size: 12px; color: var(--text-muted)">Checked in at 10:14 AM · QR</p>
+                <button
+                    type="button"
+                    style="background: none; border: none; color: var(--text-muted); font-weight: 600; cursor: pointer; margin-bottom: 8px"
+                    onclick="cancelPendingCheckin('modal-granted')">
+                    Cancel
+                </button>
+                <p id="granted-footer-meta" style="font-size: 12px; color: var(--text-muted)" data-no-translate="true"></p>
             </div>
         </div>
 
@@ -246,27 +235,28 @@
             <div class="modal-box" style="text-align: center">
                 <div class="modal-icon" style="background: var(--red-bg); color: var(--red-text)">!</div>
                 <h2>Subscription expired</h2>
-                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">Omar Tarek · M-0412</p>
+                <p id="expired-member-header" style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px" data-no-translate="true">—</p>
                 <div class="info-box">
                     <div style="display: flex; justify-content: space-between">
-                        <strong>Standard Plan</strong><span class="badge badge-red">Expired</span>
+                        <strong id="expired-plan-name" data-no-translate="true">—</strong><span class="badge badge-red">Expired</span>
                     </div>
-                    <span style="font-size: 12px; color: var(--red-text)">Ended 21 days ago · 3 Nov 2026</span><br />
-                    <span style="font-size: 12px; color: var(--text-muted)">Grace period used on 10 Nov</span>
+                    <span id="expired-plan-details" style="font-size: 12px; color: var(--red-text)" data-no-translate="true">—</span>
                 </div>
-                <div class="alert-red">Outstanding balance: 450 EGP</div>
+                <div id="expired-alert-box" class="alert-red" data-no-translate="true">Subscription inactive — renewal or exception required</div>
                 <div style="display: flex; gap: 10px; margin-bottom: 12px">
-                    <a href="payments.html" class="btn btn-primary" style="flex: 1">Renew now</a>
+                    <a id="expired-renew-link" href="payments.html" class="btn btn-primary" style="flex: 1">Renew now</a>
                     <button
+                        type="button"
                         class="btn btn-outline"
                         style="flex: 1"
-                        onclick="closeModal('modal-expired'); openModal('modal-exception');">
+                        onclick="openExceptionForPendingMember('modal-expired')">
                         Ask for exception
                     </button>
                 </div>
                 <button
+                    type="button"
                     style="background: none; border: none; color: var(--primary-btn); font-weight: 600; cursor: pointer"
-                    onclick="closeModal('modal-expired')">
+                    onclick="cancelPendingCheckin('modal-expired')">
                     Cancel
                 </button>
                 <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px">
@@ -279,28 +269,28 @@
             <div class="modal-box" style="text-align: center">
                 <div class="modal-icon" style="background: var(--blue-bg); color: var(--blue-text)">||</div>
                 <h2>Membership frozen</h2>
-                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">Nour Hassan · M-0340</p>
+                <p id="frozen-member-header" style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px" data-no-translate="true">—</p>
                 <div class="info-box">
                     <div style="display: flex; justify-content: space-between">
-                        <strong>Premium Plan</strong><span class="badge badge-blue">Frozen</span>
+                        <strong id="frozen-plan-name" data-no-translate="true">—</strong><span class="badge badge-blue">Frozen</span>
                     </div>
-                    <span style="font-size: 12px; color: var(--text-muted)"
-                        >Frozen until 15 Jan 2027 · 19 days left<br />Freeze days used: 11 of 30</span
-                    >
+                    <span id="frozen-plan-details" style="font-size: 12px; color: var(--text-muted)" data-no-translate="true">—</span>
                 </div>
                 <div class="alert-blue">Frozen members can't check in until unfrozen</div>
                 <div style="display: flex; gap: 10px; margin-bottom: 12px">
                     <button
+                        type="button"
                         class="btn btn-primary"
                         style="flex: 1"
-                        onclick="closeModal('modal-frozen'); openModal('modal-exception');">
+                        onclick="openExceptionForPendingMember('modal-frozen')">
                         Ask for exception
                     </button>
-                    <a href="member-profile.html?id=M-1048" class="btn btn-outline" style="flex: 1">View details</a>
+                    <a id="frozen-profile-link" href="member-profile.html" class="btn btn-outline" style="flex: 1">View details</a>
                 </div>
                 <button
+                    type="button"
                     style="background: none; border: none; color: var(--primary-btn); font-weight: 600; cursor: pointer"
-                    onclick="closeModal('modal-frozen')">
+                    onclick="cancelPendingCheckin('modal-frozen')">
                     Cancel
                 </button>
                 <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px">
@@ -317,43 +307,50 @@
                     <span class="badge badge-yellow">Pending owner approval</span>
                 </div>
                 <p style="font-size: 13px; margin-bottom: 16px">
-                    <strong>Omar Tarek · M-0412</strong><br /><span style="color: var(--red-text); font-size: 12px"
-                        >Standard Plan · expired 21 days ago</span
+                    <strong id="exception-member-name" data-no-translate="true">—</strong><br /><span
+                        id="exception-member-sub"
+                        style="color: var(--red-text); font-size: 12px"
+                        data-no-translate="true"
+                        >—</span
                     >
                 </p>
                 <div class="form-group">
                     <label class="form-label">REASON</label>
-                    <input type="text" class="form-control" value="Forgot membership card, will renew tomorrow" />
+                    <input
+                        type="text"
+                        id="exception-reason"
+                        class="form-control"
+                        value="Forgot membership card, will renew tomorrow" />
                 </div>
                 <div class="form-group">
                     <label class="form-label">APPROVED BY</label>
                     <input
                         type="text"
+                        id="exception-approved-by"
                         class="form-control"
-                        value="Mariam (Reception)"
+                        value=""
                         readonly
-                        style="background: var(--bg-main)" />
+                        style="background: var(--bg-main)"
+                        data-no-translate="true" />
                     <span style="font-size: 11px; color: var(--text-muted); display: block; margin-top: 4px"
                         >Prefilled with the logged-in staff member</span
                     >
                 </div>
                 <div class="form-group">
                     <label class="form-label">NOTE (OPTIONAL)</label>
-                    <textarea class="form-control" rows="2">Member promised to renew at reception tomorrow.</textarea>
+                    <textarea id="exception-note" class="form-control" rows="2"></textarea>
                 </div>
-                <div class="info-box" style="font-size: 12px; color: var(--text-muted)">
-                    <strong style="color: var(--text-dark)">Owner approval required for expired subscriptions</strong><br />
-                    Sent to owner · 10:12 AM<br />
-                    Entry logged at 10:14 AM · visible in Attendance
-                </div>
+                <div id="exception-log-box" class="info-box" style="font-size: 12px; color: var(--text-muted)" data-no-translate="true"></div>
                 <div style="display: flex; gap: 10px">
                     <button
+                        type="button"
+                        id="exception-confirm-btn"
                         class="btn btn-primary"
                         style="flex: 1"
-                        onclick="closeModal('modal-exception'); openModal('modal-granted');">
+                        onclick="confirmMemberCheckin(true)">
                         Approve & check in
                     </button>
-                    <button class="btn btn-outline" style="flex: 1" onclick="closeModal('modal-exception')">
+                    <button type="button" class="btn btn-outline" style="flex: 1" onclick="cancelPendingCheckin('modal-exception')">
                         Deny
                     </button>
                 </div>
@@ -365,19 +362,16 @@
             <div class="modal-box" style="text-align: center">
                 <div class="modal-icon" style="background: var(--yellow-bg); color: var(--yellow-text)">?</div>
                 <h2>Member not found</h2>
-                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
-                    No member matches “01X XXXX 9910”.<br />Check the number, or add them as a new member.
-                </p>
-                <div class="alert-red" style="font-weight: 500; font-size: 12px">
-                    2 failed attempts today · repeated failures are logged
-                </div>
+                <p id="notfound-message" style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px" data-no-translate="true"></p>
+                <div id="notfound-alert" class="alert-red" style="display: none; font-weight: 500; font-size: 12px"></div>
                 <div style="display: flex; gap: 10px; margin-bottom: 12px">
-                    <a href="members.html" class="btn btn-primary" style="flex: 1">Add new member</a>
-                    <button class="btn btn-outline" style="flex: 1" onclick="closeModal('modal-notfound')">
+                    <a id="notfound-add-link" href="members.html" class="btn btn-primary" style="flex: 1">Add new member</a>
+                    <button type="button" class="btn btn-outline" style="flex: 1" onclick="closeModal('modal-notfound')">
                         Try again
                     </button>
                 </div>
                 <button
+                    type="button"
                     style="background: none; border: none; color: var(--primary-btn); font-weight: 600; cursor: pointer"
                     onclick="closeModal('modal-notfound')">
                     Cancel
@@ -391,13 +385,469 @@
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
         <script>
-            function simulateSearch() {
-                const val = document.getElementById("checkin-search").value.toLowerCase();
-                if (val.includes("nour") || val.includes("0340")) openModal("modal-frozen");
-                else if (val.includes("omar") || val.includes("0412")) openModal("modal-expired");
-                else if (val.includes("salma") || val.includes("0388")) openModal("modal-granted");
-                else openModal("modal-notfound");
+            let pendingCheckinMember = null;
+            let pendingCheckinMethod = "QR";
+            let simMemberCursor = 0;
+
+            function isArabicUi() {
+                return !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
             }
+
+            function withModeHref(path) {
+                return window.GYM_DEMO && window.GYM_DEMO.isDemoMode() ? window.GYM_DEMO.withMode(path) : path;
+            }
+
+            function getRegisteredMembers() {
+                if (window.GYM_ATTENDANCE_STORE) {
+                    return window.GYM_ATTENDANCE_STORE.getMembers();
+                }
+                return Array.isArray(MOCK_DATA.members) ? MOCK_DATA.members.slice() : [];
+            }
+
+            function getLiveCheckins() {
+                if (window.GYM_ATTENDANCE_STORE) {
+                    return window.GYM_ATTENDANCE_STORE.getCheckins();
+                }
+                return [];
+            }
+
+            function getNowTimeLabel() {
+                if (window.GYM_DEMO && typeof window.GYM_DEMO.formatTimeNow === "function") {
+                    return window.GYM_DEMO.formatTimeNow();
+                }
+                return new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+            }
+
+            function getStaffDisplayName() {
+                if (window.GYM_ATTENDANCE_STORE) {
+                    return window.GYM_ATTENDANCE_STORE.getCurrentStaffDisplay();
+                }
+                return "Staff";
+            }
+
+            function renderCheckinPage() {
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                if (isDemo) {
+                    const ws = window.GYM_DEMO.getActiveWorkspace();
+                    if (!ws) {
+                        window.location.href = "../signup.html?mode=demo";
+                        return;
+                    }
+                    const headerSub = document.querySelector(".page-header p");
+                    if (headerSub) {
+                        headerSub.setAttribute("data-no-translate", "true");
+                        headerSub.textContent = `${window.GYM_DEMO.formatToday()} · ${ws.gymName}`;
+                    }
+                    const testBar = document.querySelector(".role-switcher");
+                    if (testBar) {
+                        testBar.style.display = "none";
+                    }
+                }
+
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
+                const isAr = isArabicUi();
+                const checkins = getLiveCheckins();
+                const exceptionsCount = checkins.filter((c) => c.status === "Exception").length;
+                const presentInGym = checkins.filter((c) => c.status === "Active" || c.status === "Exception").length;
+
+                const viewAllLink = document.getElementById("checkin-view-attendance");
+                if (viewAllLink) {
+                    viewAllLink.href = withModeHref("attendance.html");
+                }
+                const addLink = document.getElementById("notfound-add-link");
+                if (addLink) {
+                    addLink.href = withModeHref("members.html");
+                }
+
+                const stats = document.querySelectorAll(".stat-card");
+                if (stats.length >= 3) {
+                    stats[0].querySelector(".stat-value").textContent = String(checkins.length);
+                    stats[0].querySelector(".stat-sub").setAttribute("data-no-translate", "true");
+                    stats[0].querySelector(".stat-sub").textContent = isAr ? "اليوم" : "Today";
+                    stats[1].querySelector(".stat-value").textContent = String(presentInGym);
+                    stats[1].querySelector(".stat-sub").setAttribute("data-no-translate", "true");
+                    stats[1].querySelector(".stat-sub").textContent = isAr ? "حاليًا في الجيم" : "Currently in gym";
+                    stats[2].querySelector(".stat-value").textContent = String(exceptionsCount);
+                }
+
+                const tbody = document.getElementById("recent-checkins-tbody");
+                if (tbody) {
+                    tbody.innerHTML = checkins.length
+                        ? checkins
+                              .map(
+                                  (c) => `<tr>
+                                      <td><strong data-no-translate="true">${esc(c.memberName)}</strong><br><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">${esc(c.memberId)}</span></td>
+                                      <td data-no-translate="true">${esc(c.time)}</td>
+                                      <td>${esc(c.method || "Manual")}</td>
+                                      <td>${renderStatusBadge(c.status || "Active")}</td>
+                                  </tr>`
+                              )
+                              .join("")
+                        : window.GYM_DEMO
+                          ? window.GYM_DEMO.getEmptyRowHtml(
+                                4,
+                                "No check-ins recorded today yet. Scan QR or search a registered member above to check them in.",
+                                "لا توجد عمليات تسجيل دخول اليوم بعد. امسح رمز QR أو ابحث عن عضو مسجل بالأعلى لتسجيل حضوره."
+                            )
+                          : "";
+                }
+
+                const footerP = document.getElementById("recent-checkins-footer");
+                if (footerP) {
+                    footerP.setAttribute("data-no-translate", "true");
+                    footerP.textContent = isAr
+                        ? `عرض ${checkins.length} من ${checkins.length} عملية دخول`
+                        : `Showing ${checkins.length} of ${checkins.length} check-ins`;
+                }
+            }
+
+            function populateQrMemberPicker() {
+                const members = getRegisteredMembers();
+                const isAr = isArabicUi();
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
+                const wrap = document.getElementById("qr-sim-member-wrap");
+                const label = document.getElementById("qr-sim-member-label");
+                const select = document.getElementById("qr-sim-member-select");
+                const alertBox = document.getElementById("qr-no-members-alert");
+
+                if (label) {
+                    label.textContent = isAr
+                        ? "العضو المسجل للمحاكاة (من أعضاء الجيم الفعليين)"
+                        : "Registered gym member to simulate";
+                }
+
+                if (!members.length) {
+                    if (wrap) wrap.style.display = "none";
+                    if (alertBox) {
+                        const membersHref = withModeHref("members.html");
+                        alertBox.style.display = "block";
+                        alertBox.innerHTML = isAr
+                            ? `لا يوجد أعضاء مسجلون في الجيم بعد. أضف عضوًا أولًا من <a href="${membersHref}" style="color:inherit; text-decoration:underline;">صفحة الأعضاء</a>.`
+                            : `No members are registered in the gym yet. Add a member first from the <a href="${membersHref}" style="color:inherit; text-decoration:underline;">Members page</a>.`;
+                    }
+                    return;
+                }
+
+                if (alertBox) alertBox.style.display = "none";
+                if (wrap) wrap.style.display = "block";
+                if (select) {
+                    const nextIdx = simMemberCursor % members.length;
+                    select.innerHTML = members
+                        .map((m, idx) => {
+                            const statusTxt = m.status || "Active";
+                            const selectedAttr = idx === nextIdx ? " selected" : "";
+                            return `<option value="${esc(m.id)}"${selectedAttr}>${esc(m.name)} · ${esc(m.id)} (${esc(statusTxt)})</option>`;
+                        })
+                        .join("");
+                }
+            }
+
+            function openQrModal() {
+                populateQrMemberPicker();
+                openModal("modal-qr");
+            }
+
+            function showNotFoundModal(messageText) {
+                const isAr = isArabicUi();
+                const notFoundP = document.getElementById("notfound-message");
+                const notFoundAlert = document.getElementById("notfound-alert");
+                const addLink = document.getElementById("notfound-add-link");
+                if (addLink) addLink.href = withModeHref("members.html");
+                if (notFoundP) {
+                    notFoundP.textContent =
+                        messageText ||
+                        (isAr
+                            ? "لا يوجد عضو مسجل مطابق. يمكنك إضافته من صفحة الأعضاء."
+                            : "No registered member matches. You can add them from the Members page.");
+                }
+                if (notFoundAlert) {
+                    notFoundAlert.style.display = "none";
+                }
+                openModal("modal-notfound");
+            }
+
+            function simulateQrScan() {
+                const members = getRegisteredMembers();
+                const isAr = isArabicUi();
+                closeModal("modal-qr");
+
+                if (!members.length) {
+                    showNotFoundModal(
+                        isAr
+                            ? "لا يوجد أعضاء مسجلون في الجيم بعد. أضف عضوًا أولًا من صفحة الأعضاء لتجربة المحاكاة."
+                            : "No members are registered in the gym yet. Add a member first from the Members page to simulate check-in."
+                    );
+                    return;
+                }
+
+                const select = document.getElementById("qr-sim-member-select");
+                const chosenId = select ? select.value : "";
+                let chosen = members.find((m) => m.id === chosenId);
+                if (!chosen) {
+                    chosen = members[simMemberCursor % members.length];
+                }
+                const chosenIdx = members.findIndex((m) => m.id === chosen.id);
+                simMemberCursor = (chosenIdx >= 0 ? chosenIdx + 1 : simMemberCursor + 1) % members.length;
+
+                openCheckinResultForMember(chosen, "QR");
+            }
+
+            function populateMemberModals(member, method) {
+                const isAr = isArabicUi();
+                const nowTime = getNowTimeLabel();
+                const profileHref = withModeHref(`member-profile.html?id=${encodeURIComponent(member.id)}`);
+                const paymentsHref = withModeHref("payments.html");
+                const planLabel = member.plan && member.plan !== "None" ? member.plan : isAr ? "بدون باقة" : "No plan";
+                const allCheckins = getLiveCheckins();
+                const memberVisitCount = allCheckins.filter((c) => c.memberId === member.id).length;
+
+                // 1. Granted modal
+                const grantedWelcome = document.getElementById("granted-welcome");
+                if (grantedWelcome) {
+                    grantedWelcome.textContent = isAr ? `أهلًا بعودتك، ${member.name}` : `Welcome back, ${member.name}`;
+                }
+                const grantedName = document.getElementById("granted-member-name");
+                if (grantedName) grantedName.textContent = member.name;
+                const grantedMeta = document.getElementById("granted-member-meta");
+                if (grantedMeta) {
+                    grantedMeta.textContent = `${member.id} · ${planLabel}${member.phone ? ` · ${member.phone}` : ""}`;
+                }
+                const grantedBadge = document.getElementById("granted-status-badge");
+                if (grantedBadge) {
+                    grantedBadge.innerHTML = renderStatusBadge(member.status || "Active");
+                }
+                const grantedSummary = document.getElementById("granted-visit-summary");
+                if (grantedSummary) {
+                    const lastVisitTxt = member.lastVisit && member.lastVisit !== "Never" ? member.lastVisit : isAr ? "لا توجد زيارات سابقة" : "First visit";
+                    grantedSummary.textContent = isAr
+                        ? `آخر زيارة: ${lastVisitTxt} · عدد الزيارات المسجلة: ${memberVisitCount}`
+                        : `Last visit: ${lastVisitTxt} · Recorded visits: ${memberVisitCount}`;
+                }
+                const grantedConfirmBtn = document.getElementById("granted-confirm-btn");
+                if (grantedConfirmBtn) {
+                    grantedConfirmBtn.textContent = isAr ? "تأكيد الدخول" : "Confirm check-in";
+                }
+                const grantedProfileLink = document.getElementById("granted-profile-link");
+                if (grantedProfileLink) grantedProfileLink.href = profileHref;
+                const grantedFooter = document.getElementById("granted-footer-meta");
+                if (grantedFooter) {
+                    grantedFooter.textContent = isAr
+                        ? `بانتظار تأكيد الموظف لإضافة العضو إلى قائمة الحضور · ${method} · ${nowTime}`
+                        : `Pending staff confirmation to add member to Attendance · ${method} · ${nowTime}`;
+                }
+
+                // 2. Expired modal
+                const expHeader = document.getElementById("expired-member-header");
+                if (expHeader) expHeader.textContent = `${member.name} · ${member.id}`;
+                const expPlan = document.getElementById("expired-plan-name");
+                if (expPlan) expPlan.textContent = planLabel;
+                const expDetails = document.getElementById("expired-plan-details");
+                if (expDetails) {
+                    expDetails.textContent = isAr
+                        ? `الحالة: منتهي الصلاحية · الهاتف: ${member.phone || "—"}`
+                        : `Status: Expired · Phone: ${member.phone || "—"}`;
+                }
+                const expAlert = document.getElementById("expired-alert-box");
+                if (expAlert) {
+                    expAlert.textContent = isAr
+                        ? "الاشتراك غير نشط — يلزم التجديد أو موافقة استثنائية لتأكيد الدخول"
+                        : "Subscription inactive — renewal or exception approval required to check in";
+                }
+                const expRenew = document.getElementById("expired-renew-link");
+                if (expRenew) expRenew.href = paymentsHref;
+
+                // 3. Frozen modal
+                const frzHeader = document.getElementById("frozen-member-header");
+                if (frzHeader) frzHeader.textContent = `${member.name} · ${member.id}`;
+                const frzPlan = document.getElementById("frozen-plan-name");
+                if (frzPlan) frzPlan.textContent = planLabel;
+                const frzDetails = document.getElementById("frozen-plan-details");
+                if (frzDetails) {
+                    frzDetails.textContent = isAr
+                        ? `العضوية مجمدة حاليًا · الهاتف: ${member.phone || "—"}`
+                        : `Membership currently frozen · Phone: ${member.phone || "—"}`;
+                }
+                const frzProfile = document.getElementById("frozen-profile-link");
+                if (frzProfile) frzProfile.href = profileHref;
+
+                // 4. Exception modal
+                const excName = document.getElementById("exception-member-name");
+                if (excName) excName.textContent = `${member.name} · ${member.id}`;
+                const excSub = document.getElementById("exception-member-sub");
+                if (excSub) {
+                    excSub.textContent = isAr
+                        ? `${planLabel} · الحالة الحالية: ${member.status || "Expired"}`
+                        : `${planLabel} · Current status: ${member.status || "Expired"}`;
+                }
+                const excApprovedBy = document.getElementById("exception-approved-by");
+                if (excApprovedBy) excApprovedBy.value = getStaffDisplayName();
+                const excLog = document.getElementById("exception-log-box");
+                if (excLog) {
+                    const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
+                    excLog.innerHTML = isAr
+                        ? `<strong style="color: var(--text-dark)">سيتم تسجيل دخول ${esc(member.name)} فور التأكيد</strong><br />الوقت: ${esc(nowTime)} · سيظهر مباشرة في قائمة الحضور`
+                        : `<strong style="color: var(--text-dark)">${esc(member.name)}'s entry will be logged upon approval</strong><br />Time: ${esc(nowTime)} · Visible immediately in Attendance`;
+                }
+            }
+
+            function openCheckinResultForMember(member, method) {
+                if (!member) return;
+                pendingCheckinMember = member;
+                pendingCheckinMethod = method || "QR";
+                populateMemberModals(member, pendingCheckinMethod);
+
+                if (member.status === "Active" || member.status === "Expiring soon") {
+                    openModal("modal-granted");
+                } else if (member.status === "Frozen") {
+                    openModal("modal-frozen");
+                } else {
+                    openModal("modal-expired");
+                }
+            }
+
+            function openExceptionForPendingMember(fromModalId) {
+                if (fromModalId) closeModal(fromModalId);
+                if (pendingCheckinMember) {
+                    populateMemberModals(pendingCheckinMember, pendingCheckinMethod);
+                }
+                openModal("modal-exception");
+            }
+
+            function cancelPendingCheckin(modalId) {
+                pendingCheckinMember = null;
+                closeModal(modalId);
+            }
+
+            function showCheckinConfirmedBanner(memberName, timeLabel, isException) {
+                const toast = document.getElementById("checkin-toast");
+                const textEl = document.getElementById("checkin-toast-text");
+                const linkEl = document.getElementById("checkin-toast-link");
+                if (!toast || !textEl || !linkEl) return;
+                const isAr = isArabicUi();
+                textEl.textContent = isAr
+                    ? isException
+                        ? `✓ تمت الموافقة الاستثنائية وتأكيد دخول «${memberName}» (${timeLabel}) وإضافته إلى قائمة الحضور.`
+                        : `✓ تم تأكيد دخول «${memberName}» (${timeLabel}) وإضافته إلى قائمة الحضور.`
+                    : isException
+                      ? `✓ Exception approved: "${memberName}" checked in (${timeLabel}) and added to Attendance.`
+                      : `✓ Check-in confirmed: "${memberName}" (${timeLabel}) added to Attendance.`;
+                linkEl.textContent = isAr ? "عرض قائمة الحضور ←" : "View Attendance →";
+                linkEl.href = withModeHref("attendance.html");
+                toast.style.display = "flex";
+            }
+
+            function confirmMemberCheckin(isException) {
+                if (!pendingCheckinMember) {
+                    closeModal(isException ? "modal-exception" : "modal-granted");
+                    return;
+                }
+                const reasonEl = document.getElementById("exception-reason");
+                const noteEl = document.getElementById("exception-note");
+                const member = pendingCheckinMember;
+                const method = pendingCheckinMethod || "QR";
+
+                const result = window.GYM_ATTENDANCE_STORE
+                    ? window.GYM_ATTENDANCE_STORE.recordCheckin(member, {
+                          method,
+                          isException: Boolean(isException),
+                          reason: isException && reasonEl ? reasonEl.value.trim() : "",
+                          note: isException && noteEl ? noteEl.value.trim() : ""
+                      })
+                    : null;
+
+                pendingCheckinMember = null;
+                closeModal("modal-granted");
+                closeModal("modal-exception");
+                renderCheckinPage();
+                showCheckinConfirmedBanner(
+                    member.name,
+                    result && result.checkinRecord ? result.checkinRecord.time : getNowTimeLabel(),
+                    Boolean(isException)
+                );
+            }
+
+            function openTestModalWithRealMember(type) {
+                const members = getRegisteredMembers();
+                const isAr = isArabicUi();
+                if (type === "notfound" || !members.length) {
+                    showNotFoundModal(
+                        !members.length
+                            ? isAr
+                                ? "لا يوجد أعضاء مسجلون في الجيم بعد. أضف عضوًا أولًا من صفحة الأعضاء."
+                                : "No members are registered in the gym yet. Add a member first from the Members page."
+                            : undefined
+                    );
+                    return;
+                }
+                let chosen = members[0];
+                if (type === "granted") {
+                    chosen = members.find((m) => m.status === "Active" || m.status === "Expiring soon") || members[0];
+                } else if (type === "expired") {
+                    chosen = members.find((m) => m.status === "Expired") || members[0];
+                } else if (type === "frozen") {
+                    chosen = members.find((m) => m.status === "Frozen") || members[0];
+                } else if (type === "exception") {
+                    chosen = members.find((m) => m.status === "Expired" || m.status === "Frozen") || members[0];
+                }
+                pendingCheckinMember = chosen;
+                pendingCheckinMethod = "QR";
+                populateMemberModals(chosen, "QR");
+                openModal(`modal-${type}`);
+            }
+
+            function simulateSearch() {
+                const input = document.getElementById("checkin-search");
+                const rawVal = input ? input.value.trim() : "";
+                const val = rawVal.toLowerCase();
+                const digitsOnly = val.replace(/\s+/g, "");
+                const isAr = isArabicUi();
+
+                const members = getRegisteredMembers();
+                if (!members.length) {
+                    showNotFoundModal(
+                        isAr
+                            ? "لا يوجد أعضاء مسجلون في الجيم بعد. أضف عضوًا أولًا من صفحة الأعضاء."
+                            : "No members are registered in the gym yet. Add a member first from the Members page."
+                    );
+                    return;
+                }
+
+                if (!val) {
+                    showNotFoundModal(
+                        isAr
+                            ? "أدخل اسم العضو أو رقم الهاتف أو المعرف للبحث."
+                            : "Enter a member name, phone number, or ID to search."
+                    );
+                    return;
+                }
+
+                const match = members.find((m) => {
+                    const nameStr = String(m.name || "").toLowerCase();
+                    const phoneStr = String(m.phone || "").toLowerCase();
+                    const phoneCompact = phoneStr.replace(/\s+/g, "");
+                    const idStr = String(m.id || "").toLowerCase();
+                    return (
+                        nameStr.includes(val) ||
+                        phoneStr.includes(val) ||
+                        (digitsOnly && phoneCompact.includes(digitsOnly)) ||
+                        idStr.includes(val)
+                    );
+                });
+
+                if (!match) {
+                    showNotFoundModal(
+                        isAr
+                            ? `لا يوجد عضو مسجل مطابق للبحث «${rawVal}». تحقق من البيانات أو أضفه كعضو جديد.`
+                            : `No registered member matches "${rawVal}". Check the input or add them as a new member.`
+                    );
+                    return;
+                }
+
+                openCheckinResultForMember(match, "Manual");
+            }
+
+            document.addEventListener("DOMContentLoaded", renderCheckinPage);
+            document.addEventListener("gym:languagechange", renderCheckinPage);
         </script>
     </body>
 </html>

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="./js/demo-mode.js"></script>
         <script src="./js/i18n.js"></script>
         <script src="./js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -19,29 +20,84 @@
             }
             .login-box {
                 width: 100%;
-                max-width: 410px;
-                padding: 20px 32px;
+                max-width: 430px;
+                padding: 22px 32px;
                 text-align: center;
                 box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
             }
-
+            .auth-mode-tabs {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 6px;
+                padding: 4px;
+                border-radius: var(--radius-sm);
+                background: var(--bg-main);
+                border: 1px solid var(--border-color);
+                margin-bottom: 14px;
+            }
+            .auth-mode-tab {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 8px 10px;
+                border-radius: 6px;
+                font-size: 13px;
+                font-weight: 700;
+                text-decoration: none;
+                color: var(--text-muted);
+                transition: background 0.2s, color 0.2s;
+            }
+            .auth-mode-tab.active {
+                background: var(--card-bg);
+                color: var(--text-dark);
+                box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+            }
+            .demo-banner {
+                display: none;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                padding: 8px 12px;
+                margin-bottom: 12px;
+                border-radius: var(--radius-sm);
+                background: var(--yellow-bg);
+                color: var(--yellow-text);
+                border: 1px solid rgba(198, 158, 0, 0.3);
+                font-size: 12px;
+                font-weight: 600;
+                text-align: start;
+            }
+            .demo-banner a {
+                color: inherit;
+                text-decoration: underline;
+                white-space: nowrap;
+            }
+            .login-error {
+                display: none;
+                margin-bottom: 10px;
+                padding: 9px 12px;
+                border-radius: var(--radius-sm);
+                background: var(--red-bg);
+                color: var(--red-text);
+                font-size: 12px;
+                font-weight: 600;
+                text-align: start;
+            }
             .login-box .form-group {
                 margin-bottom: 8px;
             }
-
             .login-box .form-label {
                 margin-bottom: 4px;
                 font-size: 10px;
             }
-
             .login-box .form-control {
                 padding: 8px 12px;
             }
             .login-logo-image {
                 display: block;
-                width: min(220px, 75%);
+                width: min(210px, 72%);
                 height: auto;
-                margin: 0 auto 8px;
+                margin: 0 auto 10px;
             }
             .login-title {
                 font-size: 20px;
@@ -68,6 +124,28 @@
                 padding: 10px;
                 font-size: 14px;
             }
+            .demo-launch-wrap {
+                margin-top: 12px;
+                padding-top: 12px;
+                border-top: 1px dashed var(--border-color);
+            }
+            .btn-demo-mode {
+                width: 100%;
+                padding: 10px 14px;
+                border-radius: var(--radius-sm);
+                border: 1px solid #c99a2e;
+                background: linear-gradient(180deg, rgba(235, 189, 75, 0.18), rgba(201, 154, 46, 0.1));
+                color: var(--text-dark);
+                font-weight: 700;
+                font-size: 13px;
+                cursor: pointer;
+                transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+            }
+            .btn-demo-mode:hover {
+                background: linear-gradient(180deg, rgba(235, 189, 75, 0.3), rgba(201, 154, 46, 0.18));
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(201, 154, 46, 0.18);
+            }
             .login-footer {
                 margin-top: 12px;
                 padding-top: 10px;
@@ -92,10 +170,28 @@
         <div class="card login-box">
             <img class="login-logo-image" src="assets/gymos-logo-square.svg" alt="Optic GymOS" />
 
-            <!-- الشاشة 1: الدخول بالبريد الإلكتروني (صورة 20) -->
+            <div class="demo-banner" id="login-demo-banner" data-no-translate="true">
+                <span id="login-demo-banner-text">وضع الديمو (بيانات معزولة)</span>
+                <a
+                    href="index.html?mode=normal"
+                    data-exit-demo="true"
+                    onclick="event.preventDefault(); window.GYM_DEMO.exitDemoMode('index.html?mode=normal');"
+                    id="login-exit-demo-link"
+                    >خروج</a
+                >
+            </div>
+
+            <nav class="auth-mode-tabs" aria-label="Authentication mode">
+                <a href="login.html" id="tab-login-link" class="auth-mode-tab active">Log in</a>
+                <a href="signup.html" id="tab-signup-link" class="auth-mode-tab" data-no-translate="true">Sign up</a>
+            </nav>
+
+            <!-- الشاشة 1: الدخول بالبريد الإلكتروني -->
             <div id="email-login" class="sub-view active">
                 <div class="login-title">Welcome back</div>
-                <div class="login-desc">Sign in to your gym workspace</div>
+                <div class="login-desc" id="login-email-desc">Sign in to your gym workspace</div>
+
+                <div id="email-login-error" class="login-error" role="alert" data-no-translate="true"></div>
 
                 <form onsubmit="handleLogin(event, 'owner')">
                     <div class="form-group">
@@ -118,12 +214,24 @@
                     <button type="button" class="switch-btn" onclick="switchView('staff-login')">
                         Sign in with your staff ID →
                     </button>
+                    <div style="margin-top: 6px" data-no-translate="true">
+                        <span id="no-account-label">ليس لديك مساحة عمل بعد؟</span>
+                        <a
+                            href="signup.html"
+                            id="footer-signup-link"
+                            style="color: var(--primary-btn); font-weight: 700; text-decoration: underline"
+                            >Sign up</a
+                        >
+                    </div>
                 </div>
             </div>
-            <!-- الشاشة 2: الدخول برقم تعريف الموظف (صورة 29) -->
+
+            <!-- الشاشة 2: الدخول برقم تعريف الموظف -->
             <div id="staff-login" class="sub-view">
                 <div class="login-title">Sign in with your staff ID</div>
                 <div class="login-desc">Your ID decides which screens you see.</div>
+
+                <div id="staff-login-error" class="login-error" role="alert" data-no-translate="true"></div>
 
                 <form onsubmit="handleLogin(event, 'staff')">
                     <div class="form-group">
@@ -152,7 +260,7 @@
                 </div>
             </div>
 
-            <!-- الشاشة 3: إعادة تعيين كلمة المرور (PDF p.8) -->
+            <!-- الشاشة 3: إعادة تعيين كلمة المرور -->
             <div id="reset-password" class="sub-view">
                 <div class="login-title">Reset your password</div>
                 <div class="login-desc">Enter the email on your account and we will send you a reset link.</div>
@@ -172,7 +280,7 @@
                 </div>
             </div>
 
-            <!-- الشاشة 4: تم إرسال رابط إعادة التعيين (PDF p.10) -->
+            <!-- الشاشة 4: تم إرسال رابط إعادة التعيين -->
             <div id="reset-sent" class="sub-view">
                 <div class="login-title">Link sent</div>
                 <div class="login-desc" id="reset-sent-desc">Check you@gymos.app. The link works for 30 minutes.</div>
@@ -188,14 +296,149 @@
                     <button type="button" class="switch-btn" onclick="switchView('reset-password')">Send again</button>
                 </div>
             </div>
+
+            <!-- زر تشغيل وضع الديمو -->
+            <div class="demo-launch-wrap" id="login-demo-launch-wrap">
+                <button
+                    type="button"
+                    class="btn-demo-mode"
+                    data-no-translate="true"
+                    onclick="window.GYM_DEMO.startDemoLoadingFlow('index.html?mode=demo', 3800)">
+                    Play on Demo Mode
+                </button>
+            </div>
         </div>
 
+        <script src="./js/mock-data.js"></script>
         <script>
+            function showLoginError(elId, msg) {
+                const el = document.getElementById(elId);
+                if (!el) return;
+                el.textContent = msg;
+                el.style.display = msg ? "block" : "none";
+            }
+
+            function syncLoginModeUI() {
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const tabSignup = document.getElementById("tab-signup-link");
+                const tabLogin = document.getElementById("tab-login-link");
+                const footerSignup = document.getElementById("footer-signup-link");
+                const noAccountLabel = document.getElementById("no-account-label");
+                const demoBanner = document.getElementById("login-demo-banner");
+                const demoBannerText = document.getElementById("login-demo-banner-text");
+                const exitDemoLink = document.getElementById("login-exit-demo-link");
+                const demoLaunchWrap = document.getElementById("login-demo-launch-wrap");
+                const staffInput = document.getElementById("staff-id");
+
+                if (tabSignup) {
+                    tabSignup.textContent = isAr ? "إنشاء حساب (Sign up)" : "Sign up";
+                    tabSignup.href = isDemo ? "signup.html?mode=demo" : "signup.html";
+                }
+                if (tabLogin) {
+                    tabLogin.href = isDemo ? "login.html?mode=demo" : "login.html";
+                }
+                if (footerSignup) {
+                    footerSignup.href = isDemo ? "signup.html?mode=demo" : "signup.html";
+                    footerSignup.textContent = isAr ? "إنشاء مساحة عمل جديدة" : "Sign up";
+                }
+                if (noAccountLabel) {
+                    noAccountLabel.textContent = isAr ? "ليس لديك مساحة عمل بعد؟ " : "Don't have a workspace yet? ";
+                }
+
+                if (isDemo) {
+                    if (demoBanner) demoBanner.style.display = "flex";
+                    if (demoBannerText) {
+                        demoBannerText.textContent = isAr
+                            ? "وضع الديمو · بيانات معزولة وفارغة"
+                            : "Demo Mode · Isolated clean workspace";
+                    }
+                    if (exitDemoLink) exitDemoLink.textContent = isAr ? "إنهاء الديمو" : "Exit Demo";
+                    if (demoLaunchWrap) demoLaunchWrap.style.display = "none";
+                    if (staffInput && staffInput.value === "REC-01") {
+                        staffInput.value = "";
+                        staffInput.placeholder = "ST-01";
+                    }
+                }
+            }
+
             function handleLogin(event, loginType) {
                 event.preventDefault();
+                showLoginError("email-login-error", "");
+                showLoginError("staff-login-error", "");
+
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+
+                if (isDemo) {
+                    if (loginType === "staff") {
+                        const staffId = document.getElementById("staff-id").value.trim().toUpperCase();
+                        const pass = document.getElementById("staff-pass").value;
+                        const res = window.GYM_DEMO.authenticateDemoStaff(staffId, pass);
+                        if (!res.ok) {
+                            let msg = "";
+                            if (res.errorCode === "no_accounts") {
+                                msg = isAr
+                                    ? "لا يوجد حساب جيم مسجّل في وضع الديمو بعد. أنشئ مساحة عملك أولًا من Sign up."
+                                    : "No demo gym account exists yet. Create your workspace from Sign up first.";
+                            } else if (res.errorCode === "wrong_password") {
+                                msg = isAr ? "كلمة المرور غير صحيحة." : "Incorrect password.";
+                            } else {
+                                msg = isAr
+                                    ? "معرّف الموظف غير موجود أو تم تعطيله وإزالته."
+                                    : "Staff ID was not found or has been disabled and removed.";
+                            }
+                            showLoginError("staff-login-error", msg);
+                            return;
+                        }
+                        window.location.href = "pages/dashboard.html?mode=demo";
+                        return;
+                    }
+
+                    const email = document.getElementById("email").value.trim();
+                    const pass = document.getElementById("email-pass").value;
+                    const res = window.GYM_DEMO.authenticateDemoEmail(email, pass);
+                    if (!res.ok) {
+                        let msg = "";
+                        if (res.errorCode === "no_accounts") {
+                            msg = isAr
+                                ? "لا توجد حسابات في وضع الديمو حتى الآن. انتقل إلى Sign up لإنشاء مساحة عمل الجيم."
+                                : "No Demo Mode accounts exist yet. Switch to Sign up to create your gym workspace.";
+                        } else if (res.errorCode === "wrong_password") {
+                            msg = isAr ? "كلمة المرور غير صحيحة." : "Incorrect password.";
+                        } else {
+                            msg = isAr
+                                ? "لم يتم العثور على حساب ديمو بهذا البريد الإلكتروني. يمكنك إنشاء حساب جديد من Sign up."
+                                : "No Demo Mode account found for this email. Create one via Sign up.";
+                        }
+                        showLoginError("email-login-error", msg);
+                        return;
+                    }
+                    window.location.href = "pages/dashboard.html?mode=demo";
+                    return;
+                }
+
+                // Normal Mode — validate saved staff IDs & passwords while preserving existing flow
                 if (loginType === "staff") {
                     const staffId = document.getElementById("staff-id").value.trim().toUpperCase();
-                    localStorage.setItem("gym_user_role", staffId);
+                    const pass = document.getElementById("staff-pass").value;
+                    if (window.GYM_STAFF_STORE && typeof window.GYM_STAFF_STORE.authenticateNormalStaff === "function") {
+                        const res = window.GYM_STAFF_STORE.authenticateNormalStaff(staffId, pass);
+                        if (!res.ok) {
+                            const msg =
+                                res.errorCode === "wrong_password"
+                                    ? isAr
+                                        ? "كلمة المرور غير صحيحة."
+                                        : "Incorrect password."
+                                    : isAr
+                                      ? "معرّف الموظف غير موجود أو تم تعطيله وإزالته."
+                                      : "Staff ID was not found or has been removed.";
+                            showLoginError("staff-login-error", msg);
+                            return;
+                        }
+                    } else {
+                        localStorage.setItem("gym_user_role", staffId);
+                    }
                 } else {
                     localStorage.setItem("gym_user_role", "OWN-01");
                 }
@@ -209,6 +452,9 @@
                     `Check ${emailVal}. The link works for 30 minutes.`;
                 switchView("reset-sent");
             }
+
+            document.addEventListener("DOMContentLoaded", syncLoginModeUI);
+            document.addEventListener("gym:languagechange", syncLoginModeUI);
         </script>
     </body>
 </html>

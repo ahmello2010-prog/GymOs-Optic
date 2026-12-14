@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/demo-mode.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -69,27 +70,29 @@
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
         <script>
-            const attendanceRows = [
-                { member: "Omar Tarek", mobile: "0102 331 4568", plan: "3-Month Plan", checkin: "7:31 PM", status: "Present" },
-                { member: "Karim Nabil", mobile: "0106 998 2210", plan: "Monthly", checkin: "8:47 PM", status: "Late" },
-                { member: "Salma Adel", mobile: "0111 445 8890", plan: "6-Month Plan", checkin: "6:58 PM", status: "Present" },
-                { member: "Nour Hassan", mobile: "0114 447 6650", plan: "3-Month Plan", checkin: "7:20 PM", status: "Present" },
-                { member: "Menna Samy", mobile: "0109 552 7714", plan: "Monthly", checkin: "7:58 PM", status: "Present" },
-                { member: "Bassem Gamal", mobile: "0122 810 4466", plan: "6-Month Plan", checkin: "—", status: "Absent" },
-                { member: "Mariam Hassan", mobile: "0110 884 2590", plan: "3-Month Plan", checkin: "6:40 PM", status: "Present" },
-                { member: "Youssef Adel", mobile: "0110 772 4408", plan: "Monthly", checkin: "8:15 PM", status: "Expired" }
-            ];
+            let attendanceRows = [];
 
             function renderAttendance(rows) {
                 const tbody = document.getElementById("attendance-table-body");
+                if (!rows || !rows.length) {
+                    tbody.innerHTML = window.GYM_DEMO
+                        ? window.GYM_DEMO.getEmptyRowHtml(
+                              5,
+                              "No attendance records logged yet.",
+                              "لا توجد سجلات حضور مسجلة بعد."
+                          )
+                        : "";
+                    return;
+                }
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
                 tbody.innerHTML = rows
                     .map(
                         (r) => `
           <tr>
-            <td><strong>${r.member}</strong></td>
-            <td>${r.mobile}</td>
-            <td>${r.plan}</td>
-            <td>${r.checkin}</td>
+            <td><strong data-no-translate="true">${esc(r.member)}</strong></td>
+            <td data-no-translate="true">${esc(r.mobile)}</td>
+            <td data-no-translate="true">${esc(r.plan)}</td>
+            <td data-no-translate="true">${esc(r.checkin)}</td>
             <td>${renderStatusBadge(r.status)}</td>
           </tr>
         `
@@ -103,7 +106,48 @@
                 renderAttendance(attendanceRows);
             }
 
-            document.addEventListener("DOMContentLoaded", () => renderAttendance(attendanceRows));
+            function loadAttendancePage() {
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                if (isDemo && !window.GYM_DEMO.getActiveWorkspace()) {
+                    window.location.href = "../signup.html?mode=demo";
+                    return;
+                }
+
+                attendanceRows = window.GYM_ATTENDANCE_STORE ? window.GYM_ATTENDANCE_STORE.getAttendance() : [];
+                const members = window.GYM_ATTENDANCE_STORE ? window.GYM_ATTENDANCE_STORE.getMembers() : MOCK_DATA.members || [];
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const stats = document.querySelectorAll(".stat-card");
+                const presentCount = attendanceRows.filter((r) => r.status === "Present" || r.status === "Exception").length;
+                const lateCount = attendanceRows.filter((r) => r.status === "Late").length;
+                const explicitAbsentCount = attendanceRows.filter((r) => r.status === "Absent").length;
+                const absentCount = explicitAbsentCount > 0 ? explicitAbsentCount : Math.max(0, members.length - presentCount);
+
+                if (stats.length >= 3) {
+                    stats[0].querySelector(".stat-value").textContent = String(presentCount);
+                    stats[0].querySelector(".stat-sub").setAttribute("data-no-translate", "true");
+                    stats[0].querySelector(".stat-sub").textContent = isAr
+                        ? `من ${members.length} عضو`
+                        : `of ${members.length} members`;
+                    stats[1].querySelector(".stat-value").textContent = String(lateCount);
+                    stats[2].querySelector(".stat-value").textContent = String(absentCount);
+                }
+
+                const footerP = document.querySelector("main.main-content > p");
+                if (footerP) {
+                    const dateTxt = window.GYM_DEMO
+                        ? window.GYM_DEMO.formatShortDate()
+                        : new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+                    footerP.setAttribute("data-no-translate", "true");
+                    footerP.textContent = isAr
+                        ? `عرض ${attendanceRows.length} من ${attendanceRows.length} عملية حضور · ${dateTxt}`
+                        : `Showing ${attendanceRows.length} of ${attendanceRows.length} check-ins · ${dateTxt}`;
+                }
+
+                renderAttendance(attendanceRows);
+            }
+
+            document.addEventListener("DOMContentLoaded", loadAttendancePage);
+            document.addEventListener("gym:languagechange", loadAttendancePage);
         </script>
     </body>
 </html>

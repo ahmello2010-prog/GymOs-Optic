@@ -208,3 +208,473 @@ const MOCK_DATA = {
         }
     ]
 };
+
+const NORMAL_STAFF_STORAGE_KEY = "gym_normal_staff_list_v1";
+
+const DEFAULT_NORMAL_STAFF_LIST = [
+    {
+        id: "OWN-01",
+        name: "Ahmed",
+        role: "Owner",
+        roleKey: "owner",
+        access: [
+            "Members",
+            "Subscriptions",
+            "Payments",
+            "Check-in",
+            "Attendance",
+            "Renewals",
+            "Reports",
+            "Expenses",
+            "Withdrawals",
+            "Salaries",
+            "Staff & access",
+            "Settings"
+        ],
+        accessLabel: "Everything",
+        status: "Active"
+    },
+    {
+        id: "REC-01",
+        name: "Mariam",
+        role: "Receptionist",
+        roleKey: "reception",
+        access: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"],
+        accessLabel: "Registration (Members), Subscriptions, Payments, Check-in, Renewals",
+        status: "Active"
+    },
+    {
+        id: "ST-02",
+        name: "Youssef",
+        role: "Receptionist",
+        roleKey: "reception",
+        access: ["Leads", "Subscriptions", "Renewals"],
+        accessLabel: "Leads, Subscriptions, Renewals",
+        status: "Active"
+    },
+    {
+        id: "ST-03",
+        name: "Sara",
+        role: "Receptionist",
+        roleKey: "reception",
+        access: ["Check-in"],
+        accessLabel: "Check-in only",
+        status: "Active"
+    },
+    {
+        id: "ST-04",
+        name: "Dina",
+        role: "Accountant",
+        roleKey: "accountant",
+        access: ["Reports", "Expenses", "Withdrawals", "Salaries"],
+        accessLabel: "Reports, Expenses, Withdrawals, Salaries",
+        status: "Active"
+    },
+    {
+        id: "ST-05",
+        name: "Hany",
+        role: "Trainer",
+        roleKey: "trainer",
+        access: ["My classes", "Members", "Check-in"],
+        accessLabel: "My classes, Members, Check-in",
+        status: "Active"
+    },
+    {
+        id: "ST-06",
+        name: "Mahmoud",
+        role: "Cleaner",
+        roleKey: "reception",
+        access: [],
+        accessLabel: "No pages yet",
+        status: "Invited"
+    }
+];
+
+function inferStaffRoleKey(st) {
+    if (st.id === "OWN-01") return "owner";
+    const roleLower = String(st.role || "").toLowerCase();
+    if (st.roleKey) return st.roleKey;
+    if (roleLower.includes("owner")) return "owner";
+    if (roleLower.includes("account")) return "accountant";
+    if (roleLower.includes("train") || roleLower.includes("coach")) return "trainer";
+    return "reception";
+}
+
+function buildRolesMapFromStaffList(list) {
+    const roles = {};
+    (Array.isArray(list) ? list : []).forEach((st) => {
+        if (!st || !st.id) return;
+        const roleKey = inferStaffRoleKey(st);
+        const initials = String(st.name || "U")
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .map((p) => p.charAt(0).toUpperCase())
+            .join("")
+            .slice(0, 2);
+        roles[st.id] = {
+            id: st.id,
+            name: st.name,
+            role: st.role || "Staff",
+            title: `${st.id} · ${st.role || "Staff"}`,
+            avatar: initials || "U",
+            roleKey,
+            access: Array.isArray(st.access) ? st.access.slice() : [],
+            status: st.status || "Active"
+        };
+    });
+    return roles;
+}
+
+window.GYM_STAFF_STORE = {
+    getDefaultNormalStaff() {
+        return DEFAULT_NORMAL_STAFF_LIST.map((st) => ({
+            ...st,
+            access: Array.isArray(st.access) ? st.access.slice() : []
+        }));
+    },
+
+    getStaffList() {
+        if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+            const ws = window.GYM_DEMO.getActiveWorkspace();
+            return ws && Array.isArray(ws.staff) ? ws.staff.slice() : [];
+        }
+        try {
+            const raw = localStorage.getItem(NORMAL_STAFF_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed) && parsed.length) return parsed;
+            }
+        } catch (_err) {
+            // Fallback to defaults
+        }
+        return this.getDefaultNormalStaff();
+    },
+
+    saveStaffList(list) {
+        const cleanList = Array.isArray(list) ? list.slice() : [];
+        if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+            window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                ws.staff = cleanList;
+            });
+            MOCK_DATA.roles = window.GYM_DEMO.getDemoRolesMap();
+            return;
+        }
+        try {
+            localStorage.setItem(NORMAL_STAFF_STORAGE_KEY, JSON.stringify(cleanList));
+        } catch (_err) {
+            // Ignore storage quota errors
+        }
+        MOCK_DATA.roles = buildRolesMapFromStaffList(cleanList);
+    },
+
+    deleteStaffById(staffId) {
+        const cleanId = String(staffId || "").trim().toUpperCase();
+        if (!cleanId || cleanId === "OWN-01") return false;
+        const current = this.getStaffList();
+        const next = current.filter((st) => String(st.id || "").trim().toUpperCase() !== cleanId);
+        if (next.length === current.length) return false;
+        this.saveStaffList(next);
+
+        const roleKeyName = window.GYM_DEMO ? window.GYM_DEMO.storageKey("gym_user_role") : "gym_user_role";
+        try {
+            const activeRole = String(localStorage.getItem(roleKeyName) || "").trim().toUpperCase();
+            if (activeRole === cleanId) {
+                localStorage.setItem(roleKeyName, "OWN-01");
+            }
+        } catch (_err) {
+            // Ignore
+        }
+        return true;
+    },
+
+    authenticateNormalStaff(staffId, password) {
+        const cleanId = String(staffId || "").trim().toUpperCase();
+        const list = this.getStaffList();
+        const match = list.find((st) => String(st.id || "").trim().toUpperCase() === cleanId);
+        if (!match) {
+            return { ok: false, errorCode: "staff_not_found" };
+        }
+        if (match.password && String(match.password) !== String(password || "")) {
+            return { ok: false, errorCode: "wrong_password" };
+        }
+        if (!String(password || "").trim()) {
+            return { ok: false, errorCode: "wrong_password" };
+        }
+        try {
+            localStorage.setItem("gym_user_role", match.id);
+        } catch (_err) {
+            // Ignore
+        }
+        return { ok: true, staff: match };
+    },
+
+    syncRoles() {
+        if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+            const demoWorkspace = window.GYM_DEMO.getActiveWorkspace();
+            MOCK_DATA.roles = window.GYM_DEMO.getDemoRolesMap();
+            MOCK_DATA.members = demoWorkspace ? demoWorkspace.members.slice() : [];
+            MOCK_DATA.plans = demoWorkspace && Array.isArray(demoWorkspace.plans) ? demoWorkspace.plans.slice() : [];
+            MOCK_DATA.payments = demoWorkspace ? demoWorkspace.payments.slice() : [];
+        } else {
+            const list = this.getStaffList();
+            MOCK_DATA.roles = buildRolesMapFromStaffList(list);
+            if (window.GYM_PLANS_STORE) {
+                MOCK_DATA.plans = window.GYM_PLANS_STORE.getPlans();
+            }
+            if (window.GYM_ATTENDANCE_STORE) {
+                MOCK_DATA.members = window.GYM_ATTENDANCE_STORE.getMembers();
+            }
+        }
+    }
+};
+
+const NORMAL_PLANS_STORAGE_KEY = "gym_normal_plans_v1";
+const DEFAULT_NORMAL_PLANS = MOCK_DATA.plans.map((p) => ({ ...p }));
+
+window.GYM_PLANS_STORE = {
+    getPlans() {
+        if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+            const ws = window.GYM_DEMO.getActiveWorkspace();
+            return ws && Array.isArray(ws.plans) ? ws.plans.slice() : [];
+        }
+        try {
+            const raw = localStorage.getItem(NORMAL_PLANS_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) return parsed;
+            }
+        } catch (_err) {
+            // Fallback to defaults
+        }
+        return DEFAULT_NORMAL_PLANS.map((p) => ({ ...p }));
+    },
+
+    getActivePlans() {
+        return this.getPlans().filter((p) => p && p.status !== "Hidden");
+    },
+
+    savePlans(list) {
+        const cleanList = Array.isArray(list) ? list.slice() : [];
+        MOCK_DATA.plans = cleanList.slice();
+        if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+            window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                ws.plans = cleanList;
+            });
+            return;
+        }
+        try {
+            localStorage.setItem(NORMAL_PLANS_STORAGE_KEY, JSON.stringify(cleanList));
+        } catch (_err) {
+            // Ignore storage errors
+        }
+    },
+
+    canManagePlans() {
+        const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+        const roleKeyName = isDemo ? window.GYM_DEMO.storageKey("gym_user_role") : "gym_user_role";
+        const savedRoleId = localStorage.getItem(roleKeyName) || "OWN-01";
+        const rolesMap = isDemo ? window.GYM_DEMO.getDemoRolesMap() : MOCK_DATA.roles;
+        const user = rolesMap && rolesMap[savedRoleId];
+        if (!user) return savedRoleId === "OWN-01";
+        if (user.id === "OWN-01" || user.roleKey === "owner") return true;
+        const roleLower = String(user.role || "").toLowerCase();
+        return roleLower.includes("manager") || roleLower.includes("مدير");
+    }
+};
+
+const NORMAL_MEMBERS_STORAGE_KEY = "gym_normal_members_v1";
+const NORMAL_CHECKINS_STORAGE_KEY = "gym_normal_checkins_v1";
+const NORMAL_ATTENDANCE_STORAGE_KEY = "gym_normal_attendance_v1";
+
+const DEFAULT_NORMAL_MEMBERS = MOCK_DATA.members.map((m) => ({
+    ...m,
+    subscriptions: Array.isArray(m.subscriptions) ? m.subscriptions.slice() : []
+}));
+
+const DEFAULT_NORMAL_CHECKINS = [
+    { memberId: "M-1042", memberName: "Omar Tarek", date: "27 Nov 2026", time: "10:14 AM", method: "QR", branch: "Branch 1", status: "Active" },
+    { memberId: "M-1019", memberName: "Salma Adel", date: "27 Nov 2026", time: "10:02 AM", method: "QR", branch: "Branch 1", status: "Active" },
+    { memberId: "M-0988", memberName: "Karim Nabil", date: "27 Nov 2026", time: "9:47 AM", method: "Manual", branch: "Branch 1", status: "Exception" },
+    { memberId: "M-1048", memberName: "Nour Hassan", date: "27 Nov 2026", time: "9:31 AM", method: "QR", branch: "Branch 1", status: "Frozen" },
+    { memberId: "M-0912", memberName: "Menna Samy", date: "27 Nov 2026", time: "9:12 AM", method: "QR", branch: "Branch 1", status: "Active" },
+    { memberId: "M-1003", memberName: "Bassem Gamal", date: "27 Nov 2026", time: "8:55 AM", method: "Manual", branch: "Branch 1", status: "Expired" }
+];
+
+const DEFAULT_NORMAL_ATTENDANCE = [
+    { memberId: "M-1042", member: "Omar Tarek", mobile: "0102 331 4568", plan: "3-Month Plan", checkin: "7:31 PM", status: "Present" },
+    { memberId: "M-0988", member: "Karim Nabil", mobile: "0106 998 2210", plan: "Monthly", checkin: "8:47 PM", status: "Late" },
+    { memberId: "M-1019", member: "Salma Adel", mobile: "0111 445 8890", plan: "6-Month Plan", checkin: "6:58 PM", status: "Present" },
+    { memberId: "M-1048", member: "Nour Hassan", mobile: "0114 447 6650", plan: "3-Month Plan", checkin: "7:20 PM", status: "Present" },
+    { memberId: "M-0912", member: "Menna Samy", mobile: "0109 552 7714", plan: "Monthly", checkin: "7:58 PM", status: "Present" },
+    { memberId: "M-1003", member: "Bassem Gamal", mobile: "0122 810 4466", plan: "6-Month Plan", checkin: "—", status: "Absent" },
+    { memberId: "M-0960", member: "Mariam Hassan", mobile: "0110 884 2590", plan: "3-Month Plan", checkin: "6:40 PM", status: "Present" },
+    { memberId: "M-0944", member: "Youssef Adel", mobile: "0110 772 4408", plan: "Monthly", checkin: "8:15 PM", status: "Expired" }
+];
+
+function formatCurrentCheckinTime() {
+    if (window.GYM_DEMO && typeof window.GYM_DEMO.formatTimeNow === "function") {
+        return window.GYM_DEMO.formatTimeNow();
+    }
+    return new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+}
+
+function formatCurrentCheckinDate() {
+    if (window.GYM_DEMO && typeof window.GYM_DEMO.formatShortDate === "function") {
+        return window.GYM_DEMO.formatShortDate();
+    }
+    return new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+window.GYM_ATTENDANCE_STORE = {
+    getMembers() {
+        if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+            const ws = window.GYM_DEMO.getActiveWorkspace();
+            return ws && Array.isArray(ws.members) ? ws.members.slice() : [];
+        }
+        try {
+            const raw = localStorage.getItem(NORMAL_MEMBERS_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) return parsed;
+            }
+        } catch (_err) {
+            // Fallback to defaults
+        }
+        return DEFAULT_NORMAL_MEMBERS.map((m) => ({
+            ...m,
+            subscriptions: Array.isArray(m.subscriptions) ? m.subscriptions.slice() : []
+        }));
+    },
+
+    saveMembers(list) {
+        const cleanList = Array.isArray(list) ? list.slice() : [];
+        MOCK_DATA.members = cleanList.slice();
+        if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+            window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                ws.members = cleanList;
+            });
+            return;
+        }
+        try {
+            localStorage.setItem(NORMAL_MEMBERS_STORAGE_KEY, JSON.stringify(cleanList));
+        } catch (_err) {
+            // Ignore storage errors
+        }
+    },
+
+    getCheckins() {
+        if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+            const ws = window.GYM_DEMO.getActiveWorkspace();
+            return ws && Array.isArray(ws.checkins) ? ws.checkins.slice() : [];
+        }
+        try {
+            const raw = localStorage.getItem(NORMAL_CHECKINS_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) return parsed;
+            }
+        } catch (_err) {
+            // Fallback to defaults
+        }
+        return DEFAULT_NORMAL_CHECKINS.map((c) => ({ ...c }));
+    },
+
+    getAttendance() {
+        if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+            const ws = window.GYM_DEMO.getActiveWorkspace();
+            return ws && Array.isArray(ws.attendance) ? ws.attendance.slice() : [];
+        }
+        try {
+            const raw = localStorage.getItem(NORMAL_ATTENDANCE_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) return parsed;
+            }
+        } catch (_err) {
+            // Fallback to defaults
+        }
+        return DEFAULT_NORMAL_ATTENDANCE.map((a) => ({ ...a }));
+    },
+
+    getCurrentStaffDisplay() {
+        const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+        const roleKeyName = isDemo ? window.GYM_DEMO.storageKey("gym_user_role") : "gym_user_role";
+        const savedRoleId = localStorage.getItem(roleKeyName) || "OWN-01";
+        const rolesMap = isDemo ? window.GYM_DEMO.getDemoRolesMap() : MOCK_DATA.roles;
+        const user = rolesMap && rolesMap[savedRoleId];
+        if (!user) return savedRoleId;
+        return `${user.name} (${user.role || user.id})`;
+    },
+
+    recordCheckin(member, options) {
+        if (!member || !member.id) return null;
+        const opts = options || {};
+        const method = opts.method || "QR";
+        const isException = Boolean(opts.isException);
+        const nowTime = formatCurrentCheckinTime();
+        const todayShort = formatCurrentCheckinDate();
+        const staffName = this.getCurrentStaffDisplay();
+
+        const checkinRecord = {
+            memberId: member.id,
+            memberName: member.name,
+            date: todayShort,
+            time: nowTime,
+            method,
+            branch: member.branch || "Branch 1",
+            status: isException ? "Exception" : "Active",
+            confirmedBy: staffName,
+            reason: opts.reason || "",
+            note: opts.note || ""
+        };
+
+        const attendanceRecord = {
+            memberId: member.id,
+            member: member.name,
+            mobile: member.phone || "—",
+            plan: member.plan || "None",
+            checkin: nowTime,
+            date: todayShort,
+            method,
+            confirmedBy: staffName,
+            status: isException ? "Exception" : "Present"
+        };
+
+        if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+            window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                if (!Array.isArray(ws.checkins)) ws.checkins = [];
+                if (!Array.isArray(ws.attendance)) ws.attendance = [];
+                ws.checkins.unshift(checkinRecord);
+                ws.attendance.unshift(attendanceRecord);
+                const mIdx = (ws.members || []).findIndex((x) => x.id === member.id);
+                if (mIdx >= 0) {
+                    ws.members[mIdx].lastVisit = todayShort;
+                }
+            });
+            MOCK_DATA.members = this.getMembers();
+            return { checkinRecord, attendanceRecord };
+        }
+
+        const checkins = this.getCheckins();
+        checkins.unshift(checkinRecord);
+        const attendance = this.getAttendance();
+        attendance.unshift(attendanceRecord);
+        const members = this.getMembers();
+        const mIdx = members.findIndex((x) => x.id === member.id);
+        if (mIdx >= 0) {
+            members[mIdx].lastVisit = todayShort;
+        }
+        try {
+            localStorage.setItem(NORMAL_CHECKINS_STORAGE_KEY, JSON.stringify(checkins));
+            localStorage.setItem(NORMAL_ATTENDANCE_STORAGE_KEY, JSON.stringify(attendance));
+            localStorage.setItem(NORMAL_MEMBERS_STORAGE_KEY, JSON.stringify(members));
+        } catch (_err) {
+            // Ignore storage errors
+        }
+        MOCK_DATA.members = members;
+        return { checkinRecord, attendanceRecord };
+    }
+};
+
+window.GYM_STAFF_STORE.syncRoles();

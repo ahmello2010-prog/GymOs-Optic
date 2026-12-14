@@ -13,6 +13,7 @@
             content="Gym management workspace with role-based dashboards, member check-in, subscriptions, payments, reports, and gym landing page." />
 
         <!-- Main Stylesheet -->
+        <script src="js/demo-mode.js"></script>
         <link rel="stylesheet" href="assets/styles.css" />
     </head>
     <body>
@@ -23,10 +24,24 @@
                     <img src="assets/gymos-logo.svg" alt="Optic GymOS" />
                 </a>
                 <nav id="primaryNav" class="top-nav__links" aria-label="Primary navigation">
+                    <span id="demoNavBadge" class="top-nav__demo-badge" style="display: none" data-no-translate="true">
+                        <span class="top-nav__demo-dot" aria-hidden="true"></span>
+                        DEMO MODE
+                    </span>
                     <a href="#main-page" class="active" data-nav-target="main-page">Main Page</a>
                     <a href="#knowledge" data-nav-target="knowledge">Knowledge</a>
                     <a href="#teamwork" data-nav-target="teamwork">Teamwork</a>
-                    <a href="login.html" class="top-nav__signup">Sign Up</a>
+                    <a href="login.html" id="navLoginLink" style="display: none">Log In</a>
+                    <a href="login.html" id="navSignupLink" class="top-nav__signup">Sign Up</a>
+                    <button
+                        type="button"
+                        id="navExitDemoBtn"
+                        class="top-nav__exit-demo"
+                        style="display: none"
+                        data-no-translate="true"
+                        onclick="window.GYM_DEMO.exitDemoMode('index.html?mode=normal')">
+                        Exit Demo Mode
+                    </button>
                 </nav>
             </div>
         </header>
@@ -61,18 +76,28 @@
                             A fast, friction-free check-in experience at the door, backed by a clear workspace that
                             keeps your subscriptions, team permissions, and daily operations running smoothly.
                         </p>
-                        <a href="login.html" class="cta">Enter your workspace</a>
+                        <div class="cta-group">
+                            <a href="login.html" id="heroEnterWorkspaceBtn" class="cta">Enter your workspace</a>
+                            <button
+                                type="button"
+                                id="playDemoModeBtn"
+                                class="cta cta--demo"
+                                data-no-translate="true"
+                                onclick="window.GYM_DEMO.startDemoLoadingFlow('index.html?mode=demo', 3800)">
+                                Play on Demo Mode
+                            </button>
+                        </div>
                     </div>
                 </div>
 
                 <div class="platform-count">
                     <div class="platform-count__copy">
-                        <span class="platform-count__eyebrow">GYMOS PLATFORM</span>
+                        <span class="platform-count__eyebrow" id="platformCountEyebrow">GYMOS PLATFORM</span>
                         <div class="platform-count__main">
-                            <span class="platform-count__number">1</span>
+                            <span class="platform-count__number" id="platformCountNumber">1</span>
                             <div>
                                 <h2>Gyms subscribed</h2>
-                                <p>Growing stronger with GymOS</p>
+                                <p id="platformCountDesc">Growing stronger with GymOS</p>
                             </div>
                         </div>
                     </div>
@@ -209,7 +234,7 @@
                 <!-- Bottom CTA -->
                 <div class="knowledge-cta">
                     <p class="knowledge-cta__text">Ready to run your gym from one screen?</p>
-                    <a href="login.html" class="cta">Enter your workspace</a>
+                    <a href="login.html" id="bottomEnterWorkspaceBtn" class="cta">Enter your workspace</a>
                 </div>
             </div>
         </section>
@@ -242,7 +267,7 @@
                     <div class="site-footer__nav-group">
                         <h3 class="site-footer__heading">Workspace</h3>
                         <ul class="site-footer__list">
-                            <li><a href="login.html">Enter Workspace</a></li>
+                            <li><a href="login.html" id="footerEnterWorkspaceLink">Enter Workspace</a></li>
                             <li><a href="admin-login.html">Platform Admin</a></li>
                             <li><a href="#start-here-heading">Start Here</a></li>
                             <li><a href="#run-the-day-heading">Run the Day</a></li>
@@ -393,6 +418,43 @@
 
                 window.addEventListener("scroll", updateActiveOnScroll, { passive: true });
                 updateActiveOnScroll();
+
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    const demoBadge = document.getElementById("demoNavBadge");
+                    const exitBtn = document.getElementById("navExitDemoBtn");
+                    const playDemoBtn = document.getElementById("playDemoModeBtn");
+                    const navLogin = document.getElementById("navLoginLink");
+                    const navSignup = document.getElementById("navSignupLink");
+                    const heroBtn = document.getElementById("heroEnterWorkspaceBtn");
+                    const bottomBtn = document.getElementById("bottomEnterWorkspaceBtn");
+                    const footerLink = document.getElementById("footerEnterWorkspaceLink");
+                    const countNum = document.getElementById("platformCountNumber");
+                    const countEyebrow = document.getElementById("platformCountEyebrow");
+                    const countDesc = document.getElementById("platformCountDesc");
+
+                    if (demoBadge) demoBadge.style.display = "inline-flex";
+                    if (exitBtn) exitBtn.style.display = "inline-flex";
+                    if (playDemoBtn) playDemoBtn.style.display = "none";
+                    if (navLogin) {
+                        navLogin.style.display = "inline-flex";
+                        navLogin.href = "login.html?mode=demo";
+                    }
+                    if (navSignup) navSignup.href = "signup.html?mode=demo";
+                    if (heroBtn) heroBtn.href = "signup.html?mode=demo";
+                    if (bottomBtn) bottomBtn.href = "signup.html?mode=demo";
+                    if (footerLink) footerLink.href = "signup.html?mode=demo";
+
+                    const demoStore = window.GYM_DEMO.getStore();
+                    const demoCount = demoStore.accounts.length;
+                    if (countNum) countNum.textContent = String(demoCount);
+                    if (countEyebrow) countEyebrow.textContent = "DEMO MODE WORKSPACE";
+                    if (countDesc) {
+                        countDesc.textContent =
+                            demoCount === 0
+                                ? "Clean demo environment — create your gym workspace to begin"
+                                : "Demo gyms created in this isolated workspace";
+                    }
+                }
             })();
         </script>
     </body>

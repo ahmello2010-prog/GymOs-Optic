@@ -1,3 +1,4 @@
+const path = require("path");
 const express = require("express");
 
 const app = express();
@@ -23,6 +24,10 @@ app.use((req, res, next) => {
     return res.status(404).send("Not Found");
   }
   next();
+});
+
+app.get("/vendor/lottie.min.js", (_req, res) => {
+  res.sendFile(path.join(__dirname, "node_modules", "lottie-web", "build", "player", "lottie_light.min.js"));
 });
 
 app.use(

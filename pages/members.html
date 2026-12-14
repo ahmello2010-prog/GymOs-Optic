@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/demo-mode.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -587,12 +588,7 @@
                     <div class="form-grid-2">
                         <div class="form-group">
                             <label class="form-label">Interested In</label>
-                            <select id="lead-plan" class="form-control">
-                                <option>Monthly</option>
-                                <option>3-Month Plan</option>
-                                <option>6-Month Plan</option>
-                                <option>Yearly</option>
-                            </select>
+                            <select id="lead-plan" class="form-control" data-no-translate="true"></select>
                         </div>
                         <div class="form-group">
                             <label class="form-label">Next Follow-up</label>
@@ -629,28 +625,172 @@
 
             function renderMembersTable(list) {
                 const tbody = document.getElementById("members-table-body");
+                if (!list || !list.length) {
+                    tbody.innerHTML = window.GYM_DEMO
+                        ? window.GYM_DEMO.getEmptyRowHtml(
+                              6,
+                              'No members added yet. Click "+ Add member" to create your first member.',
+                              'لا يوجد أعضاء مضافون بعد. اضغط «+ إضافة عضو» لإضافة أول عضو.'
+                          )
+                        : "";
+                    return;
+                }
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
                 tbody.innerHTML = list
                     .map((m) => {
                         const initials = window.GYM_I18N.getInitials(m.name);
+                        const profileHref = window.GYM_DEMO
+                            ? window.GYM_DEMO.withMode(`member-profile.html?id=${encodeURIComponent(m.id)}`)
+                            : `member-profile.html?id=${encodeURIComponent(m.id)}`;
                         return `
           <tr>
             <td>
               <div class="member-cell">
-                <div class="member-initials">${initials}</div>
-                <div><strong>${m.name}</strong><br><span style="font-size:12px; color:var(--text-muted);">${m.id}</span></div>
+                <div class="member-initials" data-no-translate="true">${esc(initials)}</div>
+                <div><strong data-no-translate="true">${esc(m.name)}</strong><br><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">${esc(m.id)}</span></div>
               </div>
             </td>
-            <td>${m.phone}</td>
-            <td>${m.plan}</td>
+            <td data-no-translate="true">${esc(m.phone)}</td>
+            <td>${esc(m.plan)}</td>
             <td>${renderStatusBadge(m.status)}</td>
-            <td>${m.lastVisit}</td>
+            <td>${esc(m.lastVisit)}</td>
             <td style="text-align:right;">
-              <a href="member-profile.html?id=${m.id}" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Open profile</a>
+              <a href="${profileHref}" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Open profile</a>
             </td>
           </tr>
         `;
                     })
                     .join("");
+            }
+
+            function renderDemoMembersPage() {
+                if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return;
+                const ws = window.GYM_DEMO.getActiveWorkspace();
+                if (!ws) {
+                    window.location.href = "../signup.html?mode=demo";
+                    return;
+                }
+                const esc = window.GYM_DEMO.escapeHtml;
+                const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
+                const members = Array.isArray(ws.members) ? ws.members : [];
+                const staff = Array.isArray(ws.staff) ? ws.staff : [];
+                const leads = Array.isArray(ws.leads) ? ws.leads : [];
+                const expiringCount = members.filter((m) => m.status === "Expiring soon").length;
+                const frozenCount = members.filter((m) => m.status === "Frozen").length;
+
+                // Update stats in #tab-all and #tab-members
+                ["#tab-all", "#tab-members"].forEach((sel) => {
+                    const vals = document.querySelectorAll(`${sel} .stat-card .stat-value`);
+                    if (vals.length >= 4) {
+                        vals[0].textContent = String(members.length);
+                        vals[1].textContent = String(staff.length);
+                        vals[2].textContent = String(expiringCount);
+                        vals[3].textContent = String(frozenCount);
+                    }
+                });
+
+                // Render #tab-all tbody
+                const allTbody = document.querySelector("#tab-all tbody");
+                if (allTbody) {
+                    const memberRows = members.map((m) => {
+                        const href = window.GYM_DEMO.withMode(`member-profile.html?id=${encodeURIComponent(m.id)}`);
+                        return `<tr onclick="window.location.href='${href}'" style="cursor: pointer">
+                            <td><strong data-no-translate="true">${esc(m.name)}</strong></td>
+                            <td>Gym member</td>
+                            <td>${esc(m.plan || "None")}</td>
+                            <td>${esc(m.branch || "Branch 1")}</td>
+                            <td data-no-translate="true">${esc(m.joined || window.GYM_DEMO.formatShortDate())}</td>
+                            <td>${renderStatusBadge(m.status)}</td>
+                        </tr>`;
+                    });
+                    const staffHref = window.GYM_DEMO.withMode("staff.html");
+                    const staffRows = staff.map((s) => {
+                        return `<tr onclick="window.location.href='${staffHref}'" style="cursor: pointer">
+                            <td><strong data-no-translate="true">${esc(s.name)} · ${esc(s.id)}</strong></td>
+                            <td>Staff</td>
+                            <td>${esc(s.role)}</td>
+                            <td>Branch 1</td>
+                            <td data-no-translate="true">${esc(window.GYM_DEMO.formatShortDate(ws.createdAt))}</td>
+                            <td>${renderStatusBadge(s.status || "Active")}</td>
+                        </tr>`;
+                    });
+                    const combined = [...memberRows, ...staffRows];
+                    allTbody.innerHTML = combined.length
+                        ? combined.join("")
+                        : window.GYM_DEMO.getEmptyRowHtml(6, "No people recorded yet.", "لا يوجد أشخاص مسجلون بعد.");
+
+                    const allFooter = document.querySelector("#tab-all .table-container > p");
+                    if (allFooter) {
+                        allFooter.setAttribute("data-no-translate", "true");
+                        const totalPeople = members.length + staff.length;
+                        allFooter.textContent = isAr
+                            ? `عرض ${totalPeople} · ${members.length} عضو و ${staff.length} موظف.`
+                            : `Showing ${totalPeople} · ${members.length} gym members and ${staff.length} staff IDs.`;
+                    }
+                }
+
+                // Render #tab-staff tbody
+                const staffTbody = document.querySelector("#tab-staff tbody");
+                if (staffTbody) {
+                    const staffHref = window.GYM_DEMO.withMode("staff.html");
+                    staffTbody.innerHTML = staff.length
+                        ? staff
+                              .map(
+                                  (s) => `<tr onclick="window.location.href='${staffHref}'" style="cursor: pointer">
+                                      <td><strong data-no-translate="true">${esc(s.name)} · ${esc(s.id)}</strong></td>
+                                      <td>Staff</td>
+                                      <td>${esc(s.role)}</td>
+                                      <td>Branch 1</td>
+                                      <td data-no-translate="true">${esc(window.GYM_DEMO.formatShortDate(ws.createdAt))}</td>
+                                      <td>${renderStatusBadge(s.status || "Active")}</td>
+                                  </tr>`
+                              )
+                              .join("")
+                        : window.GYM_DEMO.getEmptyRowHtml(6, "No staff added yet.", "لا يوجد موظفون مضافون بعد.");
+                }
+
+                // Render #tab-leads stats & table
+                const leadVals = document.querySelectorAll("#tab-leads .stat-card .stat-value");
+                const leadSubs = document.querySelectorAll("#tab-leads .stat-card .stat-sub");
+                const followupsCount = leads.filter((l) => l.status === "Follow up").length;
+                const joinedCount = leads.filter((l) => l.status === "Joined").length;
+                if (leadVals.length >= 3) {
+                    leadVals[0].textContent = String(leads.length);
+                    leadVals[1].textContent = String(followupsCount);
+                    leadVals[2].textContent = String(joinedCount);
+                }
+                if (leadSubs.length >= 3) {
+                    leadSubs[2].setAttribute("data-no-translate", "true");
+                    leadSubs[2].textContent = isAr ? `من ${leads.length} عميل محتمل` : `from ${leads.length} leads`;
+                }
+
+                const leadsTbody = document.getElementById("leads-table-body");
+                if (leadsTbody) {
+                    leadsTbody.innerHTML = leads.length
+                        ? leads
+                              .map(
+                                  (l) => `<tr>
+                                      <td><strong data-no-translate="true">${esc(l.name)}</strong><br><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">${esc(l.phone)}</span></td>
+                                      <td>${esc(l.source)}</td>
+                                      <td>${esc(l.plan)}</td>
+                                      <td data-no-translate="true">${esc(l.lastContact)}</td>
+                                      <td data-no-translate="true">${esc(l.nextFollowup || "—")}</td>
+                                      <td><span class="badge badge-yellow">${esc(l.status || "Follow up")}</span></td>
+                                      <td><button class="btn btn-outline" onclick="switchView('view-add-member')">Open</button></td>
+                                  </tr>`
+                              )
+                              .join("")
+                        : window.GYM_DEMO.getEmptyRowHtml(
+                              7,
+                              'No leads added yet. Click "+ Add lead" to record an inquiry.',
+                              'لا يوجد عملاء محتملون بعد. اضغط «+ إضافة عميل محتمل» لتسجيل أول استفسار.'
+                          );
+                }
+
+                const leadDateInput = document.getElementById("lead-date");
+                if (leadDateInput && leadDateInput.value === "28 Nov 2026") {
+                    leadDateInput.value = window.GYM_DEMO.formatShortDate();
+                }
             }
 
             function filterMembers() {
@@ -669,15 +809,33 @@
 
             function saveNewMember(e) {
                 e.preventDefault();
+                const emName = (document.getElementById("new-emergency-name").value || "").trim();
+                const emPhone = (document.getElementById("new-emergency-phone").value || "").trim();
                 const newMember = {
                     id: "M-" + Math.floor(1100 + Math.random() * 899),
-                    name: document.getElementById("new-name").value,
-                    phone: document.getElementById("new-phone").value,
+                    name: document.getElementById("new-name").value.trim(),
+                    phone: document.getElementById("new-phone").value.trim(),
+                    email: (document.getElementById("new-email").value || "").trim(),
+                    dob: (document.getElementById("new-dob").value || "").trim(),
+                    gender: document.getElementById("new-gender").value || "",
+                    branch: "Branch 1",
+                    joined: window.GYM_DEMO ? window.GYM_DEMO.formatShortDate() : "Today",
+                    emergency: [emName, emPhone].filter(Boolean).join(" · "),
+                    notes: (document.getElementById("new-notes").value || "").trim(),
                     plan: "None",
                     status: "Expired",
-                    lastVisit: "Never"
+                    lastVisit: "Never",
+                    subscriptions: []
                 };
                 MOCK_DATA.members.unshift(newMember);
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                        ws.members.unshift(newMember);
+                    });
+                    renderDemoMembersPage();
+                } else if (window.GYM_ATTENDANCE_STORE) {
+                    window.GYM_ATTENDANCE_STORE.saveMembers(MOCK_DATA.members);
+                }
                 renderMembersTable(MOCK_DATA.members);
                 e.target.reset();
                 switchView("view-main");
@@ -685,24 +843,66 @@
 
             function saveNewLead(e) {
                 e.preventDefault();
-                const tbody = document.getElementById("leads-table-body");
-                const row = `
+                const lead = {
+                    name: document.getElementById("lead-name").value.trim(),
+                    phone: document.getElementById("lead-phone").value.trim(),
+                    source: document.getElementById("lead-source").value,
+                    plan: document.getElementById("lead-plan").value,
+                    lastContact: window.GYM_DEMO ? window.GYM_DEMO.formatShortDate() : "Today",
+                    nextFollowup: document.getElementById("lead-date").value.trim() || "—",
+                    note: (document.getElementById("lead-note").value || "").trim(),
+                    status: "Follow up"
+                };
+
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                        ws.leads.unshift(lead);
+                    });
+                    renderDemoMembersPage();
+                } else {
+                    const tbody = document.getElementById("leads-table-body");
+                    const row = `
         <tr>
-          <td><strong>${document.getElementById("lead-name").value}</strong><br><span style="font-size:12px; color:var(--text-muted);">${document.getElementById("lead-phone").value}</span></td>
-          <td>${document.getElementById("lead-source").value}</td>
-          <td>${document.getElementById("lead-plan").value}</td>
+          <td><strong>${lead.name}</strong><br><span style="font-size:12px; color:var(--text-muted);">${lead.phone}</span></td>
+          <td>${lead.source}</td>
+          <td>${lead.plan}</td>
           <td>Today</td>
-          <td>${document.getElementById("lead-date").value}</td>
+          <td>${lead.nextFollowup}</td>
           <td><span class="badge badge-yellow">Follow up</span></td>
           <td><button class="btn btn-outline" onclick="switchView('view-add-member')">Open</button></td>
         </tr>
       `;
-                tbody.insertAdjacentHTML("afterbegin", row);
+                    tbody.insertAdjacentHTML("afterbegin", row);
+                }
                 e.target.reset();
                 closeModal("modal-add-lead");
             }
 
-            document.addEventListener("DOMContentLoaded", () => renderMembersTable(MOCK_DATA.members));
+            function populateLeadPlanOptions() {
+                const select = document.getElementById("lead-plan");
+                if (!select) return;
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
+                const plans = window.GYM_PLANS_STORE
+                    ? window.GYM_PLANS_STORE.getActivePlans()
+                    : (MOCK_DATA.plans || []).filter((p) => p && p.status !== "Hidden");
+
+                if (!plans.length) {
+                    const emptyLabel = isAr ? "لا توجد باقات مضافة بعد" : "No plans added yet";
+                    select.innerHTML = `<option value="${esc(emptyLabel)}">${esc(emptyLabel)}</option>`;
+                    return;
+                }
+                select.innerHTML = plans
+                    .map((p) => `<option value="${esc(p.name)}">${esc(p.name)}</option>`)
+                    .join("");
+            }
+
+            document.addEventListener("DOMContentLoaded", () => {
+                renderDemoMembersPage();
+                populateLeadPlanOptions();
+                renderMembersTable(MOCK_DATA.members);
+            });
+            document.addEventListener("gym:languagechange", populateLeadPlanOptions);
         </script>
     </body>
 </html>

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/demo-mode.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -85,7 +86,7 @@
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
         <script>
-            const renewalRows = [
+            const defaultRenewalRows = [
                 { id: "M-1088", member: "Salma Adel", plan: "Standard Plan", ends: "30 Nov 2026", price: "450 EGP", status: "Expiring soon" },
                 { id: "M-1093", member: "Menna Samy", plan: "Annual Plan", ends: "2 Dec 2026", price: "4,200 EGP", status: "Expiring soon" },
                 { id: "M-1102", member: "Yara Sami", plan: "6-Month Plan", ends: "5 Dec 2026", price: "2,400 EGP", status: "Expiring soon" },
@@ -94,10 +95,23 @@
                 { id: "M-1004", member: "Huda Ali", plan: "Standard Plan", ends: "10 Nov 2026", price: "450 EGP", status: "Expired" }
             ];
 
+            let renewalRows = defaultRenewalRows;
             let currentRenewalsTab = "all";
 
             function renderRenewals(list) {
                 const tbody = document.getElementById("renewals-table-body");
+                if (!list || !list.length) {
+                    tbody.innerHTML = window.GYM_DEMO
+                        ? window.GYM_DEMO.getEmptyRowHtml(
+                              6,
+                              "No memberships expiring or expired yet.",
+                              "لا توجد اشتراكات قريبة من الانتهاء أو منتهية بعد."
+                          )
+                        : "";
+                    return;
+                }
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
+                const payHref = window.GYM_DEMO ? window.GYM_DEMO.withMode("payments.html") : "payments.html";
                 tbody.innerHTML = list
                     .map((r) => {
                         const initials = window.GYM_I18N.getInitials(r.member);
@@ -110,16 +124,16 @@
           <tr>
             <td>
               <div style="display:flex; align-items:center; gap:10px;">
-                <div style="width:34px; height:34px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;">${initials}</div>
-                <div><strong>${r.member}</strong><br><span style="font-size:12px; color:var(--text-muted);">${r.id}</span></div>
+                <div style="width:34px; height:34px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;" data-no-translate="true">${esc(initials)}</div>
+                <div><strong data-no-translate="true">${esc(r.member)}</strong><br><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">${esc(r.id)}</span></div>
               </div>
             </td>
-            <td>${r.plan}</td>
-            <td>${r.ends}</td>
-            <td><strong>${r.price}</strong></td>
+            <td>${esc(r.plan)}</td>
+            <td data-no-translate="true">${esc(r.ends)}</td>
+            <td><strong>${esc(r.price)}</strong></td>
             <td>${badgeHtml}</td>
             <td style="text-align:right;">
-              <a href="payments.html" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Renew</a>
+              <a href="${payHref}" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Renew</a>
             </td>
           </tr>
         `;
@@ -144,7 +158,34 @@
                 renderRenewals(filtered);
             }
 
-            document.addEventListener("DOMContentLoaded", () => renderRenewals(renewalRows));
+            document.addEventListener("DOMContentLoaded", () => {
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    const ws = window.GYM_DEMO.getActiveWorkspace();
+                    if (!ws) {
+                        window.location.href = "../signup.html?mode=demo";
+                        return;
+                    }
+                    renewalRows = Array.isArray(ws.renewals) ? ws.renewals : [];
+                    const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
+                    const stats = document.querySelectorAll(".stat-card");
+                    if (stats.length >= 3) {
+                        stats[0].querySelector(".stat-value").textContent = String(
+                            renewalRows.filter((r) => r.status === "Expiring soon").length
+                        );
+                        stats[0].querySelector(".stat-sub").setAttribute("data-no-translate", "true");
+                        stats[0].querySelector(".stat-sub").textContent = isAr ? "0 تم التواصل معهم" : "0 contacted";
+                        stats[1].querySelector(".stat-value").textContent = "0";
+                        stats[1].querySelector(".stat-sub").setAttribute("data-no-translate", "true");
+                        stats[1].querySelector(".stat-sub").textContent = isAr ? "معدل التجديد 0%" : "Renewal rate 0%";
+                        stats[2].querySelector(".stat-value").textContent = String(
+                            renewalRows.filter((r) => r.status === "Expired").length
+                        );
+                        stats[2].querySelector(".stat-sub").setAttribute("data-no-translate", "true");
+                        stats[2].querySelector(".stat-sub").textContent = "—";
+                    }
+                }
+                renderRenewals(renewalRows);
+            });
         </script>
     </body>
 </html>

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/demo-mode.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -235,13 +236,96 @@
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
         <script>
-            const salaryRows = [
+            const defaultSalaryRows = [
                 { staff: "Omar Tarek", role: "Trainer", period: "Nov 2026", amount: "4,500 EGP", status: "Paid", paidOn: "28 Nov" },
                 { staff: "Sample Staff B", role: "Reception", period: "Nov 2026", amount: "3,500 EGP", status: "Paid", paidOn: "28 Nov" },
                 { staff: "Sample Staff C", role: "Trainer", period: "Nov 2026", amount: "4,000 EGP", status: "Pending", paidOn: "—" }
             ];
 
+            let salaryRows = defaultSalaryRows;
             let currentSalaryFilter = "all";
+
+            function parseExpAmt(val) {
+                if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+                const num = Number(String(val || "0").replace(/[^0-9.-]/g, ""));
+                return Number.isFinite(num) ? num : 0;
+            }
+
+            function renderDemoExpensesPage() {
+                if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return;
+                const ws = window.GYM_DEMO.getActiveWorkspace();
+                if (!ws) {
+                    window.location.href = "../signup.html?mode=demo";
+                    return;
+                }
+                const esc = window.GYM_DEMO.escapeHtml;
+                const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
+                const expenses = Array.isArray(ws.expenses) ? ws.expenses : [];
+                salaryRows = Array.isArray(ws.salaries) ? ws.salaries : [];
+
+                const salariesTotal = salaryRows.reduce((s, r) => s + parseExpAmt(r.amount), 0);
+                const equipTotal = expenses
+                    .filter((e) => e.category === "Equipment")
+                    .reduce((s, e) => s + parseExpAmt(e.amount), 0);
+                const adminTotal = expenses
+                    .filter((e) => e.category !== "Equipment")
+                    .reduce((s, e) => s + parseExpAmt(e.amount), 0);
+                const grandTotal = salariesTotal + equipTotal + adminTotal;
+
+                const stats = document.querySelectorAll("#sec-admin-expenses .stat-card");
+                if (stats.length >= 4) {
+                    stats[0].querySelector(".stat-value").textContent = `${grandTotal.toLocaleString()} EGP`;
+                    stats[0].querySelector(".stat-sub").setAttribute("data-no-translate", "true");
+                    stats[0].querySelector(".stat-sub").textContent = isAr ? "هذا الشهر" : "This month";
+                    stats[1].querySelector(".stat-value").textContent = `${salariesTotal.toLocaleString()} EGP`;
+                    stats[1].querySelector(".stat-sub").setAttribute("data-no-translate", "true");
+                    stats[1].querySelector(".stat-sub").textContent = isAr
+                        ? `${(ws.staff || []).length} موظف`
+                        : `${(ws.staff || []).length} staff`;
+                    stats[2].querySelector(".stat-value").textContent = `${adminTotal.toLocaleString()} EGP`;
+                    stats[3].querySelector(".stat-value").textContent = `${equipTotal.toLocaleString()} EGP`;
+                }
+
+                const expBody = document.getElementById("admin-expenses-body");
+                if (expBody) {
+                    expBody.innerHTML = expenses.length
+                        ? expenses
+                              .map(
+                                  (ex) => `<tr>
+                                      <td data-no-translate="true">${esc(ex.date)}</td>
+                                      <td>${esc(ex.category)}</td>
+                                      <td data-no-translate="true">${esc(ex.description)}</td>
+                                      <td><strong>${parseExpAmt(ex.amount).toLocaleString()} EGP</strong></td>
+                                      <td>${esc(ex.method || "Cash")}</td>
+                                  </tr>`
+                              )
+                              .join("")
+                        : window.GYM_DEMO.getEmptyRowHtml(
+                              5,
+                              "No administrative expenses recorded yet.",
+                              "لا توجد مصروفات إدارية مسجلة بعد."
+                          );
+                }
+
+                const dateInput = document.getElementById("new-exp-date");
+                if (dateInput && dateInput.value === "28 Nov 2026") {
+                    dateInput.value = window.GYM_DEMO.formatShortDate();
+                }
+                const salStaffInput = document.getElementById("rec-sal-staff");
+                if (salStaffInput && salStaffInput.value === "Sample Staff C") {
+                    salStaffInput.value = "";
+                    salStaffInput.placeholder = isAr ? "اسم الموظف" : "Staff name";
+                }
+                const salPeriod = document.getElementById("rec-sal-period");
+                if (salPeriod && salPeriod.value === "Nov 2026") {
+                    salPeriod.value = window.GYM_DEMO.formatShortDate();
+                }
+                const salAmount = document.getElementById("rec-sal-amount");
+                if (salAmount && salAmount.value === "4000") {
+                    salAmount.value = "";
+                    salAmount.placeholder = "0";
+                }
+            }
 
             function switchExpensesSection(btn, sectionId) {
                 btn.parentElement.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -283,9 +367,24 @@
                 errEl.style.display = "none";
                 const cat = document.getElementById("new-exp-cat").value;
                 const desc = document.getElementById("new-exp-desc").value || "General expense";
-                const dateStr = document.getElementById("new-exp-date").value.replace(" 2026", "");
-                const row = `<tr><td>${dateStr}</td><td>${cat}</td><td>${desc}</td><td><strong>${amountVal.toLocaleString()} EGP</strong></td><td>Cash</td></tr>`;
-                document.getElementById("admin-expenses-body").insertAdjacentHTML("afterbegin", row);
+                const dateStr = document.getElementById("new-exp-date").value;
+
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                        ws.expenses.unshift({
+                            date: dateStr,
+                            category: cat,
+                            description: desc,
+                            paidBy: "OWN-01",
+                            amount: amountVal,
+                            method: "Cash"
+                        });
+                    });
+                    renderDemoExpensesPage();
+                } else {
+                    const row = `<tr><td>${dateStr.replace(" 2026", "")}</td><td>${cat}</td><td>${desc}</td><td><strong>${amountVal.toLocaleString()} EGP</strong></td><td>Cash</td></tr>`;
+                    document.getElementById("admin-expenses-body").insertAdjacentHTML("afterbegin", row);
+                }
                 document.getElementById("new-exp-desc").value = "";
                 document.getElementById("new-exp-amount").value = "0";
             }
@@ -296,16 +395,27 @@
                     currentSalaryFilter === "all"
                         ? salaryRows
                         : salaryRows.filter((s) => s.status === currentSalaryFilter);
+                if (!list || !list.length) {
+                    tbody.innerHTML = window.GYM_DEMO
+                        ? window.GYM_DEMO.getEmptyRowHtml(
+                              6,
+                              'No salary records yet. Click "+ Record salary" to add one.',
+                              'لا توجد سجلات رواتب بعد. اضغط «+ تسجيل راتب» لإضافة أول راتب.'
+                          )
+                        : "";
+                    return;
+                }
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
                 tbody.innerHTML = list
                     .map(
                         (s) => `
           <tr>
-            <td><strong>${s.staff}</strong></td>
-            <td>${s.role}</td>
-            <td>${s.period}</td>
-            <td><strong>${s.amount}</strong></td>
+            <td><strong data-no-translate="true">${esc(s.staff)}</strong></td>
+            <td>${esc(s.role)}</td>
+            <td data-no-translate="true">${esc(s.period)}</td>
+            <td><strong>${esc(s.amount)}</strong></td>
             <td>${renderStatusBadge(s.status)}</td>
-            <td>${s.paidOn}</td>
+            <td data-no-translate="true">${esc(s.paidOn)}</td>
           </tr>
         `
                     )
@@ -321,19 +431,31 @@
 
             function saveSalaryRecord(e) {
                 e.preventDefault();
-                salaryRows.unshift({
-                    staff: document.getElementById("rec-sal-staff").value,
-                    role: document.getElementById("rec-sal-role").value,
-                    period: document.getElementById("rec-sal-period").value,
+                const entry = {
+                    staff: document.getElementById("rec-sal-staff").value.trim(),
+                    role: document.getElementById("rec-sal-role").value.trim(),
+                    period: document.getElementById("rec-sal-period").value.trim(),
                     amount: `${Number(document.getElementById("rec-sal-amount").value).toLocaleString()} EGP`,
                     status: "Paid",
-                    paidOn: "28 Nov"
-                });
+                    paidOn: window.GYM_DEMO ? window.GYM_DEMO.formatShortDate() : "28 Nov"
+                };
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                        ws.salaries.unshift(entry);
+                    });
+                    renderDemoExpensesPage();
+                } else {
+                    salaryRows.unshift(entry);
+                }
                 renderSalaries();
+                e.target.reset();
                 closeModal("modal-record-salary");
             }
 
-            document.addEventListener("DOMContentLoaded", renderSalaries);
+            document.addEventListener("DOMContentLoaded", () => {
+                renderDemoExpensesPage();
+                renderSalaries();
+            });
         </script>
     </body>
 </html>

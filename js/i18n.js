@@ -66,8 +66,10 @@
     }
 
     function getLanguage() {
-        if (isPlatformAdminPage()) return localStorage.getItem("gym_admin_lang") === "ar" ? "ar" : "en";
-        return localStorage.getItem("gym_lang") === "en" ? "en" : "ar";
+        const rawKey = isPlatformAdminPage() ? "gym_admin_lang" : "gym_lang";
+        const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey(rawKey) : rawKey;
+        if (isPlatformAdminPage()) return localStorage.getItem(key) === "ar" ? "ar" : "en";
+        return localStorage.getItem(key) === "en" ? "en" : "ar";
     }
 
     const phrases = {
@@ -453,6 +455,7 @@
         });
 
         document.querySelectorAll('input:not([type="password"]):not([type="email"]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"])').forEach((element) => {
+            if (element.closest("[data-no-translate]")) return;
             if (element.hasAttribute("data-i18n-value") && !element.dataset.i18nValue.startsWith("auto-value-")) return;
             if (!/[A-Za-z]/.test(element.value) || document.activeElement === element) return;
             if (!originalInputValues.has(element)) originalInputValues.set(element, element.value);
@@ -467,6 +470,9 @@
             acceptNode(node) {
                 const parentTag = node.parentElement && node.parentElement.tagName;
                 if (!node.nodeValue.trim() || ["SCRIPT", "STYLE", "NOSCRIPT"].includes(parentTag)) {
+                    return NodeFilter.FILTER_REJECT;
+                }
+                if (node.parentElement && node.parentElement.closest("[data-no-translate]")) {
                     return NodeFilter.FILTER_REJECT;
                 }
                 return NodeFilter.FILTER_ACCEPT;
@@ -513,7 +519,9 @@
                 if (element.value !== expectedValue) originalInputValues.set(element, element.value);
             }
         });
-        localStorage.setItem(isPlatformAdminPage() ? "gym_admin_lang" : "gym_lang", selectedLanguage);
+        const rawKey = isPlatformAdminPage() ? "gym_admin_lang" : "gym_lang";
+        const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey(rawKey) : rawKey;
+        localStorage.setItem(key, selectedLanguage);
         translatePage();
         document.dispatchEvent(new CustomEvent("gym:languagechange", { detail: { language: selectedLanguage } }));
     }

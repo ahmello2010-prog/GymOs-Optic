@@ -1,7 +1,9 @@
 // تطبيق الثيم المحفوظ عند تحميل الملف في رأس الصفحة.
 function initializeTheme() {
     const isPlatformAdminPage = window.location.pathname.toLowerCase().endsWith("/super-admin.html");
-    const savedTheme = localStorage.getItem(isPlatformAdminPage ? "gym_admin_theme" : "gym_theme");
+    const rawKey = isPlatformAdminPage ? "gym_admin_theme" : "gym_theme";
+    const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey(rawKey) : rawKey;
+    const savedTheme = localStorage.getItem(key);
     const theme = savedTheme === "dark" ? "dark" : "light";
     document.documentElement.setAttribute("data-theme", theme);
 }
@@ -12,7 +14,9 @@ function setTheme(theme) {
 
     document.documentElement.setAttribute("data-theme", theme);
     const isPlatformAdminPage = window.location.pathname.toLowerCase().endsWith("/super-admin.html");
-    localStorage.setItem(isPlatformAdminPage ? "gym_admin_theme" : "gym_theme", theme);
+    const rawKey = isPlatformAdminPage ? "gym_admin_theme" : "gym_theme";
+    const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey(rawKey) : rawKey;
+    localStorage.setItem(key, theme);
 }
 
 initializeTheme();

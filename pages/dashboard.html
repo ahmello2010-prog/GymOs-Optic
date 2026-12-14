@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/demo-mode.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -549,7 +550,7 @@
                         <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap">
                             <button
                                 class="btn btn-primary"
-                                onclick="changeDashboardRole(localStorage.getItem('gym_user_role') || 'OWN-01')">
+                                onclick="changeDashboardRole(getSavedDashboardRole())">
                                 Back to dashboard
                             </button>
                             <button
@@ -572,7 +573,7 @@
                         <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap">
                             <button
                                 class="btn btn-primary"
-                                onclick="changeDashboardRole(localStorage.getItem('gym_user_role') || 'OWN-01')">
+                                onclick="changeDashboardRole(getSavedDashboardRole())">
                                 Back to dashboard
                             </button>
                             <button
@@ -596,15 +597,82 @@
                 "ST-05": "view-trainer"
             };
 
+            function getRoleStorageKey() {
+                return window.GYM_DEMO ? window.GYM_DEMO.storageKey("gym_user_role") : "gym_user_role";
+            }
+
+            function getSavedDashboardRole() {
+                return localStorage.getItem(getRoleStorageKey()) || "OWN-01";
+            }
+
+            function resolveDashboardViewId(roleId) {
+                if (viewMap[roleId]) return viewMap[roleId];
+                const roleInfo = MOCK_DATA && MOCK_DATA.roles && MOCK_DATA.roles[roleId];
+                if (roleInfo && roleInfo.roleKey) {
+                    if (roleInfo.roleKey === "owner") return "view-owner";
+                    if (roleInfo.roleKey === "accountant") return "view-accountant";
+                    if (roleInfo.roleKey === "trainer") return "view-trainer";
+                    return "view-reception";
+                }
+                return "view-owner";
+            }
+
+            function updateStaffAccessPanel(viewId, roleId) {
+                const viewEl = document.getElementById(viewId);
+                if (!viewEl || viewId === "view-owner") return;
+                const roleInfo = MOCK_DATA && MOCK_DATA.roles && MOCK_DATA.roles[roleId];
+                if (!roleInfo) return;
+                const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
+
+                const h1 = viewEl.querySelector(".page-header h1");
+                if (h1) {
+                    h1.setAttribute("data-no-translate", "true");
+                    h1.textContent = isAr ? `مساء الخير، ${roleInfo.name}` : `Good evening, ${roleInfo.name}`;
+                }
+
+                // Update YOUR ACCESS card if present in this staff view
+                const accessCard = Array.from(viewEl.querySelectorAll(".card")).find((card) => {
+                    const strong = card.querySelector("strong");
+                    return strong && /YOUR ACCESS|صلاحياتك/i.test(strong.textContent || "");
+                });
+                if (accessCard) {
+                    const subtitle = accessCard.querySelector("p");
+                    if (subtitle) {
+                        subtitle.setAttribute("data-no-translate", "true");
+                        subtitle.textContent = isAr
+                            ? `محدّدة من المالك للمعرّف ${roleInfo.id}`
+                            : `Set by the owner for ID ${roleInfo.id}`;
+                    }
+                    const table = accessCard.querySelector("table");
+                    if (table && Array.isArray(roleInfo.access)) {
+                        const rows = roleInfo.access.map(
+                            (perm) =>
+                                `<tr><td data-no-translate="true">${esc(perm)}</td><td style="text-align: right; color: var(--green-text); font-weight: 700">✓</td></tr>`
+                        );
+                        if (!roleInfo.access.includes("Settings")) {
+                            rows.push(
+                                `<tr><td data-no-translate="true">${
+                                    isAr ? "الإعدادات (المظهر واللغة)" : "Settings (Appearance & Language)"
+                                }</td><td style="text-align: right; color: var(--green-text); font-weight: 700">✓</td></tr>`
+                            );
+                        }
+                        table.innerHTML = `<tbody>${rows.join("")}</tbody>`;
+                    }
+                }
+            }
+
             function changeDashboardRole(roleId) {
-                localStorage.setItem("gym_user_role", roleId);
+                localStorage.setItem(getRoleStorageKey(), roleId);
                 renderSidebar(); // إعادة رسم القائمة الجانبية فوراً لتتطابق مع الدور
 
                 document.querySelectorAll(".role-switcher button").forEach((b) => b.classList.remove("active"));
                 const btn = document.getElementById("btn-" + roleId);
                 if (btn) btn.classList.add("active");
 
-                switchView(viewMap[roleId] || "view-owner");
+                const viewId = resolveDashboardViewId(roleId);
+                switchView(viewId);
+                updateStaffAccessPanel(viewId, roleId);
             }
 
             function toggleAccessRequest(sent) {
@@ -612,13 +680,245 @@
                 document.getElementById("denied-requested").style.display = sent ? "block" : "none";
             }
 
+            function parseAmount(val) {
+                if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+                const num = Number(String(val || "0").replace(/[^0-9.-]/g, ""));
+                return Number.isFinite(num) ? num : 0;
+            }
+
+            function applyDemoDashboard() {
+                if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return false;
+                const ws = window.GYM_DEMO.getActiveWorkspace();
+                if (!ws) {
+                    window.location.href = "../signup.html?mode=demo";
+                    return true;
+                }
+
+                const esc = window.GYM_DEMO.escapeHtml;
+                const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
+                const todayLabel = window.GYM_DEMO.formatToday();
+                const staffList = Array.isArray(ws.staff) ? ws.staff : [];
+
+                // Rebuild role switcher with only real workspace staff (no sample names)
+                const switcher = document.querySelector(".role-switcher");
+                if (switcher) {
+                    const buttonsHtml = staffList
+                        .map(
+                            (st) =>
+                                `<button onclick="changeDashboardRole('${esc(st.id)}')" id="btn-${esc(st.id)}" data-no-translate="true">${esc(
+                                    st.role
+                                )} (${esc(st.name)})</button>`
+                        )
+                        .join("");
+                    switcher.innerHTML = `
+                        <strong>${isAr ? "معاينة الدور:" : "Preview Role:"}</strong>
+                        ${buttonsHtml}
+                        <button onclick="switchView('view-denied')" style="margin-left: auto; color: var(--red-text)">
+                            ${isAr ? "تجربة حظر الوصول" : "Test Access Denied"}
+                        </button>
+                    `;
+                }
+
+                const membersCount = (ws.members || []).length;
+                const collected = (ws.payments || []).reduce((sum, p) => sum + parseAmount(p.amount), 0);
+                const expenses =
+                    (ws.expenses || []).reduce((sum, e) => sum + parseAmount(e.amount), 0) +
+                    (ws.salaries || []).reduce((sum, s) => sum + parseAmount(s.amount), 0) +
+                    (ws.withdrawals || []).reduce((sum, w) => sum + parseAmount(w.amount), 0);
+                const netProfit = collected - expenses;
+
+                // 1. Owner view
+                const ownerView = document.getElementById("view-owner");
+                if (ownerView) {
+                    const h1 = ownerView.querySelector(".page-header h1");
+                    const p = ownerView.querySelector(".page-header p");
+                    if (h1) {
+                        h1.setAttribute("data-no-translate", "true");
+                        h1.textContent = isAr
+                            ? `مساء الخير، ${ws.managerName}`
+                            : `Good evening, ${ws.managerName}`;
+                    }
+                    if (p) {
+                        p.setAttribute("data-no-translate", "true");
+                        p.textContent = `${todayLabel} · ${ws.gymName}`;
+                    }
+
+                    const ownerStats = ownerView.querySelectorAll(".stat-card");
+                    if (ownerStats.length >= 4) {
+                        ownerStats[0].querySelector(".stat-value").textContent = String(membersCount);
+                        ownerStats[0].querySelector(".stat-sub").textContent = isAr
+                            ? `+${membersCount} هذا الشهر`
+                            : `+${membersCount} this month`;
+                        ownerStats[1].querySelector(".stat-value").textContent = collected.toLocaleString();
+                        ownerStats[2].querySelector(".stat-value").textContent = expenses.toLocaleString();
+                        ownerStats[3].querySelector(".stat-value").textContent = netProfit.toLocaleString();
+                    }
+
+                    const ownerTables = ownerView.querySelectorAll("table");
+                    // Revenue vs Expenses table
+                    if (ownerTables[0]) {
+                        const tbody = ownerTables[0].querySelector("tbody") || ownerTables[0];
+                        if (collected === 0 && expenses === 0) {
+                            tbody.innerHTML = window.GYM_DEMO.getEmptyRowHtml(
+                                3,
+                                "No revenue or expense records yet.",
+                                "لا توجد سجلات إيرادات أو مصروفات بعد."
+                            );
+                        } else {
+                            const monthLabel = new Date().toLocaleDateString(isAr ? "ar-EG" : "en-US", {
+                                month: "short"
+                            });
+                            tbody.innerHTML = `<tr><td><strong>${esc(monthLabel)}</strong></td><td><strong>${collected.toLocaleString()} EGP</strong></td><td><strong>${expenses.toLocaleString()} EGP</strong></td></tr>`;
+                        }
+                    }
+
+                    // Approvals table & badge
+                    const approvalBadge = ownerView.querySelector(".badge.badge-yellow");
+                    const approvals = Array.isArray(ws.approvals) ? ws.approvals : [];
+                    if (approvalBadge) {
+                        approvalBadge.setAttribute("data-no-translate", "true");
+                        approvalBadge.textContent = isAr
+                            ? `${approvals.length} طلبات`
+                            : `${approvals.length} requests`;
+                    }
+                    if (ownerTables[1]) {
+                        ownerTables[1].innerHTML = `<tbody>${window.GYM_DEMO.getEmptyRowHtml(
+                            2,
+                            "No pending approval requests.",
+                            "لا توجد طلبات موافقة معلقة حاليًا."
+                        )}</tbody>`;
+                    }
+
+                    // Staff activity table
+                    if (ownerTables[2]) {
+                        ownerTables[2].innerHTML = `<tbody>${window.GYM_DEMO.getEmptyRowHtml(
+                            2,
+                            "No staff activity recorded today yet.",
+                            "لا يوجد نشاط للموظفين مسجل اليوم بعد."
+                        )}</tbody>`;
+                    }
+                }
+
+                // 2. Reception view (clean empty state)
+                const recView = document.getElementById("view-reception");
+                if (recView) {
+                    const recStaff = staffList.find((s) => s.roleKey === "reception") || staffList[0];
+                    const h1 = recView.querySelector(".page-header h1");
+                    const p = recView.querySelector(".page-header p");
+                    if (h1) {
+                        h1.setAttribute("data-no-translate", "true");
+                        h1.textContent = isAr
+                            ? `مساء الخير، ${recStaff ? recStaff.name : ws.managerName}`
+                            : `Good evening, ${recStaff ? recStaff.name : ws.managerName}`;
+                    }
+                    if (p) {
+                        p.setAttribute("data-no-translate", "true");
+                        p.textContent = `${todayLabel} · ${ws.gymName}`;
+                    }
+                    const recStats = recView.querySelectorAll(".stat-card");
+                    if (recStats.length >= 3) {
+                        recStats[0].querySelector(".stat-value").textContent = String((ws.checkins || []).length);
+                        recStats[0].querySelector(".stat-sub").textContent = isAr ? "اليوم" : "Today";
+                        recStats[1].querySelector(".stat-value").textContent = String((ws.balances || []).length);
+                        recStats[2].querySelector(".stat-value").textContent = String(membersCount);
+                    }
+                    const recTables = recView.querySelectorAll("table");
+                    if (recTables[0]) {
+                        recTables[0].innerHTML = `<tbody>${window.GYM_DEMO.getEmptyRowHtml(
+                            3,
+                            "No check-ins recorded today yet.",
+                            "لا توجد عمليات تسجيل دخول اليوم بعد."
+                        )}</tbody>`;
+                    }
+                    if (recTables[2]) {
+                        recTables[2].innerHTML = `<tbody>${window.GYM_DEMO.getEmptyRowHtml(
+                            2,
+                            "No memberships expiring soon.",
+                            "لا توجد اشتراكات قريبة من الانتهاء."
+                        )}</tbody>`;
+                    }
+                }
+
+                // 3. Accountant view (clean empty state)
+                const accView = document.getElementById("view-accountant");
+                if (accView) {
+                    const accStaff = staffList.find((s) => s.roleKey === "accountant") || staffList[0];
+                    const h1 = accView.querySelector(".page-header h1");
+                    const p = accView.querySelector(".page-header p");
+                    if (h1) {
+                        h1.setAttribute("data-no-translate", "true");
+                        h1.textContent = isAr
+                            ? `مساء الخير، ${accStaff ? accStaff.name : ws.managerName}`
+                            : `Good evening, ${accStaff ? accStaff.name : ws.managerName}`;
+                    }
+                    if (p) {
+                        p.setAttribute("data-no-translate", "true");
+                        p.textContent = `${todayLabel} · ${ws.gymName}`;
+                    }
+                    const accStats = accView.querySelectorAll(".stat-card");
+                    const salariesSum = (ws.salaries || []).reduce((s, r) => s + parseAmount(r.amount), 0);
+                    const withdrawalsSum = (ws.withdrawals || []).reduce((s, r) => s + parseAmount(r.amount), 0);
+                    if (accStats.length >= 4) {
+                        accStats[0].querySelector(".stat-value").textContent = collected.toLocaleString();
+                        accStats[1].querySelector(".stat-value").textContent = expenses.toLocaleString();
+                        accStats[2].querySelector(".stat-value").textContent = salariesSum.toLocaleString();
+                        accStats[3].querySelector(".stat-value").textContent = withdrawalsSum.toLocaleString();
+                    }
+                    const accTables = accView.querySelectorAll("table");
+                    if (accTables[0]) {
+                        accTables[0].innerHTML = `<tbody>${window.GYM_DEMO.getEmptyRowHtml(
+                            2,
+                            "No pending financial items this week.",
+                            "لا توجد بنود مالية معلقة هذا الأسبوع."
+                        )}</tbody>`;
+                    }
+                }
+
+                // 4. Trainer view (clean empty state)
+                const trView = document.getElementById("view-trainer");
+                if (trView) {
+                    const trStaff = staffList.find((s) => s.roleKey === "trainer") || staffList[0];
+                    const h1 = trView.querySelector(".page-header h1");
+                    const p = trView.querySelector(".page-header p");
+                    if (h1) {
+                        h1.setAttribute("data-no-translate", "true");
+                        h1.textContent = isAr
+                            ? `مساء الخير، ${trStaff ? trStaff.name : ws.managerName}`
+                            : `Good evening, ${trStaff ? trStaff.name : ws.managerName}`;
+                    }
+                    if (p) {
+                        p.setAttribute("data-no-translate", "true");
+                        p.textContent = `${todayLabel} · ${ws.gymName}`;
+                    }
+                    const trStats = trView.querySelectorAll(".stat-card");
+                    if (trStats.length >= 3) {
+                        trStats[0].querySelector(".stat-value").textContent = String((ws.classes || []).length);
+                        trStats[0].querySelector(".stat-sub").textContent = isAr ? "لا توجد حصص مجدولة" : "No classes scheduled";
+                        trStats[1].querySelector(".stat-value").textContent = "0";
+                        trStats[2].querySelector(".stat-value").textContent = "0";
+                    }
+                    const trTables = trView.querySelectorAll("table");
+                    if (trTables[0]) {
+                        trTables[0].innerHTML = `<tbody>${window.GYM_DEMO.getEmptyRowHtml(
+                            2,
+                            "No classes scheduled for today yet.",
+                            "لا توجد حصص مجدولة لليوم بعد."
+                        )}</tbody>`;
+                    }
+                }
+
+                return false;
+            }
+
             document.addEventListener("DOMContentLoaded", () => {
+                if (applyDemoDashboard()) return;
+
                 const openWebsiteButton = document.getElementById("gym-website-open");
                 const copyWebsiteButton = document.getElementById("gym-website-copy");
-                const gymWebsiteUrl = "https://gymos-0ptic.vercel.app/Gyms/galaxy-gym-landing";
+                const gymWebsiteUrl = new URL("../Gyms/galaxy-gym-landing/", window.location.href).href;
 
                 openWebsiteButton.addEventListener("click", () => {
-                    window.open(gymWebsiteUrl, "_blank", "noopener,noreferrer");
+                    window.location.href = gymWebsiteUrl;
                 });
                 copyWebsiteButton.addEventListener("click", async () => {
                     let copied = false;
@@ -644,8 +944,9 @@
                         copyWebsiteButton.textContent = "Copy link";
                     }, 1800);
                 });
-                const saved = localStorage.getItem("gym_user_role") || "OWN-01";
-                changeDashboardRole(saved);
+                const saved = getSavedDashboardRole();
+                const validSaved = MOCK_DATA && MOCK_DATA.roles && MOCK_DATA.roles[saved] ? saved : "OWN-01";
+                changeDashboardRole(validSaved);
             });
         </script>
     </body>
