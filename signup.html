@@ -26,6 +26,30 @@
                 padding: 26px 32px;
                 box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
             }
+            .back-home-row {
+                display: flex;
+                justify-content: flex-start;
+                margin-bottom: 12px;
+            }
+            .back-home-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px 12px;
+                border-radius: var(--radius-sm);
+                border: 1px solid var(--border-color);
+                background: var(--bg-main);
+                color: var(--text-dark);
+                font-size: 12px;
+                font-weight: 700;
+                text-decoration: none;
+                transition: border-color 0.2s, color 0.2s, background 0.2s;
+            }
+            .back-home-btn:hover {
+                border-color: var(--primary-btn);
+                color: var(--primary-btn);
+                background: var(--card-bg);
+            }
             .signup-logo-image {
                 display: block;
                 width: min(200px, 68%);
@@ -185,6 +209,15 @@
     </head>
     <body class="signup-page">
         <div class="card signup-box" data-no-translate="true">
+            <div class="back-home-row">
+                <a href="index.html" id="signup-back-home-btn" class="back-home-btn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 10.5L12 3l9 7.5"></path>
+                        <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+                    </svg>
+                    <span id="signup-back-home-label">العودة إلى الصفحة الرئيسية</span>
+                </a>
+            </div>
             <img class="signup-logo-image" src="assets/gymos-logo-square.svg" alt="Optic GymOS" />
 
             <div class="demo-banner" id="signup-demo-banner">
@@ -337,6 +370,12 @@
 
                 const loginHref = isDemo ? "login.html?mode=demo" : "login.html";
                 const signupHref = isDemo ? "signup.html?mode=demo" : "signup.html";
+                const backHomeBtn = document.getElementById("signup-back-home-btn");
+                const backHomeLabel = document.getElementById("signup-back-home-label");
+                if (backHomeBtn) backHomeBtn.href = isDemo ? "index.html?mode=demo" : "index.html";
+                if (backHomeLabel) {
+                    backHomeLabel.textContent = isAr ? "العودة إلى الصفحة الرئيسية" : "Back to Home";
+                }
                 document.getElementById("tab-login-link").href = loginHref;
                 document.getElementById("tab-signup-link").href = signupHref;
                 document.getElementById("footer-login-link").href = loginHref;

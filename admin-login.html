@@ -20,8 +20,32 @@
             .admin-box {
                 width: 100%;
                 max-width: 390px;
-                padding: 36px 30px;
+                padding: 24px 30px 32px;
                 text-align: center;
+            }
+            .back-home-row {
+                display: flex;
+                justify-content: flex-start;
+                margin-bottom: 14px;
+            }
+            .back-home-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 6px 12px;
+                border-radius: var(--radius-sm);
+                border: 1px solid var(--border-color);
+                background: var(--bg-main);
+                color: var(--text-dark);
+                font-size: 12px;
+                font-weight: 700;
+                text-decoration: none;
+                transition: border-color 0.2s, color 0.2s, background 0.2s;
+            }
+            .back-home-btn:hover {
+                border-color: var(--primary-btn);
+                color: var(--primary-btn);
+                background: var(--card-bg);
             }
             .admin-login-logo {
                 display: block;
@@ -33,6 +57,15 @@
     </head>
     <body class="admin-auth">
         <div class="card admin-box">
+            <div class="back-home-row">
+                <a href="index.html" id="admin-back-home-btn" class="back-home-btn" data-no-translate="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 10.5L12 3l9 7.5"></path>
+                        <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"></path>
+                    </svg>
+                    <span id="admin-back-home-label">العودة إلى الصفحة الرئيسية</span>
+                </a>
+            </div>
             <img class="admin-login-logo" src="assets/gymos-logo-square.svg" alt="Optic GymOS" />
             <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 24px">Platform admin</p>
 
@@ -114,6 +147,15 @@
             </div>
         </div>
         <script>
+            function syncAdminBackHome() {
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const btn = document.getElementById("admin-back-home-btn");
+                const lbl = document.getElementById("admin-back-home-label");
+                if (btn) btn.href = isDemo ? "index.html?mode=demo" : "index.html";
+                if (lbl) lbl.textContent = isAr ? "العودة إلى الصفحة الرئيسية" : "Back to Home";
+            }
+
             function handleAdminReset(event) {
                 event.preventDefault();
                 const emailVal = document.getElementById("admin-reset-email").value.trim() || "you@gymos.app";
@@ -121,6 +163,9 @@
                     `Check ${emailVal}. The link works for 30 minutes.`;
                 switchView("admin-reset-sent");
             }
+
+            document.addEventListener("DOMContentLoaded", syncAdminBackHome);
+            document.addEventListener("gym:languagechange", syncAdminBackHome);
         </script>
     </body>
 </html>
