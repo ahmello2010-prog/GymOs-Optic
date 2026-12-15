@@ -55,12 +55,21 @@ body {
     flex-shrink: 0;
 }
 
+.sidebar .brand::after {
+    content: "";
+    display: block;
+    width: 100%;
+    height: 1px;
+    margin: 10px auto 0;
+    background: rgba(160, 160, 160, 0.45);
+}
+
 .brand-logo {
     display: block;
     width: 100%;
     height: 82px;
     object-fit: contain;
-    object-position: left center;
+    object-position: center center;
     pointer-events: none; /* يمنع ظهور أزرار المتصفح (مثل picture-in-picture) عند تمرير الماوس */
 }
 
