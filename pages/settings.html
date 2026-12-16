@@ -47,6 +47,64 @@
                 background: var(--bg-login);
                 color: var(--primary-btn);
             }
+            .account-delete-card {
+                padding: 18px;
+                border: 1px solid var(--border-color);
+                border-radius: var(--radius-md);
+                background: var(--card-bg);
+            }
+            .account-delete-card p {
+                color: var(--text-muted);
+                font-size: 13px;
+                line-height: 1.65;
+            }
+            .account-delete-card .form-control {
+                max-width: 420px;
+                margin: 8px 0 12px;
+            }
+            #delete-account-button:disabled {
+                cursor: not-allowed;
+                opacity: 0.55;
+            }
+            .account-delete-confirm {
+                position: fixed;
+                inset: 0;
+                z-index: 100001;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 20px;
+                background: rgba(7, 9, 12, 0.7);
+                backdrop-filter: blur(5px);
+            }
+            .account-delete-confirm[hidden] {
+                display: none;
+            }
+            .account-delete-confirm-card {
+                width: min(440px, 100%);
+                padding: 24px;
+                border: 1px solid var(--border-color);
+                border-radius: var(--radius-md);
+                background: var(--card-bg);
+                color: var(--text-dark);
+                box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+            }
+            .account-delete-confirm-card h2 {
+                margin: 0 0 10px;
+                font-size: 18px;
+            }
+            .account-delete-confirm-card p {
+                margin: 0;
+                color: var(--text-muted);
+                font-size: 13px;
+                line-height: 1.65;
+            }
+            .account-delete-actions {
+                display: flex;
+                justify-content: flex-end;
+                gap: 10px;
+                margin-top: 20px;
+            }
             .settings-card {
                 min-width: 0;
                 padding: 26px;
@@ -507,10 +565,10 @@
             <div class="settings-layout">
                 <nav class="settings-tabs" aria-label="Settings sections" role="tablist">
                     <button
-                        class="settings-tab active"
+                        class="settings-tab"
                         type="button"
                         role="tab"
-                        aria-selected="true"
+                        aria-selected="false"
                         aria-controls="settings-gym"
                         onclick="showSettingsTab(this, 'settings-gym')">
                         <span class="lang-en" data-i18n="Gym information">Gym information</span
@@ -557,6 +615,16 @@
                         ><span class="lang-ar" lang="ar">الأمان والحماية</span>
                     </button>
                     <button
+                        class="settings-tab active"
+                        type="button"
+                        role="tab"
+                        aria-selected="true"
+                        aria-controls="settings-account"
+                        onclick="showSettingsTab(this, 'settings-account')">
+                        <span class="lang-en">Your Account</span><span class="lang-ar" lang="ar">حسابك</span>
+                    </button>
+
+                    <button
                         class="settings-tab"
                         type="button"
                         role="tab"
@@ -579,8 +647,58 @@
                 </nav>
 
                 <div class="card settings-card">
+                    <section class="settings-panel" id="settings-account" role="tabpanel">
+                        <h2 class="settings-section-heading">
+                            <span class="lang-en">Your Account</span><span class="lang-ar" lang="ar">حسابك</span>
+                        </h2>
+                        <div class="account-delete-card">
+                            <h3>
+                                <span class="lang-en">Deactivate and permanently delete</span
+                                ><span class="lang-ar" lang="ar">تعطيل الحساب وحذفه نهائيًا</span>
+                            </h3>
+                            <p>
+                                <span class="lang-en"
+                                    >This removes this gym account and its saved workspace data from this browser. This
+                                    action cannot be undone.</span
+                                ><span class="lang-ar" lang="ar"
+                                    >سيؤدي ذلك إلى حذف حساب الصالة وبيانات مساحة العمل المحفوظة على هذا المتصفح نهائيًا.
+                                    لا يمكن التراجع عن هذا الإجراء.</span
+                                >
+                            </p>
+                            <label class="settings-field-label" for="delete-account-phrase"
+                                ><span class="lang-en"
+                                    >Type <span data-no-translate="true">Optic GymOS</span> to enable deletion</span
+                                ><span class="lang-ar" lang="ar"
+                                    >اكتب <span data-no-translate="true">Optic GymOS</span> لتفعيل الحذف</span
+                                ></label
+                            >
+                            <input
+                                class="form-control"
+                                id="delete-account-phrase"
+                                type="text"
+                                autocomplete="off"
+                                spellcheck="false"
+                                aria-describedby="delete-account-hint" />
+                            <p id="delete-account-hint">
+                                <span class="lang-en"
+                                    >The delete button will become available when the phrase matches exactly.</span
+                                ><span class="lang-ar" lang="ar"
+                                    >سيتفعّل زر الحذف عند كتابة العبارة بشكل مطابق تمامًا.</span
+                                >
+                            </p>
+                            <button
+                                class="btn btn-danger"
+                                id="delete-account-button"
+                                type="button"
+                                disabled
+                                onclick="openDeleteAccountConfirm()">
+                                <span class="lang-en">Deactivate and permanently delete</span
+                                ><span class="lang-ar" lang="ar">تعطيل وحذف نهائي</span>
+                            </button>
+                        </div>
+                    </section>
                     <!-- الجزء الثالث: معلومات الصالة وشعارها -->
-                    <section class="settings-panel" id="settings-gym" role="tabpanel">
+                    <section class="settings-panel" id="settings-gym" role="tabpanel" hidden>
                         <form onsubmit="saveSettings(event)">
                             <h2 class="settings-section-heading">
                                 <span class="lang-en" data-i18n="Gym logo">Gym logo</span
@@ -1304,7 +1422,8 @@
                                         ><span
                                             class="lang-en"
                                             data-i18n="Alert the owner when a single payment or cash withdrawal is at or above this amount."
-                                            >Alert the owner when a single payment or cash withdrawal is at or above this amount.</span
+                                            >Alert the owner when a single payment or cash withdrawal is at or above
+                                            this amount.</span
                                         ><span class="lang-ar" lang="ar"
                                             >تنبيه المالك عند بلوغ دفعة واحدة أو سحب نقدي هذا المبلغ أو أكثر.</span
                                         ></span
@@ -1358,9 +1477,13 @@
                                             >Subscriptions ending within a week</span
                                         ><span class="lang-ar" lang="ar">اشتراكات تنتهي خلال أسبوع</span></strong
                                     ><span
-                                        ><span class="lang-en" data-i18n="Alert when subscriptions end within the next 7 days."
+                                        ><span
+                                            class="lang-en"
+                                            data-i18n="Alert when subscriptions end within the next 7 days."
                                             >Alert when subscriptions end within the next 7 days.</span
-                                        ><span class="lang-ar" lang="ar">تنبيه عند انتهاء الاشتراكات خلال الأيام السبعة القادمة.</span></span
+                                        ><span class="lang-ar" lang="ar"
+                                            >تنبيه عند انتهاء الاشتراكات خلال الأيام السبعة القادمة.</span
+                                        ></span
                                     >
                                 </div>
                                 <input
@@ -1823,6 +1946,35 @@
             </p>
         </section>
 
+        <div class="account-delete-confirm" id="account-delete-confirm" role="presentation" hidden>
+            <section
+                class="account-delete-confirm-card"
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="account-delete-confirm-title">
+                <h2 id="account-delete-confirm-title">
+                    <span class="lang-en">Permanently delete this account?</span
+                    ><span class="lang-ar" lang="ar">هل تريد حذف هذا الحساب نهائيًا؟</span>
+                </h2>
+                <p>
+                    <span class="lang-en"
+                        >All saved workspace records for this account will be removed. You will be returned to the start
+                        page.</span
+                    ><span class="lang-ar" lang="ar"
+                        >ستُحذف جميع بيانات مساحة العمل المحفوظة لهذا الحساب، ثم ستعود إلى صفحة البداية.</span
+                    >
+                </p>
+                <div class="account-delete-actions">
+                    <button type="button" class="btn btn-outline" onclick="closeDeleteAccountConfirm()">
+                        <span class="lang-en">Cancel</span><span class="lang-ar" lang="ar">إلغاء</span>
+                    </button>
+                    <button type="button" class="btn btn-danger" onclick="confirmDeleteAccount()">
+                        <span class="lang-en">Delete permanently</span><span class="lang-ar" lang="ar">حذف نهائي</span>
+                    </button>
+                </div>
+            </section>
+        </div>
+
         <!-- الجزء الثامن: سلوك التبويبات والحفظ واللغة والأمان -->
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
@@ -1836,13 +1988,55 @@
             const TWOFA_ENABLED_KEY = window.GYM_DEMO
                 ? window.GYM_DEMO.storageKey("gym_twofa_enabled")
                 : "gym_twofa_enabled";
-            const TWOFA_PHONE_KEY = window.GYM_DEMO
-                ? window.GYM_DEMO.storageKey("gym_twofa_phone")
-                : "gym_twofa_phone";
+            const TWOFA_PHONE_KEY = window.GYM_DEMO ? window.GYM_DEMO.storageKey("gym_twofa_phone") : "gym_twofa_phone";
             let toastTimer = null;
             const initialSettings = new Map();
             const branchHoursDrafts = {};
             let currentHoursBranch = null;
+
+            function openDeleteAccountConfirm() {
+                if (document.getElementById("delete-account-phrase").value !== "Optic GymOS") return;
+                document.getElementById("account-delete-confirm").hidden = false;
+            }
+            function closeDeleteAccountConfirm() {
+                document.getElementById("account-delete-confirm").hidden = true;
+            }
+            function confirmDeleteAccount() {
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                if (isDemo && typeof window.GYM_DEMO.deleteActiveAccount === "function") {
+                    window.GYM_DEMO.deleteActiveAccount();
+                } else {
+                    const savedEmail = localStorage.getItem("gym_active_account_email") || getSettingsData().gymEmail;
+                    [
+                        "gym_normal_staff_list_v1",
+                        "gym_normal_plans_v1",
+                        "gym_normal_members_v1",
+                        "gym_normal_checkins_v1",
+                        "gym_normal_attendance_v1",
+                        "gym_settings_data",
+                        "gym_twofa_enabled",
+                        "gym_twofa_phone",
+                        "gym_user_role",
+                        "gym_active_account_email"
+                    ].forEach((key) => localStorage.removeItem(key));
+                    const signupKey = "gym_normal_signup_accounts_v1";
+                    try {
+                        const accounts = JSON.parse(localStorage.getItem(signupKey) || "[]");
+                        const remaining = savedEmail
+                            ? accounts.filter(
+                                  (account) => String(account.email || "").toLowerCase() !== savedEmail.toLowerCase()
+                              )
+                            : accounts;
+                        if (remaining.length) localStorage.setItem(signupKey, JSON.stringify(remaining));
+                        else localStorage.removeItem(signupKey);
+                    } catch (_error) {
+                        localStorage.removeItem(signupKey);
+                    }
+                }
+                const target = isDemo ? "../signup.html?mode=demo" : "../index.html?mode=normal";
+                if (isDemo) window.GYM_DEMO.exitDemoMode(target);
+                else window.location.href = target;
+            }
 
             function showSettingsTab(button, panelId) {
                 document.querySelectorAll(".settings-tab").forEach((tab) => {
@@ -2207,9 +2401,10 @@
 
                 // Render only demo workspace branches (no hardcoded Mansoura/El Mashaya branches)
                 const branchGrid = document.getElementById("branch-grid");
-                const branches = Array.isArray(ws.branches) && ws.branches.length
-                    ? ws.branches
-                    : [{ id: "BR-1", name: "Branch 1", nameAr: "الفرع 1", address: gymAddressVal }];
+                const branches =
+                    Array.isArray(ws.branches) && ws.branches.length
+                        ? ws.branches
+                        : [{ id: "BR-1", name: "Branch 1", nameAr: "الفرع 1", address: gymAddressVal }];
                 if (branchGrid) {
                     branchGrid.innerHTML = branches
                         .map(
@@ -2272,6 +2467,7 @@
                 document.getElementById("settings-denied").hidden = true;
 
                 const adminOnlyPanels = [
+                    "settings-account",
                     "settings-gym",
                     "settings-branches",
                     "settings-payments",
@@ -2306,6 +2502,11 @@
 
             document.addEventListener("gym:languagechange", updateLanguageButtons);
             document.addEventListener("DOMContentLoaded", () => {
+                const deletePhrase = document.getElementById("delete-account-phrase");
+                const deleteButton = document.getElementById("delete-account-button");
+                deletePhrase.addEventListener("input", () => {
+                    deleteButton.disabled = deletePhrase.value !== "Optic GymOS";
+                });
                 if (applyDemoSettingsPage()) return;
 
                 if (window.GYM_STAFF_STORE && typeof window.GYM_STAFF_STORE.syncRoles === "function") {

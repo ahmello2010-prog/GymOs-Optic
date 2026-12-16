@@ -326,6 +326,7 @@
         try {
             localStorage.setItem(NORMAL_SIGNUP_KEY, JSON.stringify(list));
             localStorage.setItem("gym_user_role", "OWN-01");
+            localStorage.setItem("gym_active_account_email", email);
         } catch (_err) {
             // Ignore
         }
@@ -440,6 +441,51 @@
         }
         const target = redirectUrl || (window.location.pathname.includes("/pages/") ? "../index.html?mode=normal" : "index.html?mode=normal");
         window.location.href = target;
+    }
+
+    function confirmExitDemo(redirectUrl) {
+        const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
+        let dialog = document.getElementById("gymos-demo-exit-confirm");
+        if (!dialog) {
+            const style = document.createElement("style");
+            style.textContent = `#gymos-demo-exit-confirm{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(7,9,12,.68);backdrop-filter:blur(5px)}#gymos-demo-exit-confirm[hidden]{display:none}#gymos-demo-exit-confirm .confirm-card{width:min(440px,100%);padding:24px;border:1px solid rgba(235,189,75,.32);border-radius:16px;background:#17181c;color:#f8f8f8;box-shadow:0 24px 70px rgba(0,0,0,.35)}#gymos-demo-exit-confirm h2{margin:0 0 10px;font-size:18px}#gymos-demo-exit-confirm p{margin:0;color:rgba(248,248,248,.72);font-size:13px;line-height:1.65}#gymos-demo-exit-confirm .confirm-actions{display:flex;justify-content:flex-end;gap:10px;margin:20px 0 14px}#gymos-demo-exit-confirm .confirm-actions button{padding:10px 18px;border:1px solid rgba(255,255,255,.22);border-radius:7px;background:transparent;color:#f8f8f8;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}#gymos-demo-exit-confirm .confirm-actions [data-confirm]{border-color:#d3aa43;background:#d3aa43;color:#171717}#gymos-demo-exit-confirm .confirm-note{padding-top:12px;border-top:1px solid rgba(255,255,255,.16);font-size:12px}`;
+            document.head.appendChild(style);
+            dialog = document.createElement("div");
+            dialog.id = "gymos-demo-exit-confirm";
+            dialog.hidden = true;
+            dialog.innerHTML = `<section class="confirm-card" role="dialog" aria-modal="true"></section>`;
+            document.body.appendChild(dialog);
+            dialog.addEventListener("click", (event) => {
+                if (event.target === dialog) dialog.hidden = true;
+            });
+        }
+        dialog.dataset.redirect = redirectUrl || "index.html?mode=normal";
+        dialog.querySelector(".confirm-card").setAttribute("dir", isAr ? "rtl" : "ltr");
+        dialog.querySelector(".confirm-card").innerHTML = `
+            <h2>${isAr ? "هل تريد تأكيد عملية الخروج؟" : "Are you sure you want to exit Demo Mode?"}</h2>
+            <p>${isAr ? "ستغادر وضع الديمو." : "You will leave Demo Mode."}</p>
+            <div class="confirm-actions">
+                <button type="button" class="btn btn-outline" data-cancel>${isAr ? "رفض" : "Cancel"}</button>
+                <button type="button" class="btn btn-primary" data-confirm>${isAr ? "موافقة" : "Continue"}</button>
+            </div>
+            <p class="confirm-note">${isAr ? "سيتم الاحتفاظ ببياناتك. لحذفها تمامًا، توجّه إلى الإعدادات ثم قسم حسابك." : "Your data will be kept. To delete it permanently, go to Settings and open Your Account."}</p>`;
+        dialog.querySelector("[data-cancel]").onclick = () => { dialog.hidden = true; };
+        dialog.querySelector("[data-confirm]").onclick = () => exitDemoMode(dialog.dataset.redirect);
+        dialog.hidden = false;
+    }
+
+    function deleteActiveAccount() {
+        const store = getStore();
+        const accountId = store.activeAccountId;
+        if (!accountId) return false;
+        store.accounts = store.accounts.filter((account) => account.id !== accountId);
+        delete store.workspaces[accountId];
+        store.activeAccountId = null;
+        saveStore(store);
+        ["gymos_demo_user_role", "gymos_demo_settings_data", "gymos_demo_twofa_enabled", "gymos_demo_twofa_phone"].forEach((key) => {
+            try { localStorage.removeItem(key); } catch (_err) { /* Ignore storage errors */ }
+        });
+        return true;
     }
 
     function withMode(url) {
@@ -762,6 +808,8 @@
         authenticateDemoStaff,
         enterDemoMode,
         exitDemoMode,
+        confirmExitDemo,
+        deleteActiveAccount,
         withMode,
         formatToday,
         formatShortDate,

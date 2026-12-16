@@ -130,7 +130,7 @@ function renderSidebar() {
         : "";
 
     const exitDemoMarkup = isDemo
-        ? `<a href="../index.html?mode=normal" data-exit-demo="true" onclick="event.preventDefault(); window.GYM_DEMO.exitDemoMode('../index.html?mode=normal');" class="signout-link" style="margin-top:8px; color:#f7d374; font-weight:600;" data-no-translate="true">${
+        ? `<a href="../index.html?mode=normal" data-exit-demo="true" onclick="event.preventDefault(); window.GYM_DEMO.confirmExitDemo('../index.html?mode=normal');" class="signout-link" style="margin-top:8px; color:#f7d374; font-weight:600;" data-no-translate="true">${
               isAr ? "إنهاء وضع الديمو" : "Exit Demo Mode"
           }</a>`
         : "";
@@ -154,12 +154,71 @@ function renderSidebar() {
           <span data-no-translate="true">${escapeHtml(roleTitle)}</span>
         </div>
       </div>
-      <a href="${signoutHref}" class="signout-link"><span class="back-arrow">←</span> <span data-i18n="action.signout">${signoutLabel}</span></a>
+      <a href="${signoutHref}" class="signout-link" onclick="event.preventDefault(); openSignOutConfirm('${signoutHref}', ${isDemo});"><span class="back-arrow">←</span> <span data-i18n="action.signout">${signoutLabel}</span></a>
       ${exitDemoMarkup}
     </div>
   `;
 
+    ensureSignOutDialog(isAr);
     enforceStaffPageAccess(currentUser, isOwner, userAccess, currentPage, currentSearch, isAr, withMode, escapeHtml);
+}
+
+function ensureSignOutDialog(isAr) {
+    if (!document.getElementById("gymos-signout-dialog-styles")) {
+        const style = document.createElement("style");
+        style.id = "gymos-signout-dialog-styles";
+        style.textContent = `
+            .gymos-confirm-backdrop { position:fixed; inset:0; z-index:100000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(7,9,12,.68); backdrop-filter:blur(5px); }
+            .gymos-confirm-backdrop[hidden] { display:none; }
+            .gymos-confirm-card { width:min(440px,100%); padding:24px; border:1px solid var(--border-color); border-radius:var(--radius-md); background:var(--card-bg); color:var(--text-dark); box-shadow:0 24px 70px rgba(0,0,0,.35); }
+            .gymos-confirm-card h2 { margin:0 0 10px; font-size:18px; }
+            .gymos-confirm-card p { margin:0; color:var(--text-muted); line-height:1.65; font-size:13px; }
+            .gymos-confirm-actions { display:flex; justify-content:flex-end; gap:10px; margin:20px 0 14px; }
+            .gymos-confirm-note { padding-top:12px; border-top:1px solid var(--border-color); font-size:12px!important; }
+        `;
+        document.head.appendChild(style);
+    }
+    let dialog = document.getElementById("gymos-signout-dialog");
+    if (!dialog) {
+        dialog = document.createElement("div");
+        dialog.id = "gymos-signout-dialog";
+        dialog.className = "gymos-confirm-backdrop";
+        dialog.hidden = true;
+        dialog.innerHTML = `
+            <section class="gymos-confirm-card" role="dialog" aria-modal="true" aria-labelledby="gymos-signout-title" dir="${isAr ? "rtl" : "ltr"}">
+                <h2 id="gymos-signout-title">${isAr ? "هل تريد تأكيد عملية الخروج؟" : "Are you sure you want to sign out?"}</h2>
+                <p>${isAr ? "سيتم تسجيل خروجك من مساحة العمل الحالية." : "You will be signed out of the current workspace."}</p>
+                <div class="gymos-confirm-actions">
+                    <button type="button" class="btn btn-outline" onclick="closeSignOutConfirm()">${isAr ? "رفض" : "Cancel"}</button>
+                    <button type="button" class="btn btn-primary" onclick="confirmSignOut()">${isAr ? "موافقة" : "Sign out"}</button>
+                </div>
+                <p class="gymos-confirm-note">${isAr ? "سيتم الاحتفاظ ببياناتك. لحذفها تمامًا، توجّه إلى الإعدادات ثم قسم حسابك." : "Your data will be kept. To delete it permanently, go to Settings and open Your Account."}</p>
+            </section>`;
+        dialog.addEventListener("click", (event) => {
+            if (event.target === dialog) closeSignOutConfirm();
+        });
+        document.body.appendChild(dialog);
+    }
+    dialog.querySelector("[role=dialog]").setAttribute("dir", isAr ? "rtl" : "ltr");
+}
+
+let pendingSignOut = null;
+function openSignOutConfirm(url, exitDemo) {
+    pendingSignOut = { url, exitDemo: Boolean(exitDemo) };
+    const dialog = document.getElementById("gymos-signout-dialog");
+    if (dialog) dialog.hidden = false;
+}
+function closeSignOutConfirm() {
+    const dialog = document.getElementById("gymos-signout-dialog");
+    if (dialog) dialog.hidden = true;
+    pendingSignOut = null;
+}
+function confirmSignOut() {
+    if (!pendingSignOut) return;
+    const pending = pendingSignOut;
+    pendingSignOut = null;
+    if (pending.exitDemo && window.GYM_DEMO) window.GYM_DEMO.exitDemoMode(pending.url);
+    else window.location.href = pending.url;
 }
 
 function enforceStaffPageAccess(currentUser, isOwner, userAccess, currentPage, currentSearch, isAr, withMode, escapeHtml) {

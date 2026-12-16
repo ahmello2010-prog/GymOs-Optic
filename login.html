@@ -208,7 +208,7 @@
                 <a
                     href="index.html?mode=normal"
                     data-exit-demo="true"
-                    onclick="event.preventDefault(); window.GYM_DEMO.exitDemoMode('index.html?mode=normal');"
+                    onclick="event.preventDefault(); window.GYM_DEMO.confirmExitDemo('index.html?mode=normal');"
                     id="login-exit-demo-link"
                     >خروج</a
                 >
@@ -482,6 +482,7 @@
                         localStorage.setItem("gym_user_role", staffId);
                     }
                 } else {
+                    localStorage.setItem("gym_active_account_email", document.getElementById("email").value.trim().toLowerCase());
                     localStorage.setItem("gym_user_role", "OWN-01");
                 }
                 window.location.href = "pages/dashboard.html";
