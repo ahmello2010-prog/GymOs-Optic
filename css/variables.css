@@ -27,8 +27,33 @@
     --blue-bg: #e8f0fe;
     --blue-text: #1967d2;
 
+    /* ألوان القائمة الجانبية - الوضع الفاتح (بني فاتح) */
+    --gold: #d9a23a;
+    --gold-soft: #f0c46a;
+    --sb-bg-1: #a2733a; /* بداية تدرج خلفية القائمة */
+    --sb-bg-2: #724d1d; /* نهاية تدرج خلفية القائمة */
+    --sb-glow: rgba(255, 228, 165, 0.4); /* توهج الزاوية العليا */
+    --sb-edge: rgba(90, 57, 8, 0.25); /* حد القائمة الجانبي */
+    --sb-circle: rgba(255, 255, 255, 0.22); /* دائرة الأيقونة */
+    --sb-text: #f3ece0; /* نص الروابط */
+    --sb-text-strong: #ffffff; /* نص العنصر النشط والأسماء */
+    --sb-muted: #f6ead2; /* نص ثانوي */
+    --sb-icon: #ffffff; /* لون الأيقونات */
+    --sb-icon-hover: #4e3004;
+    --sb-icon-active: #ffffff; /* أيقونة العنصر النشط */
+    --sb-hover: rgba(255, 255, 255, 0.16);
+    --sb-active-1: rgba(255, 255, 255, 0.34);
+    --sb-active-2: rgba(255, 255, 255, 0.1);
+    --sb-active-circle-1: #7b4e0d;
+    --sb-active-circle-2: #4e3004;
+    --sb-active-border: #f6d58a;
+    --sb-active-glow: rgba(78, 48, 4, 0.45);
+    --sb-divider: rgba(255, 255, 255, 0.45);
+    --sb-scroll: rgba(255, 255, 255, 0.4);
+    --sb-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f3ece0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
     /* المقاسات والظلال */
-    --sidebar-width: 240px;
+    --sidebar-width: 280px;
     --radius-sm: 8px;
     --radius-md: 12px;
     --radius-lg: 16px;
@@ -60,4 +85,27 @@
     --yellow-text: #f2cb76;
     --blue-bg: #1d2c3d;
     --blue-text: #9cc6f5;
+
+    /* القائمة الجانبية - الوضع الداكن */
+    --sb-bg-1: #1b1510;
+    --sb-bg-2: #0e0c0a;
+    --sb-glow: rgba(184, 134, 30, 0.38);
+    --sb-edge: rgba(217, 162, 58, 0.18);
+    --sb-circle: #3b332b;
+    --sb-text: #e8dfd1;
+    --sb-text-strong: #ffffff;
+    --sb-muted: #cfc6b8;
+    --sb-icon: #ffffff;
+    --sb-icon-hover: #f0c46a;
+    --sb-icon-active: #ffffff;
+    --sb-hover: rgba(255, 255, 255, 0.06);
+    --sb-active-1: rgba(217, 162, 58, 0.42);
+    --sb-active-2: rgba(217, 162, 58, 0.14);
+    --sb-active-circle-1: #7a5516;
+    --sb-active-circle-2: #3a2808;
+    --sb-active-border: #d9a23a;
+    --sb-active-glow: rgba(217, 162, 58, 0.55);
+    --sb-divider: rgba(217, 162, 58, 0.35);
+    --sb-scroll: rgba(255, 255, 255, 0.25);
+    --sb-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8dfd1' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }

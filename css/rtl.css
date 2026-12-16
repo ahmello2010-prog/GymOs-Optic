@@ -67,4 +67,21 @@ html[dir="rtl"] .signout-link .back-arrow {
     transform: scaleX(-1);
 }
 
+/* ===== القائمة الجانبية الذهبية في الاتجاه العربي ===== */
+html[dir="rtl"] .sidebar {
+    background: radial-gradient(120% 55% at 100% 0%, var(--sb-glow), transparent 62%),
+        linear-gradient(180deg, var(--sb-bg-1), var(--sb-bg-2));
+}
 
+html[dir="rtl"] .nav-links a.active,
+html[dir="rtl"] .nav-links a.active:hover {
+    background: linear-gradient(270deg, var(--sb-active-1), var(--sb-active-2));
+}
+
+html[dir="rtl"] .branch-select {
+    background-position: left 12px center;
+}
+
+html[dir="rtl"] .signout-link::before {
+    transform: scaleX(-1);
+}
