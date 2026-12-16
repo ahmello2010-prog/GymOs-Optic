@@ -343,12 +343,24 @@
         </div>
 
         <script src="./js/mock-data.js"></script>
+        <script src="./js/supabase-config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="./js/supabase-client.js"></script>
+        <script src="./js/supabase-workspace.js"></script>
         <script>
             function showLoginError(elId, msg) {
                 const el = document.getElementById(elId);
                 if (!el) return;
                 el.textContent = msg;
                 el.style.display = msg ? "block" : "none";
+            }
+
+            function workspaceSetupErrorMessage(isAr, detail) {
+                const reason = String(detail || "").slice(0, 180);
+                const message = isAr
+                    ? "تم تسجيل الدخول، لكن تعذّر إنشاء مساحة الجيم."
+                    : "You are signed in, but the gym workspace could not be created.";
+                return reason ? `${message} (${reason})` : message;
             }
 
             function syncLoginModeUI() {
@@ -404,7 +416,7 @@
                 }
             }
 
-            function handleLogin(event, loginType) {
+            async function handleLogin(event, loginType) {
                 event.preventDefault();
                 showLoginError("email-login-error", "");
                 showLoginError("staff-login-error", "");
@@ -460,32 +472,113 @@
                     return;
                 }
 
-                // Normal Mode — validate saved staff IDs & passwords while preserving existing flow
+                // Staff IDs will be authenticated through a protected backend flow in a later step.
                 if (loginType === "staff") {
-                    const staffId = document.getElementById("staff-id").value.trim().toUpperCase();
-                    const pass = document.getElementById("staff-pass").value;
-                    if (window.GYM_STAFF_STORE && typeof window.GYM_STAFF_STORE.authenticateNormalStaff === "function") {
-                        const res = window.GYM_STAFF_STORE.authenticateNormalStaff(staffId, pass);
-                        if (!res.ok) {
-                            const msg =
-                                res.errorCode === "wrong_password"
-                                    ? isAr
-                                        ? "كلمة المرور غير صحيحة."
-                                        : "Incorrect password."
-                                    : isAr
-                                      ? "معرّف الموظف غير موجود أو تم تعطيله وإزالته."
-                                      : "Staff ID was not found or has been removed.";
-                            showLoginError("staff-login-error", msg);
-                            return;
-                        }
-                    } else {
-                        localStorage.setItem("gym_user_role", staffId);
-                    }
-                } else {
-                    localStorage.setItem("gym_active_account_email", document.getElementById("email").value.trim().toLowerCase());
-                    localStorage.setItem("gym_user_role", "OWN-01");
+                    showLoginError(
+                        "staff-login-error",
+                        isAr
+                            ? "دخول الموظفين بالمعرّف سيُفعّل بعد تجهيز تسجيل الدخول الآمن لهم."
+                            : "Staff ID sign-in will be enabled after secure employee authentication is set up."
+                    );
+                    return;
                 }
-                window.location.href = "pages/dashboard.html";
+
+                const client = window.GYMOS_SUPABASE_CLIENT;
+                if (!client) {
+                    showLoginError(
+                        "email-login-error",
+                        isAr
+                            ? "تعذّر الاتصال بـ Supabase. تأكد من اتصال الإنترنت ثم أعد تحميل الصفحة."
+                            : "Supabase is not available. Check your internet connection and reload the page."
+                    );
+                    return;
+                }
+
+                try {
+                    const email = document.getElementById("email").value.trim().toLowerCase();
+                    const password = document.getElementById("email-pass").value;
+                    const { data, error } = await client.auth.signInWithPassword({ email, password });
+                    if (error || !data.user) {
+                        showLoginError(
+                            "email-login-error",
+                            isAr
+                                ? "البريد الإلكتروني أو كلمة المرور غير صحيحة، أو لم تؤكد بريدك بعد."
+                                : "Email or password is incorrect, or the email has not been confirmed yet."
+                        );
+                        return;
+                    }
+
+                    const workspace = await window.GYMOS_WORKSPACE.ensureOwnerWorkspace(data.user);
+                    if (!workspace.ok) {
+                        showLoginError("email-login-error", workspaceSetupErrorMessage(isAr, workspace.message));
+                        console.error("GymOS owner workspace setup failed:", workspace.message);
+                        return;
+                    }
+
+                    localStorage.setItem("gym_active_account_email", email);
+                    localStorage.setItem("gym_user_role", "OWN-01");
+                    localStorage.setItem("gym_active_id", workspace.membership.gym_id);
+                    if (workspace.membership.branch_id) {
+                        localStorage.setItem("gym_active_branch_id", workspace.membership.branch_id);
+                    }
+                    window.location.href = "pages/dashboard.html";
+                } catch (error) {
+                    showLoginError(
+                        "email-login-error",
+                        isAr
+                            ? "حصلت مشكلة في الاتصال أثناء تسجيل الدخول. تأكد من الإنترنت وحاول مرة أخرى."
+                            : "A connection problem interrupted sign in. Check your internet and try again."
+                    );
+                    console.error("GymOS sign-in failed:", error);
+                }
+            }
+
+            async function finishConfirmedOwnerSignup() {
+                const params = new URLSearchParams(window.location.search);
+                if (params.get("complete") !== "1") return;
+
+                const client = window.GYMOS_SUPABASE_CLIENT;
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                if (!client) {
+                    showLoginError("email-login-error", isAr ? "تعذّر الاتصال بـ Supabase. أعد تحميل الصفحة." : "Supabase is not available. Reload the page.");
+                    return;
+                }
+
+                try {
+                    const { data, error } = await client.auth.getSession();
+                    if (error || !data.session?.user) {
+                        showLoginError(
+                            "email-login-error",
+                            isAr
+                                ? "تم تأكيد البريد. سجّل الدخول بالبريد وكلمة المرور لإكمال إعداد الجيم."
+                                : "Email confirmed. Sign in with your email and password to finish gym setup."
+                        );
+                        return;
+                    }
+
+                    const workspace = await window.GYMOS_WORKSPACE.ensureOwnerWorkspace(data.session.user);
+                    if (!workspace.ok) {
+                        showLoginError("email-login-error", workspaceSetupErrorMessage(isAr, workspace.message));
+                        console.error("GymOS owner workspace setup failed:", workspace.message);
+                        return;
+                    }
+
+                    localStorage.setItem("gym_active_account_email", data.session.user.email || "");
+                    localStorage.setItem("gym_user_role", "OWN-01");
+                    localStorage.setItem("gym_active_id", workspace.membership.gym_id);
+                    if (workspace.membership.branch_id) {
+                        localStorage.setItem("gym_active_branch_id", workspace.membership.branch_id);
+                    }
+                    window.location.href = "pages/dashboard.html";
+                } catch (error) {
+                    showLoginError(
+                        "email-login-error",
+                        isAr
+                            ? "تم تأكيد البريد، لكن تعذّر تجهيز مساحة الجيم. أعد تسجيل الدخول للمحاولة مرة أخرى."
+                            : "Email confirmed, but the workspace could not be set up. Sign in again to retry."
+                    );
+                    console.error("GymOS email confirmation completion failed:", error);
+                }
             }
 
             function handleResetRequest(event) {
@@ -496,7 +589,10 @@
                 switchView("reset-sent");
             }
 
-            document.addEventListener("DOMContentLoaded", syncLoginModeUI);
+            document.addEventListener("DOMContentLoaded", () => {
+                syncLoginModeUI();
+                finishConfirmedOwnerSignup();
+            });
             document.addEventListener("gym:languagechange", syncLoginModeUI);
         </script>
     </body>

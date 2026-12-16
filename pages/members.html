@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/internal-router.js"></script>
         <script src="../js/demo-mode.js"></script>
+        <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -615,6 +617,10 @@
 
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
+        <script src="../js/supabase-config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../js/supabase-client.js"></script>
+        <script src="../js/supabase-live-data.js"></script>
         <script>
             function switchMembersTab(btn, panelId) {
                 document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -626,13 +632,11 @@
             function renderMembersTable(list) {
                 const tbody = document.getElementById("members-table-body");
                 if (!list || !list.length) {
-                    tbody.innerHTML = window.GYM_DEMO
-                        ? window.GYM_DEMO.getEmptyRowHtml(
-                              6,
-                              'No members added yet. Click "+ Add member" to create your first member.',
-                              'لا يوجد أعضاء مضافون بعد. اضغط «+ إضافة عضو» لإضافة أول عضو.'
-                          )
-                        : "";
+                    const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                    const empty = isAr
+                        ? 'لا يوجد أعضاء في قاعدة بيانات هذا الجيم بعد. اضغط «+ إضافة عضو» لتسجيل أول عضو.'
+                        : 'This gym has no members in its database yet. Click "+ Add member" to add the first one.';
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:28px">${empty}</td></tr>`;
                     return;
                 }
                 const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
@@ -807,41 +811,179 @@
                 renderMembersTable(filtered);
             }
 
-            function saveNewMember(e) {
+            async function loadLiveMembersPage() {
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (value) => String(value || "");
+                try {
+                    const { context, members: loadedMembers } = await window.GYMOS_LIVE_DATA.loadMembers();
+                    let members = loadedMembers;
+                    MOCK_DATA.members = members;
+                    renderMembersTable(members);
+
+                    const memberRows = document.querySelectorAll("#tab-all tbody");
+                    if (memberRows[0]) {
+                        const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (value) => String(value || "");
+                        memberRows[0].innerHTML = members.length
+                            ? members.map((member) => {
+                                  const href = `member-profile.html?id=${encodeURIComponent(member.id)}`;
+                                  return `<tr onclick="window.location.href='${href}'" style="cursor:pointer"><td><strong data-no-translate="true">${esc(member.name)}</strong></td><td>Gym member</td><td>${esc(member.plan)}</td><td>${esc(member.branch)}</td><td>${esc(member.joined)}</td><td>${renderStatusBadge(member.status)}</td></tr>`;
+                              }).join("")
+                            : `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:28px">${isAr ? "لا يوجد أعضاء بعد." : "No members yet."}</td></tr>`;
+                    }
+
+                    const title = document.querySelector(".page-header h1");
+                    if (title && context.gym?.name) {
+                        title.setAttribute("data-no-translate", "true");
+                    }
+
+                    try {
+                        const [{ memberships }, operational] = await Promise.all([
+                            window.GYMOS_LIVE_DATA.loadGymMemberships(),
+                            window.GYMOS_LIVE_DATA.loadOperationalData()
+                        ]);
+                        const plansById = Object.fromEntries(operational.plans.map((plan) => [plan.id, plan]));
+                        const latestSubscription = new Map();
+                        operational.subscriptions.forEach((subscription) => {
+                            const previous = latestSubscription.get(subscription.member_id);
+                            if (!previous || String(subscription.created_at) > String(previous.created_at)) latestSubscription.set(subscription.member_id, subscription);
+                        });
+                        const latestVisit = new Map();
+                        operational.attendance.forEach((visit) => {
+                            const previous = latestVisit.get(visit.member_id);
+                            if (!previous || String(visit.checked_in_at) > String(previous.checked_in_at)) latestVisit.set(visit.member_id, visit);
+                        });
+                        members = members.map((member) => {
+                            const subscription = latestSubscription.get(member.dbId);
+                            const visit = latestVisit.get(member.dbId);
+                            return { ...member, plan: subscription ? plansById[subscription.plan_id]?.name || "—" : "—", lastVisit: visit ? window.GYMOS_LIVE_DATA.formatDate(String(visit.checked_in_at).slice(0, 10)) : "—" };
+                        });
+                        MOCK_DATA.members = members;
+                        MOCK_DATA.plans = operational.plans.map((plan) => ({ id: plan.id, name: plan.name, price: Number(plan.price), status: plan.is_active ? "Active" : "Hidden" }));
+                        renderMembersTable(members);
+                        populateLeadPlanOptions();
+                        const staff = memberships.filter((item) => item.role !== "owner");
+                        const now = new Date(); now.setHours(0, 0, 0, 0);
+                        const dueSoon = operational.subscriptions.filter((sub) => {
+                            const end = new Date(`${sub.ends_on}T00:00:00`);
+                            const days = Math.ceil((end - now) / 86400000);
+                            return sub.status === "active" && days >= 0 && days <= 7;
+                        }).length;
+                        const frozenCount = operational.subscriptions.filter((sub) => sub.status === "frozen").length;
+                        ["#tab-all", "#tab-members"].forEach((selector) => {
+                            const values = document.querySelectorAll(`${selector} .stat-card .stat-value`);
+                            if (values.length >= 4) [members.length, staff.length, dueSoon, frozenCount].forEach((value, index) => { values[index].textContent = String(value); });
+                            const labels = document.querySelectorAll(`${selector} .stat-card .stat-label`);
+                            const subs = document.querySelectorAll(`${selector} .stat-card .stat-sub`);
+                            if (labels.length >= 4) labels[2].textContent = isAr ? "قرب انتهاء الاشتراك" : "Expiring Soon";
+                            if (subs.length >= 4) {
+                                subs[0].textContent = isAr ? "إجمالي الأعضاء" : "Total gym members";
+                                subs[1].textContent = isAr ? "حسابات مرتبطة" : "Linked accounts";
+                                subs[2].textContent = isAr ? "خلال 7 أيام" : "Within 7 days";
+                                subs[3].textContent = isAr ? "اشتراكات مجمدة" : "Frozen subscriptions";
+                            }
+                        });
+                        const staffRows = staff.map((item) => `<tr><td><strong data-no-translate="true">${esc(item.name)} · ${esc(item.staff_code || "—")}</strong></td><td>Staff account</td><td>${esc(item.role)}</td><td>${esc(item.branch)}</td><td>${window.GYMOS_LIVE_DATA.formatDate(String(item.created_at).slice(0, 10))}</td><td>${renderStatusBadge(item.status === "active" ? "Active" : item.status === "invited" ? "Invited" : "Suspended")}</td></tr>`).join("");
+                        const allBody = document.querySelector("#tab-all tbody");
+                        if (allBody) allBody.innerHTML = [members.map((member) => `<tr onclick="window.location.href='member-profile.html?id=${encodeURIComponent(member.id)}'" style="cursor:pointer"><td><strong data-no-translate="true">${esc(member.name)}</strong></td><td>Gym member</td><td>${esc(member.plan)}</td><td>${esc(member.branch)}</td><td>${esc(member.joined)}</td><td>${renderStatusBadge(member.status)}</td></tr>`).join(""), staffRows].filter(Boolean).join("") || `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا يوجد أعضاء أو موظفون مسجلون بعد." : "No members or staff registered yet."}</td></tr>`;
+                        const staffBody = document.querySelector("#tab-staff tbody");
+                        if (staffBody) staffBody.innerHTML = staffRows || `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا توجد حسابات موظفين مرتبطة بعد." : "No staff accounts are linked yet."}</td></tr>`;
+                        const footer = document.querySelector("#tab-all .table-container > p");
+                        if (footer) footer.textContent = isAr ? `${members.length} عضو و${staff.length} موظف` : `${members.length} gym members and ${staff.length} staff accounts`;
+
+                        const leads = operational.leads;
+                        const leadStats = document.querySelectorAll("#tab-leads .stat-card .stat-value");
+                        if (leadStats[0]) leadStats[0].textContent = String(leads.filter((lead) => lead.status === "new").length);
+                        if (leadStats[1]) leadStats[1].textContent = String(leads.filter((lead) => lead.status === "contacted").length);
+                        if (leadStats[2]) leadStats[2].textContent = String(leads.filter((lead) => lead.status === "converted").length);
+                        const leadLabels = document.querySelectorAll("#tab-leads .stat-card .stat-label");
+                        if (leadLabels.length >= 3) {
+                            [isAr ? "عملاء جدد" : "New Leads", isAr ? "تم التواصل" : "Contacted", isAr ? "تحولوا لأعضاء" : "Converted"].forEach((label, index) => { leadLabels[index].textContent = label; });
+                        }
+                        const leadsBody = document.getElementById("leads-table-body");
+                        if (leadsBody) leadsBody.innerHTML = leads.length ? leads.map((lead) => `<tr><td><strong data-no-translate="true">${esc(lead.full_name)}</strong><br><span data-no-translate="true">${esc(lead.phone)}</span></td><td>${esc(lead.source)}</td><td>—</td><td>${window.GYMOS_LIVE_DATA.formatDate(String(lead.created_at).slice(0, 10))}</td><td>—</td><td>${renderStatusBadge(lead.status === "converted" ? "Converted" : lead.status === "closed" ? "Lost" : lead.status === "contacted" ? "Follow up" : "Interested")}</td></tr>`).join("") : `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا توجد عملاء محتملون مسجلون بعد." : "No leads saved yet."}</td></tr>`;
+                    } catch (error) {
+                        console.error("Could not load live staff and leads.", error);
+                        ["#tab-all", "#tab-members"].forEach((selector) => {
+                            const values = document.querySelectorAll(`${selector} .stat-card .stat-value`);
+                            values.forEach((value, index) => { value.textContent = index === 0 ? String(members.length) : "0"; });
+                        });
+                        document.querySelectorAll("#tab-leads .stat-card .stat-value").forEach((value) => { value.textContent = "0"; });
+                        const staffBody = document.querySelector("#tab-staff tbody");
+                        if (staffBody) staffBody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا توجد حسابات موظفين مرتبطة بعد." : "No staff accounts are linked yet."}</td></tr>`;
+                        const leadsBody = document.getElementById("leads-table-body");
+                        if (leadsBody) leadsBody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا توجد عملاء محتملون مسجلون بعد." : "No leads saved yet."}</td></tr>`;
+                    }
+                } catch (error) {
+                    console.error("Could not load live gym members:", error);
+                    document.querySelectorAll("#tab-all .stat-card .stat-value, #tab-members .stat-card .stat-value").forEach((value) => { value.textContent = "0"; });
+                    const tbody = document.getElementById("members-table-body");
+                    if (tbody) {
+                        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--red-text);padding:28px">${isAr ? "تعذّر تحميل الأعضاء من قاعدة البيانات. أعد تحميل الصفحة." : "Could not load members from the database. Reload the page."}</td></tr>`;
+                    }
+                }
+            }
+
+            async function saveNewMember(e) {
                 e.preventDefault();
                 const emName = (document.getElementById("new-emergency-name").value || "").trim();
                 const emPhone = (document.getElementById("new-emergency-phone").value || "").trim();
-                const newMember = {
-                    id: "M-" + Math.floor(1100 + Math.random() * 899),
+                const memberValues = {
                     name: document.getElementById("new-name").value.trim(),
                     phone: document.getElementById("new-phone").value.trim(),
                     email: (document.getElementById("new-email").value || "").trim(),
                     dob: (document.getElementById("new-dob").value || "").trim(),
                     gender: document.getElementById("new-gender").value || "",
-                    branch: "Branch 1",
-                    joined: window.GYM_DEMO ? window.GYM_DEMO.formatShortDate() : "Today",
-                    emergency: [emName, emPhone].filter(Boolean).join(" · "),
+                    emergencyName: emName,
+                    emergencyPhone: emPhone,
                     notes: (document.getElementById("new-notes").value || "").trim(),
-                    plan: "None",
-                    status: "Expired",
-                    lastVisit: "Never",
-                    subscriptions: []
                 };
-                MOCK_DATA.members.unshift(newMember);
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    const newMember = {
+                        ...memberValues,
+                        id: "M-" + Math.floor(1100 + Math.random() * 899),
+                        branch: "Branch 1",
+                        joined: window.GYM_DEMO.formatShortDate(),
+                        emergency: [emName, emPhone].filter(Boolean).join(" · "),
+                        plan: "None",
+                        status: "Expired",
+                        lastVisit: "Never",
+                        subscriptions: []
+                    };
+                    MOCK_DATA.members.unshift(newMember);
                     window.GYM_DEMO.updateActiveWorkspace((ws) => {
                         ws.members.unshift(newMember);
                     });
                     renderDemoMembersPage();
-                } else if (window.GYM_ATTENDANCE_STORE) {
-                    window.GYM_ATTENDANCE_STORE.saveMembers(MOCK_DATA.members);
+                    renderMembersTable(MOCK_DATA.members);
+                } else {
+                    const submit = e.submitter || e.target.querySelector('button[type="submit"]');
+                    const previousText = submit?.textContent || "";
+                    if (submit) {
+                        submit.disabled = true;
+                        submit.textContent = window.GYM_I18N?.getLanguage() === "ar" ? "جارٍ الحفظ..." : "Saving...";
+                    }
+                    try {
+                        const member = await window.GYMOS_LIVE_DATA.addMember(memberValues);
+                        MOCK_DATA.members.unshift(member);
+                        renderMembersTable(MOCK_DATA.members);
+                        e.target.reset();
+                        switchView("view-main");
+                    } catch (error) {
+                        console.error("Could not save live gym member:", error);
+                        alert(window.GYM_I18N?.getLanguage() === "ar"
+                            ? "لم نتمكن من حفظ العضو في قاعدة البيانات. تأكد من تسجيل الدخول ووجود فرع نشط."
+                            : "Could not save the member to the database. Check that you are signed in and have an active branch.");
+                    } finally {
+                        if (submit) {
+                            submit.disabled = false;
+                            submit.textContent = previousText;
+                        }
+                    }
+                    return;
                 }
-                renderMembersTable(MOCK_DATA.members);
-                e.target.reset();
-                switchView("view-main");
             }
 
-            function saveNewLead(e) {
+            async function saveNewLead(e) {
                 e.preventDefault();
                 const lead = {
                     name: document.getElementById("lead-name").value.trim(),
@@ -860,19 +1002,14 @@
                     });
                     renderDemoMembersPage();
                 } else {
-                    const tbody = document.getElementById("leads-table-body");
-                    const row = `
-        <tr>
-          <td><strong>${lead.name}</strong><br><span style="font-size:12px; color:var(--text-muted);">${lead.phone}</span></td>
-          <td>${lead.source}</td>
-          <td>${lead.plan}</td>
-          <td>Today</td>
-          <td>${lead.nextFollowup}</td>
-          <td><span class="badge badge-yellow">Follow up</span></td>
-          <td><button class="btn btn-outline" onclick="switchView('view-add-member')">Open</button></td>
-        </tr>
-      `;
-                    tbody.insertAdjacentHTML("afterbegin", row);
+                    try {
+                        await window.GYMOS_LIVE_DATA.addLead(lead);
+                        await loadLiveMembersPage();
+                    } catch (error) {
+                        console.error("Could not save real lead.", error);
+                        alert(window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر حفظ العميل المحتمل. تأكد من تشغيل تحديث قاعدة البيانات." : "Could not save the lead. Apply the database migration and try again.");
+                        return;
+                    }
                 }
                 e.target.reset();
                 closeModal("modal-add-lead");
@@ -883,7 +1020,7 @@
                 if (!select) return;
                 const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
                 const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
-                const plans = window.GYM_PLANS_STORE
+                const plans = window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && window.GYM_PLANS_STORE
                     ? window.GYM_PLANS_STORE.getActivePlans()
                     : (MOCK_DATA.plans || []).filter((p) => p && p.status !== "Hidden");
 
@@ -898,9 +1035,13 @@
             }
 
             document.addEventListener("DOMContentLoaded", () => {
-                renderDemoMembersPage();
                 populateLeadPlanOptions();
-                renderMembersTable(MOCK_DATA.members);
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    renderDemoMembersPage();
+                    renderMembersTable(MOCK_DATA.members);
+                } else {
+                    loadLiveMembersPage();
+                }
             });
             document.addEventListener("gym:languagechange", populateLeadPlanOptions);
         </script>

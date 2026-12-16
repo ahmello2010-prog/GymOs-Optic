@@ -339,16 +339,7 @@ window.GYM_STAFF_STORE = {
             const ws = window.GYM_DEMO.getActiveWorkspace();
             return ws && Array.isArray(ws.staff) ? ws.staff.slice() : [];
         }
-        try {
-            const raw = localStorage.getItem(NORMAL_STAFF_STORAGE_KEY);
-            if (raw) {
-                const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed) && parsed.length) return parsed;
-            }
-        } catch (_err) {
-            // Fallback to defaults
-        }
-        return this.getDefaultNormalStaff();
+        return [];
     },
 
     saveStaffList(list) {
@@ -360,12 +351,7 @@ window.GYM_STAFF_STORE = {
             MOCK_DATA.roles = window.GYM_DEMO.getDemoRolesMap();
             return;
         }
-        try {
-            localStorage.setItem(NORMAL_STAFF_STORAGE_KEY, JSON.stringify(cleanList));
-        } catch (_err) {
-            // Ignore storage quota errors
-        }
-        MOCK_DATA.roles = buildRolesMapFromStaffList(cleanList);
+        MOCK_DATA.roles = { "OWN-01": { id: "OWN-01", name: "Owner", title: "Owner", avatar: "O", roleKey: "owner" } };
     },
 
     deleteStaffById(staffId) {
@@ -389,6 +375,9 @@ window.GYM_STAFF_STORE = {
     },
 
     authenticateNormalStaff(staffId, password) {
+        if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+            return { ok: false, errorCode: "supabase_auth_required" };
+        }
         const cleanId = String(staffId || "").trim().toUpperCase();
         const list = this.getStaffList();
         const match = list.find((st) => String(st.id || "").trim().toUpperCase() === cleanId);
@@ -417,8 +406,7 @@ window.GYM_STAFF_STORE = {
             MOCK_DATA.plans = demoWorkspace && Array.isArray(demoWorkspace.plans) ? demoWorkspace.plans.slice() : [];
             MOCK_DATA.payments = demoWorkspace ? demoWorkspace.payments.slice() : [];
         } else {
-            const list = this.getStaffList();
-            MOCK_DATA.roles = buildRolesMapFromStaffList(list);
+            MOCK_DATA.roles = { "OWN-01": { id: "OWN-01", name: "Owner", title: "Owner", avatar: "O", roleKey: "owner" } };
             if (window.GYM_PLANS_STORE) {
                 MOCK_DATA.plans = window.GYM_PLANS_STORE.getPlans();
             }
@@ -511,6 +499,22 @@ const DEFAULT_NORMAL_ATTENDANCE = [
     { memberId: "M-0960", member: "Mariam Hassan", mobile: "0110 884 2590", plan: "3-Month Plan", checkin: "6:40 PM", status: "Present" },
     { memberId: "M-0944", member: "Youssef Adel", mobile: "0110 772 4408", plan: "Monthly", checkin: "8:15 PM", status: "Expired" }
 ];
+
+// Normal workspaces must never fall back to fixture names, amounts, or counts.
+// Demo mode owns its own isolated dataset in demo-mode.js.
+if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+    MOCK_DATA.roles = {
+        "OWN-01": { id: "OWN-01", name: "Owner", title: "Owner", avatar: "O", roleKey: "owner" }
+    };
+    MOCK_DATA.members.length = 0;
+    MOCK_DATA.plans.length = 0;
+    MOCK_DATA.payments.length = 0;
+    DEFAULT_NORMAL_STAFF_LIST.length = 0;
+    DEFAULT_NORMAL_PLANS.length = 0;
+    DEFAULT_NORMAL_MEMBERS.length = 0;
+    DEFAULT_NORMAL_CHECKINS.length = 0;
+    DEFAULT_NORMAL_ATTENDANCE.length = 0;
+}
 
 function formatCurrentCheckinTime() {
     if (window.GYM_DEMO && typeof window.GYM_DEMO.formatTimeNow === "function") {

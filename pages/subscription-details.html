@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/internal-router.js"></script>
         <script src="../js/demo-mode.js"></script>
+        <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -241,8 +243,20 @@
 
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
+        <script src="../js/supabase-config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../js/supabase-client.js"></script>
+        <script src="../js/supabase-live-data.js"></script>
         <script>
-            function applySubFreeze() {
+            let liveSubscription = null;
+            async function applySubFreeze() {
+                if (liveSubscription && !(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                    try {
+                        await window.GYMOS_LIVE_DATA.updateSubscriptionStatus(liveSubscription.id, "frozen");
+                        window.location.reload();
+                    } catch (error) { alert("Could not freeze this subscription."); }
+                    return;
+                }
                 const dateVal = document.getElementById("freeze-until-date").value;
                 document.getElementById("sub-header-badge").innerHTML = renderStatusBadge("Frozen");
                 document.getElementById("sub-card-badge").innerHTML = renderStatusBadge("Frozen");
@@ -251,7 +265,14 @@
                 closeModal("modal-freeze-sub");
             }
 
-            function applySubCancel() {
+            async function applySubCancel() {
+                if (liveSubscription && !(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                    try {
+                        await window.GYMOS_LIVE_DATA.updateSubscriptionStatus(liveSubscription.id, "cancelled");
+                        window.location.reload();
+                    } catch (error) { alert("Could not cancel this subscription."); }
+                    return;
+                }
                 document.getElementById("sub-header-badge").innerHTML = renderStatusBadge("Expired");
                 document.getElementById("sub-card-badge").innerHTML =
                     '<span class="badge badge-yellow">Cancelled</span>';
@@ -259,8 +280,58 @@
                 closeModal("modal-cancel-sub");
             }
 
-            document.addEventListener("DOMContentLoaded", () => {
-                if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return;
+            async function loadLiveSubscriptionDetails() {
+                const isAr = window.GYM_I18N?.getLanguage() === "ar";
+                const params = new URLSearchParams(window.location.search);
+                const id = params.get("id");
+                try {
+                    const [operations, memberResult] = await Promise.all([window.GYMOS_LIVE_DATA.loadOperationalData(), window.GYMOS_LIVE_DATA.loadMembers()]);
+                    liveSubscription = operations.subscriptions.find((item) => item.id === id) || null;
+                    const main = document.querySelector("main.main-content");
+                    if (!liveSubscription) {
+                        if (main) main.innerHTML = `<div class="card" style="padding:36px;text-align:center"><h2>${isAr ? "اختر اشتراكًا لعرض تفاصيله" : "Select a subscription to view details"}</h2><p>${isAr ? "افتح تفاصيل الاشتراك من ملف العضو." : "Open subscription details from a member profile."}</p><a class="btn btn-primary" href="members.html">${isAr ? "الأعضاء" : "Members"}</a></div>`;
+                        return;
+                    }
+                    const member = memberResult.members.find((item) => item.dbId === liveSubscription.member_id);
+                    const plan = operations.plans.find((item) => item.id === liveSubscription.plan_id);
+                    const context = operations.context;
+                    const header = main.querySelector(".page-header");
+                    const text = liveSubscription.status.charAt(0).toUpperCase() + liveSubscription.status.slice(1);
+                    if (header?.querySelector("p")) header.querySelector("p").textContent = `${member?.name || "—"} · ${member?.id || "—"} · ${liveSubscription.id}`;
+                    const headBadge = document.getElementById("sub-header-badge");
+                    const cardBadge = document.getElementById("sub-card-badge");
+                    if (headBadge) headBadge.innerHTML = renderStatusBadge(text);
+                    if (cardBadge) cardBadge.innerHTML = renderStatusBadge(text);
+                    const mainCard = main.querySelector(".details-grid > .card");
+                    if (mainCard) {
+                        mainCard.querySelector("h2").textContent = plan?.name || "—";
+                        mainCard.querySelector("p").textContent = `${Number(liveSubscription.price).toLocaleString()} EGP`;
+                        const fields = mainCard.querySelectorAll(".meta-row strong");
+                        if (fields[0]) fields[0].textContent = window.GYMOS_LIVE_DATA.formatDate(liveSubscription.starts_on);
+                        if (fields[1]) fields[1].textContent = window.GYMOS_LIVE_DATA.formatDate(liveSubscription.ends_on);
+                        if (fields[2]) fields[2].textContent = "—";
+                        if (fields[3]) fields[3].textContent = context.branch?.name || "—";
+                    }
+                    const days = Math.ceil((new Date(`${liveSubscription.ends_on}T00:00:00`) - new Date(new Date().toDateString())) / 86400000);
+                    const daysText = document.getElementById("sub-days-text");
+                    if (daysText) daysText.textContent = liveSubscription.status === "frozen" ? (isAr ? "الاشتراك مجمّد" : "Subscription is frozen") : days >= 0 ? (isAr ? `متبقي ${days} يومًا` : `${days} days remaining`) : (isAr ? "انتهى الاشتراك" : "Subscription ended");
+                    const body = main.querySelector(".table-container tbody");
+                    const rows = operations.payments.filter((payment) => payment.subscription_id === liveSubscription.id);
+                    if (body) body.innerHTML = rows.length ? rows.map((payment) => `<tr><td>${window.GYMOS_LIVE_DATA.formatDate(String(payment.paid_at).slice(0, 10))}</td><td>${plan?.name || "—"}</td><td>${payment.method}</td><td><strong>${Number(payment.amount).toLocaleString()} EGP</strong></td><td>${renderStatusBadge(payment.status.charAt(0).toUpperCase() + payment.status.slice(1))}</td></tr>`).join("") : `<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--text-muted)">${isAr ? "لا توجد دفعات لهذا الاشتراك." : "No payments for this subscription."}</td></tr>`;
+                    const cancelCopy = main.querySelector("#modal-cancel-sub p");
+                    if (cancelCopy) cancelCopy.textContent = `${member?.name || "—"} · ${plan?.name || "—"} · ${liveSubscription.id}`;
+                } catch (error) {
+                    console.error("Could not load live subscription details.", error);
+                    const main = document.querySelector("main.main-content");
+                    if (main) main.innerHTML = `<div class="card" style="padding:36px;text-align:center"><h2>${isAr ? "تعذّر تحميل بيانات الاشتراك" : "Could not load subscription data"}</h2><p>${isAr ? "تأكد من تشغيل تحديث قاعدة البيانات ثم أعد تحميل الصفحة." : "Apply the operational data migration, then reload this page."}</p></div>`;
+                }
+            }
+
+            document.addEventListener("DOMContentLoaded", async () => {
+                if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) {
+                    await loadLiveSubscriptionDetails();
+                    return;
+                }
                 const ws = window.GYM_DEMO.getActiveWorkspace();
                 if (!ws) {
                     window.location.href = "../signup.html?mode=demo";

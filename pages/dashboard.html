@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/internal-router.js"></script>
         <script src="../js/demo-mode.js"></script>
+        <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -66,9 +68,9 @@
             <!-- شريط تجربة الصلاحيات -->
             <div class="role-switcher">
                 <strong>Preview Role:</strong>
-                <button onclick="changeDashboardRole('OWN-01')" id="btn-OWN-01">Owner (Ahmed)</button>
-                <button onclick="changeDashboardRole('REC-01')" id="btn-REC-01">Reception (Mariam)</button>
-                <button onclick="changeDashboardRole('ST-04')" id="btn-ST-04">Accountant (Dina)</button>
+                <button onclick="changeDashboardRole('OWN-01')" id="btn-OWN-01">Owner</button>
+                <button onclick="changeDashboardRole('REC-01')" id="btn-REC-01">Reception</button>
+                <button onclick="changeDashboardRole('ST-04')" id="btn-ST-04">Accountant</button>
                 <button onclick="changeDashboardRole('ST-05')" id="btn-ST-05">Trainer (Hany)</button>
                 <button onclick="switchView('view-denied')" style="margin-left: auto; color: var(--red-text)">
                     Test Access Denied
@@ -589,6 +591,10 @@
 
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
+        <script src="../js/supabase-config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../js/supabase-client.js"></script>
+        <script src="../js/supabase-live-data.js"></script>
         <script>
             const viewMap = {
                 "OWN-01": "view-owner",
@@ -678,6 +684,86 @@
             function toggleAccessRequest(sent) {
                 document.getElementById("denied-default").style.display = sent ? "none" : "block";
                 document.getElementById("denied-requested").style.display = sent ? "block" : "none";
+            }
+
+            async function applyLiveDashboard() {
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                try {
+                    const [{ context, members }, operational] = await Promise.all([
+                        window.GYMOS_LIVE_DATA.loadMembers(),
+                        window.GYMOS_LIVE_DATA.loadOperationalData()
+                    ]);
+                    const ownerView = document.getElementById("view-owner");
+                    if (!ownerView) return;
+
+                    const manager = context.gym?.manager_name || context.user.email || (isAr ? "المالك" : "Owner");
+                    const header = ownerView.querySelector(".page-header");
+                    const title = header?.querySelector("h1");
+                    const subtitle = header?.querySelector("p");
+                    if (title) {
+                        title.setAttribute("data-no-translate", "true");
+                        title.textContent = isAr ? `أهلًا، ${manager}` : `Welcome, ${manager}`;
+                    }
+                    if (subtitle) {
+                        subtitle.setAttribute("data-no-translate", "true");
+                        const today = new Date().toLocaleDateString(isAr ? "ar-EG" : "en-GB", {
+                            weekday: "long", day: "numeric", month: "long", year: "numeric"
+                        });
+                        subtitle.textContent = `${today} · ${context.gym?.name || ""}`;
+                    }
+
+                    const stats = ownerView.querySelectorAll(".stat-card .stat-value");
+                    const revenue = operational.payments.filter((payment) => payment.status === "paid" || payment.status === "partial").reduce((sum, payment) => sum + Number(payment.amount), 0);
+                    const expenses = operational.expenses.reduce((sum, expense) => sum + Number(expense.amount), 0);
+                    if (stats.length >= 4) {
+                        stats[0].textContent = String(members.length);
+                        stats[1].textContent = `${revenue.toLocaleString()} EGP`;
+                        stats[2].textContent = `${expenses.toLocaleString()} EGP`;
+                        stats[3].textContent = `${(revenue - expenses).toLocaleString()} EGP`;
+                    }
+                    const statSubs = ownerView.querySelectorAll(".stat-card .stat-sub");
+                    if (statSubs.length >= 4) {
+                        statSubs[0].textContent = isAr ? "أعضاء مسجلون في الجيم" : "Members registered in this gym";
+                        statSubs[1].textContent = isAr ? `${operational.payments.length} دفعة مسجلة` : `${operational.payments.length} payments recorded`;
+                        statSubs[2].textContent = isAr ? `${operational.expenses.length} مصروف مسجل` : `${operational.expenses.length} expenses recorded`;
+                        statSubs[3].textContent = isAr ? "الإيرادات ناقص المصروفات" : "Revenue minus expenses";
+                    }
+
+                    const tables = ownerView.querySelectorAll("table");
+                    const emptyRow = (columns, text) => `<tr><td colspan="${columns}" style="text-align:center;color:var(--text-muted);padding:20px">${text}</td></tr>`;
+                    if (tables[0]) {
+                        const body = tables[0].querySelector("tbody") || tables[0].createTBody();
+                        const label = new Date().toLocaleDateString(isAr ? "ar-EG" : "en-US", { month: "short", year: "numeric" });
+                        body.innerHTML = revenue || expenses ? `<tr><td><strong>${label}</strong></td><td><strong>${revenue.toLocaleString()} EGP</strong></td><td><strong>${expenses.toLocaleString()} EGP</strong></td></tr>` : emptyRow(3, isAr ? "لا توجد بيانات مالية بعد." : "No financial records yet.");
+                    }
+                    const approvalBadge = ownerView.querySelector(".badge.badge-yellow");
+                    if (approvalBadge) approvalBadge.textContent = isAr ? "0 طلب" : "0 requests";
+                    if (tables[1]) {
+                        const body = tables[1].querySelector("tbody") || tables[1].createTBody();
+                        body.innerHTML = emptyRow(2, isAr ? "لا توجد طلبات معلقة." : "No pending requests.");
+                    }
+                    if (tables[2]) {
+                        const body = tables[2].querySelector("tbody") || tables[2].createTBody();
+                        body.innerHTML = members.length ? members.slice(0, 5).map((member) => `<tr><td>${window.GYM_DEMO.escapeHtml(member.name)}</td><td>${window.GYM_DEMO.escapeHtml(member.joined)}</td></tr>`).join("") : emptyRow(2, isAr ? "لا يوجد أعضاء مسجلون بعد." : "No members registered yet.");
+                    }
+
+                    const roleSwitcher = document.querySelector(".role-switcher");
+                    if (roleSwitcher) roleSwitcher.style.display = "none";
+                    const websiteCard = document.querySelector(".gym-website-card");
+                    if (websiteCard) websiteCard.style.display = "none";
+                    MOCK_DATA.roles["OWN-01"] = {
+                        id: "OWN-01", name: manager, title: "Owner", avatar: window.GYM_I18N.getInitials(manager), roleKey: "owner"
+                    };
+                } catch (error) {
+                    console.error("Could not load live gym dashboard:", error);
+                    const ownerView = document.getElementById("view-owner");
+                    if (ownerView) {
+                        ownerView.querySelectorAll(".stat-card .stat-value").forEach((value) => { value.textContent = "0"; });
+                        ownerView.querySelectorAll("table tbody").forEach((body) => { body.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px">${isAr ? "لا توجد بيانات متاحة." : "No data available."}</td></tr>`; });
+                        const header = ownerView.querySelector(".page-header p");
+                        if (header) header.textContent = isAr ? "تعذّر تحميل بيانات الجيم. أعد تحميل الصفحة." : "Could not load gym data. Reload the page.";
+                    }
+                }
             }
 
             function parseAmount(val) {
@@ -912,41 +998,10 @@
 
             document.addEventListener("DOMContentLoaded", () => {
                 if (applyDemoDashboard()) return;
-
-                const openWebsiteButton = document.getElementById("gym-website-open");
-                const copyWebsiteButton = document.getElementById("gym-website-copy");
-                const gymWebsiteUrl = new URL("../Gyms/galaxy-gym-landing/", window.location.href).href;
-
-                openWebsiteButton.addEventListener("click", () => {
-                    window.location.href = gymWebsiteUrl;
-                });
-                copyWebsiteButton.addEventListener("click", async () => {
-                    let copied = false;
-                    try {
-                        if (navigator.clipboard?.writeText) {
-                            await navigator.clipboard.writeText(gymWebsiteUrl);
-                            copied = true;
-                        } else {
-                            const copyInput = document.createElement("textarea");
-                            copyInput.value = gymWebsiteUrl;
-                            copyInput.style.position = "fixed";
-                            copyInput.style.opacity = "0";
-                            document.body.appendChild(copyInput);
-                            copyInput.select();
-                            copied = document.execCommand("copy");
-                            copyInput.remove();
-                        }
-                    } catch {
-                        copied = false;
-                    }
-                    copyWebsiteButton.textContent = copied ? "Copied!" : "Copy failed";
-                    window.setTimeout(() => {
-                        copyWebsiteButton.textContent = "Copy link";
-                    }, 1800);
-                });
-                const saved = getSavedDashboardRole();
-                const validSaved = MOCK_DATA && MOCK_DATA.roles && MOCK_DATA.roles[saved] ? saved : "OWN-01";
-                changeDashboardRole(validSaved);
+                const roleSwitcher = document.querySelector(".role-switcher");
+                if (roleSwitcher) roleSwitcher.style.display = "none";
+                changeDashboardRole("OWN-01");
+                applyLiveDashboard();
             });
         </script>
     </body>

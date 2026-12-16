@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/internal-router.js"></script>
         <script src="../js/demo-mode.js"></script>
+        <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -113,10 +115,10 @@
                                 style="width: auto"
                                 onchange="filterPayments()">
                                 <option value="all">All methods</option>
-                                <option value="Cash">Cash</option>
-                                <option value="Card">Card</option>
-                                <option value="Transfer">Transfer</option>
-                                <option value="Wallet">Wallet</option>
+                                <option value="cash">Cash</option>
+                                <option value="card">Card</option>
+                                <option value="bank_transfer">Bank transfer</option>
+                                <option value="wallet">Wallet</option>
                             </select>
                             <select id="pay-month-filter" class="form-control" style="width: auto">
                                 <option value="Nov 2026">Nov 2026</option>
@@ -529,6 +531,10 @@
         </div>
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
+        <script src="../js/supabase-config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../js/supabase-client.js"></script>
+        <script src="../js/supabase-live-data.js"></script>
         <script>
             let selectedMethod = "Cash";
 
@@ -541,13 +547,13 @@
             function renderPaymentsTable(list) {
                 const tbody = document.getElementById("payments-table-body");
                 if (!list || !list.length) {
-                    tbody.innerHTML = window.GYM_DEMO
+                    tbody.innerHTML = window.GYM_DEMO && window.GYM_DEMO.isDemoMode()
                         ? window.GYM_DEMO.getEmptyRowHtml(
                               7,
                               'No payments recorded yet. Click "Record payment" to log your first payment.',
                               'لا توجد مدفوعات مسجلة بعد. اضغط «تسجيل دفعة» لتسجيل أول دفعة.'
                           )
-                        : "";
+                        : `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted)">${window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد دفعات مسجلة بعد." : "No payments recorded yet."}</td></tr>`;
                     return;
                 }
                 const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
@@ -669,8 +675,11 @@
                     const matchText =
                         String(p.member || "").toLowerCase().includes(q) ||
                         String(p.phone || "").includes(q);
-                    const matchMethod = method === "all" || p.method === method;
-                    return matchText && matchMethod;
+                    const normalizedMethod = p.methodKey || String(p.method || "").toLowerCase().replace(/\s+/g, "_").replace("transfer", "bank_transfer");
+                    const matchMethod = method === "all" || normalizedMethod === method;
+                    const month = document.getElementById("pay-month-filter")?.value || "all";
+                    const matchMonth = (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) || month === "all" || String(p.dateISO || "").slice(0, 7) === month;
+                    return matchText && matchMethod && matchMonth;
                 });
                 renderPaymentsTable(filtered);
             }
@@ -701,7 +710,7 @@
             }
 
             function getActivePaymentPlans() {
-                if (window.GYM_PLANS_STORE) {
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && window.GYM_PLANS_STORE) {
                     return window.GYM_PLANS_STORE.getActivePlans();
                 }
                 return (MOCK_DATA.plans || []).filter((p) => p && p.status !== "Hidden");
@@ -801,12 +810,27 @@
                 openModal("modal-record-payment");
             }
 
-            function saveNewPayment(e) {
+            async function saveNewPayment(e) {
                 e.preventDefault();
                 const plans = getActivePaymentPlans();
                 const planVal = document.getElementById("rec-plan").value;
                 if (!plans.length || !planVal) {
                     populatePaymentPlanOptions();
+                    return;
+                }
+                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                    try {
+                        await window.GYMOS_LIVE_DATA.sellSubscription({
+                            member: document.getElementById("rec-member-name").value,
+                            plan: planVal,
+                            amount: Number(document.getElementById("rec-amount").value),
+                            method: selectedMethod
+                        });
+                        window.location.reload();
+                    } catch (error) {
+                        console.error("Could not record the real subscription sale.", error);
+                        alert(error.message || (window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر تسجيل الدفعة." : "Could not record the payment."));
+                    }
                     return;
                 }
                 const newPay = {
@@ -833,8 +857,65 @@
                 switchView("view-payments");
             }
 
-            document.addEventListener("DOMContentLoaded", () => {
+            document.addEventListener("DOMContentLoaded", async () => {
                 renderDemoPaymentsPage();
+                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                    try {
+                        const [operationalData, memberResult] = await Promise.all([
+                            window.GYMOS_LIVE_DATA.loadOperationalData(),
+                            window.GYMOS_LIVE_DATA.loadMembers()
+                        ]);
+                        const { payments, subscriptions, plans } = operationalData;
+                        const { members } = memberResult;
+                        const memberById = Object.fromEntries(members.map((member) => [member.dbId, member]));
+                        const planById = Object.fromEntries(plans.map((plan) => [plan.id, plan]));
+                        const subById = Object.fromEntries(subscriptions.map((sub) => [sub.id, sub]));
+                        MOCK_DATA.plans = plans.map((plan) => ({ id: plan.id, name: plan.name, price: Number(plan.price), duration: `${Math.max(1, Math.round(plan.duration_days / 30))} month`, status: plan.is_active ? "Active" : "Hidden" }));
+                        MOCK_DATA.payments = payments.map((payment) => {
+                            const member = memberById[payment.member_id];
+                            const sub = subById[payment.subscription_id];
+                            const plan = sub && planById[sub.plan_id];
+                            const methodLabels = { cash: "Cash", card: "Card", bank_transfer: "Bank transfer", wallet: "Wallet", other: "Other" };
+                            return { id: payment.id, member: member?.name || "—", phone: member?.phone || "—", plan: plan?.name || "—", amount: Number(payment.amount), method: methodLabels[payment.method] || payment.method, methodKey: payment.method, date: window.GYMOS_LIVE_DATA.formatDate(String(payment.paid_at).slice(0, 10)), dateISO: String(payment.paid_at).slice(0, 10), status: payment.status === "partial" ? "Partial" : payment.status.charAt(0).toUpperCase() + payment.status.slice(1) };
+                        });
+                        const monthFilter = document.getElementById("pay-month-filter");
+                        if (monthFilter) {
+                            const months = [...new Set(payments.map((payment) => String(payment.paid_at).slice(0, 7)))].sort().reverse();
+                            monthFilter.innerHTML = `<option value="all">${window.GYM_I18N?.getLanguage() === "ar" ? "كل الشهور" : "All months"}</option>` + months.map((month) => `<option value="${month}">${new Date(`${month}-01T00:00:00`).toLocaleDateString(window.GYM_I18N?.getLanguage() === "ar" ? "ar-EG" : "en-US", { month: "short", year: "numeric" })}</option>`).join("");
+                            monthFilter.value = "all";
+                            monthFilter.onchange = filterPayments;
+                        }
+                        const collected = payments.filter((payment) => payment.status === "paid" || payment.status === "partial").reduce((sum, payment) => sum + Number(payment.amount), 0);
+                        const stats = document.querySelectorAll("#view-payments .stat-card .stat-value");
+                        if (stats.length >= 3) { stats[0].textContent = `${collected.toLocaleString()} EGP`; stats[1].textContent = `${collected.toLocaleString()} EGP`; stats[2].textContent = "0 EGP"; }
+                        const balanceStats = document.querySelectorAll("#view-balances .stat-card .stat-value");
+                        const dueSubscriptions = subscriptions.filter((sub) => Number(sub.balance_due) > 0);
+                        const outstanding = dueSubscriptions.reduce((sum, sub) => sum + Number(sub.balance_due), 0);
+                        if (balanceStats[0]) balanceStats[0].textContent = `${outstanding.toLocaleString()} EGP`;
+                        if (balanceStats[1]) balanceStats[1].textContent = String(dueSubscriptions.length);
+                        if (balanceStats[2]) balanceStats[2].textContent = "0";
+                        const balanceBody = document.querySelector("#view-balances tbody");
+                        if (balanceBody) balanceBody.innerHTML = dueSubscriptions.length ? dueSubscriptions.map((sub) => {
+                            const member = memberById[sub.member_id];
+                            const plan = planById[sub.plan_id];
+                            const lastPayment = payments.find((payment) => payment.subscription_id === sub.id);
+                            return `<tr data-bal-type="partial"><td><strong>${member?.name || "—"}</strong><br><span>${member?.phone || "—"}</span></td><td>${plan?.name || "—"}</td><td>${Number(sub.price).toLocaleString()} EGP</td><td>${Number(sub.amount_paid).toLocaleString()} EGP</td><td><strong>${Number(sub.balance_due).toLocaleString()} EGP</strong></td><td>${lastPayment ? window.GYMOS_LIVE_DATA.formatDate(String(lastPayment.paid_at).slice(0, 10)) : "—"}</td><td><a href="#" onclick="openQuickRecord('${String(member?.name || "").replace(/'/g, "\\'")}', ${Number(sub.balance_due)}); return false;">Record</a></td></tr>`;
+                        }).join("") : `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted)">${window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد أرصدة مستحقة محفوظة." : "No outstanding balances recorded."}</td></tr>`;
+                        const footer = document.querySelector("#view-payments .table-container > div:last-child span");
+                        if (footer) footer.textContent = `${payments.length} payments`;
+                        const memberInput = document.getElementById("rec-member-name");
+                        if (memberInput?.value.includes("Mariam Hassan")) { memberInput.value = ""; memberInput.placeholder = window.GYM_I18N?.getLanguage() === "ar" ? "اسم العضو" : "Member name"; }
+                        const dateInput = document.getElementById("rec-date");
+                        if (dateInput) dateInput.value = new Date().toLocaleDateString(window.GYM_I18N?.getLanguage() === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
+                    } catch (error) {
+                        console.error("Could not load real payments.", error);
+                        MOCK_DATA.payments = [];
+                        MOCK_DATA.plans = [];
+                        document.querySelectorAll(".stat-card .stat-value").forEach((value) => { value.textContent = "0"; });
+                        const balanceBody = document.querySelector("#view-balances tbody");
+                        if (balanceBody) balanceBody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted)">${window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد أرصدة مستحقة مسجلة." : "No outstanding balances recorded."}</td></tr>`;
+                    }
+                }
                 populatePaymentPlanOptions();
                 renderPaymentsTable(MOCK_DATA.payments);
             });

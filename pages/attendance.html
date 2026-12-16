@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/internal-router.js"></script>
         <script src="../js/demo-mode.js"></script>
+        <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -69,19 +71,23 @@
 
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
+        <script src="../js/supabase-config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../js/supabase-client.js"></script>
+        <script src="../js/supabase-live-data.js"></script>
         <script>
             let attendanceRows = [];
 
             function renderAttendance(rows) {
                 const tbody = document.getElementById("attendance-table-body");
                 if (!rows || !rows.length) {
-                    tbody.innerHTML = window.GYM_DEMO
+                    tbody.innerHTML = window.GYM_DEMO && window.GYM_DEMO.isDemoMode()
                         ? window.GYM_DEMO.getEmptyRowHtml(
                               5,
                               "No attendance records logged yet.",
                               "لا توجد سجلات حضور مسجلة بعد."
                           )
-                        : "";
+                        : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">${window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد سجلات حضور بعد." : "No attendance records yet."}</td></tr>`;
                     return;
                 }
                 const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
@@ -106,15 +112,43 @@
                 renderAttendance(attendanceRows);
             }
 
-            function loadAttendancePage() {
+            async function loadAttendancePage() {
                 const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
                 if (isDemo && !window.GYM_DEMO.getActiveWorkspace()) {
                     window.location.href = "../signup.html?mode=demo";
                     return;
                 }
 
-                attendanceRows = window.GYM_ATTENDANCE_STORE ? window.GYM_ATTENDANCE_STORE.getAttendance() : [];
-                const members = window.GYM_ATTENDANCE_STORE ? window.GYM_ATTENDANCE_STORE.getMembers() : MOCK_DATA.members || [];
+                let members;
+                if (isDemo) {
+                    attendanceRows = window.GYM_ATTENDANCE_STORE ? window.GYM_ATTENDANCE_STORE.getAttendance() : [];
+                    members = window.GYM_ATTENDANCE_STORE ? window.GYM_ATTENDANCE_STORE.getMembers() : MOCK_DATA.members || [];
+                } else {
+                    try {
+                        const [operational, memberResult] = await Promise.all([
+                            window.GYMOS_LIVE_DATA.loadOperationalData(),
+                            window.GYMOS_LIVE_DATA.loadMembers()
+                        ]);
+                        const { attendance } = operational;
+                        const subtitle = document.querySelector(".page-header p");
+                        if (subtitle) subtitle.textContent = `${window.GYM_I18N?.getLanguage() === "ar" ? "سجل الحضور اليومي" : "Daily gym check-in log"} · ${operational.context.branch?.name || "—"}`;
+                        members = memberResult.members;
+                        const memberByUuid = Object.fromEntries(members.map((member) => [member.dbId, member]));
+                        const now = new Date();
+                        attendanceRows = attendance.filter((entry) => {
+                            const date = new Date(entry.checked_in_at);
+                            return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
+                        }).map((entry) => {
+                            const member = memberByUuid[entry.member_id];
+                            const when = new Date(entry.checked_in_at);
+                            return { member: member?.name || "—", mobile: member?.phone || "—", plan: member?.plan || "—", checkin: when.toLocaleTimeString(window.GYM_I18N?.getLanguage() === "ar" ? "ar-EG" : "en-US", { hour: "numeric", minute: "2-digit" }), status: "Present", checkedInAt: when };
+                        });
+                    } catch (error) {
+                        console.error("Could not load real attendance records.", error);
+                        members = [];
+                        attendanceRows = [];
+                    }
+                }
                 const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
                 const stats = document.querySelectorAll(".stat-card");
                 const presentCount = attendanceRows.filter((r) => r.status === "Present" || r.status === "Exception").length;

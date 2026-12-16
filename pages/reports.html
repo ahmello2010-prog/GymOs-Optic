@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/internal-router.js"></script>
         <script src="../js/demo-mode.js"></script>
+        <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -508,11 +510,11 @@
                     <div class="two-col">
                         <div class="form-group">
                             <label class="form-label">Amount (EGP)</label
-                            ><input type="number" id="exp-amount" class="form-control" value="15000" required />
+                            ><input type="number" id="exp-amount" class="form-control" min="0.01" step="0.01" required />
                         </div>
                         <div class="form-group">
                             <label class="form-label">Date</label
-                            ><input type="text" id="exp-date" class="form-control" value="27 Nov 2026" required />
+                            ><input type="date" id="exp-date" class="form-control" required />
                         </div>
                     </div>
                     <div class="form-group">
@@ -588,11 +590,11 @@
                     <div class="two-col">
                         <div class="form-group">
                             <label class="form-label">Amount (EGP)</label
-                            ><input type="number" id="wd-amount" class="form-control" value="2500" required />
+                            ><input type="number" id="wd-amount" class="form-control" min="0.01" step="0.01" required />
                         </div>
                         <div class="form-group">
                             <label class="form-label">Date</label
-                            ><input type="text" id="wd-date" class="form-control" value="27 Nov 2026" required />
+                            ><input type="date" id="wd-date" class="form-control" required />
                         </div>
                     </div>
                     <div class="form-group">
@@ -664,8 +666,7 @@
                                 type="text"
                                 id="sal-base"
                                 class="form-control"
-                                value="3,500 EGP"
-                                readonly
+                                value="0 EGP"
                                 style="background: var(--bg-main)" />
                         </div>
                         <div class="form-group">
@@ -674,14 +675,13 @@
                                 type="text"
                                 id="sal-bonus"
                                 class="form-control"
-                                value="- 150 EGP"
-                                readonly
+                                value="0 EGP"
                                 style="background: var(--bg-main)" />
                         </div>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Pay Date</label>
-                        <input type="text" id="sal-date" class="form-control" value="30 Nov 2026" required />
+                        <input type="date" id="sal-date" class="form-control" required />
                     </div>
                     <div
                         style="
@@ -724,6 +724,10 @@
 
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
+        <script src="../js/supabase-config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../js/supabase-client.js"></script>
+        <script src="../js/supabase-live-data.js"></script>
         <script>
             function parseFinAmount(val) {
                 if (typeof val === "number") return Number.isFinite(val) ? val : 0;
@@ -970,7 +974,7 @@
                 openModal("modal-pay-salary");
             }
 
-            function addExpense(e) {
+            async function addExpense(e) {
                 e.preventDefault();
                 const entry = {
                     date: document.getElementById("exp-date").value,
@@ -986,14 +990,20 @@
                     });
                     renderDemoReportsPage();
                 } else {
-                    const row = `<tr><td>${entry.date}</td><td>${entry.category}</td><td>${entry.description}</td><td>${entry.paidBy}</td><td><strong>${entry.amount.toLocaleString()} EGP</strong></td><td style="color: var(--text-muted)">—</td></tr>`;
-                    document.getElementById("expenses-table-body").insertAdjacentHTML("afterbegin", row);
+                    try {
+                        await window.GYMOS_LIVE_DATA.addExpense({ category: entry.category, description: entry.description, paidBy: entry.paidBy, amount: entry.amount, spentOn: entry.date, method: "cash" });
+                        await loadLiveReports();
+                    } catch (error) {
+                        console.error("Could not save live expense.", error);
+                        alert(window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر حفظ المصروف. راجع قاعدة البيانات والفرع النشط." : "Could not save the expense. Check the migration and active branch.");
+                        return;
+                    }
                 }
                 e.target.reset();
                 closeModal("modal-add-expense");
             }
 
-            function addWithdrawal(e) {
+            async function addWithdrawal(e) {
                 e.preventDefault();
                 const entry = {
                     date: document.getElementById("wd-date").value,
@@ -1008,14 +1018,17 @@
                     });
                     renderDemoReportsPage();
                 } else {
-                    const row = `<tr><td>${entry.date}</td><td>${entry.by}</td><td>${entry.reason}</td><td>${entry.approvedBy}</td><td><strong>${entry.amount.toLocaleString()} EGP</strong></td><td style="color: var(--text-muted)">—</td></tr>`;
-                    document.getElementById("withdrawals-table-body").insertAdjacentHTML("afterbegin", row);
+                    try {
+                        const parsed = new Date(entry.date);
+                        await window.GYMOS_LIVE_DATA.addWithdrawal({ ...entry, withdrawnOn: Number.isNaN(parsed.getTime()) ? new Date().toISOString().slice(0, 10) : parsed.toISOString().slice(0, 10) });
+                        await loadLiveReports();
+                    } catch (error) { console.error("Could not save withdrawal.", error); alert(window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر حفظ السحب." : "Could not save the withdrawal."); return; }
                 }
                 e.target.reset();
                 closeModal("modal-add-withdrawal");
             }
 
-            function paySalary(e) {
+            async function paySalary(e) {
                 e.preventDefault();
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
                     const base = parseFinAmount(document.getElementById("sal-base").value);
@@ -1033,19 +1046,124 @@
                     });
                     renderDemoReportsPage();
                 } else {
-                    const st03 = document.getElementById("status-st03");
-                    if (st03) st03.innerHTML = '<span class="badge badge-green">Paid</span>';
+                    try {
+                        const base = parseFinAmount(document.getElementById("sal-base").value);
+                        const bonus = parseFinAmount(document.getElementById("sal-bonus").value);
+                        const dateLabel = document.getElementById("sal-date").value;
+                        if (base + bonus <= 0) throw new Error("Salary amount must be positive.");
+                        const periodLabel = new Date(`${dateLabel}T00:00:00`).toLocaleDateString("en-GB", { month: "short", year: "numeric" });
+                        await window.GYMOS_LIVE_DATA.addExpense({ category: "Salary", staffName: document.getElementById("sal-staff").value, staffRole: "Staff", periodLabel, amount: base + bonus, spentOn: dateLabel, method: "cash" });
+                        await loadLiveReports();
+                    } catch (error) { console.error("Could not save salary payment.", error); alert(window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر حفظ سجل الراتب." : "Could not save the salary record."); return; }
                 }
                 closeModal("modal-pay-salary");
             }
 
             document.addEventListener("DOMContentLoaded", () => {
                 renderDemoReportsPage();
+                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                    const today = new Date().toISOString().slice(0, 10);
+                    ["exp-date", "wd-date", "sal-date"].forEach((id) => { const input = document.getElementById(id); if (input) input.value = today; });
+                    ["exp-amount", "wd-amount"].forEach((id) => { const input = document.getElementById(id); if (input) input.value = ""; });
+                    document.getElementById("sal-base").value = "0 EGP";
+                    document.getElementById("sal-bonus").value = "0 EGP";
+                    document.getElementById("sal-base").readOnly = false;
+                    document.getElementById("sal-bonus").readOnly = false;
+                    window.GYMOS_LIVE_DATA.loadGymMemberships().then(({ context, memberships }) => {
+                        const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+                        const accounts = memberships.map((item) => {
+                            const name = item.role === "owner" ? context.gym.manager_name || context.user.email : item.name;
+                            return { value: name, label: `${name} · ${item.staff_code || item.role}` };
+                        });
+                        const choices = (id, emptyLabel) => {
+                            const select = document.getElementById(id);
+                            if (!select) return;
+                            select.innerHTML = accounts.length ? accounts.map((item) => `<option value="${escape(item.value)}">${escape(item.label)}</option>`).join("") : `<option value="">${escape(emptyLabel)}</option>`;
+                        };
+                        choices("exp-paidby", "No accounts");
+                        choices("wd-by", "No accounts");
+                        choices("wd-approved", "No accounts");
+                        choices("sal-staff", "No staff accounts");
+                    }).catch((error) => console.error("Could not load real finance accounts.", error));
+                } else {
+                    const today = new Date().toISOString().slice(0, 10);
+                    ["exp-date", "wd-date", "sal-date"].forEach((id) => { const input = document.getElementById(id); if (input) input.value = today; });
+                }
                 const tab = new URLSearchParams(window.location.search).get("tab");
                 if (tab === "expenses") switchReportTab(document.getElementById("tab-btn-expenses"), "rep-expenses", "expense");
                 else if (tab === "withdrawals") switchReportTab(document.getElementById("tab-btn-withdrawals"), "rep-withdrawals", "withdrawal");
                 else if (tab === "salaries") switchReportTab(document.getElementById("tab-btn-salaries"), "rep-salaries", "salary");
+                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) loadLiveReports();
             });
+
+            async function loadLiveReports() {
+                const isAr = window.GYM_I18N?.getLanguage() === "ar";
+                const money = (value) => `${Number(value || 0).toLocaleString()} EGP`;
+                const emptyRow = (columns) => `<tr><td colspan="${columns}" style="text-align:center;padding:22px;color:var(--text-muted)">${isAr ? "لا توجد سجلات فعلية بعد." : "No live records yet."}</td></tr>`;
+                document.querySelectorAll(".rep-panel .stat-card .stat-value").forEach((value) => { value.textContent = "0"; });
+                try {
+                    const { context, payments, expenses, withdrawals } = await window.GYMOS_LIVE_DATA.loadOperationalData();
+                    const paid = payments.filter((item) => item.status === "paid" || item.status === "partial");
+                    const salaryRows = expenses.filter((item) => item.category === "Salary");
+                    const expenseRows = expenses.filter((item) => item.category !== "Salary");
+                    const total = (items, key) => items.reduce((sum, item) => sum + Number(item[key] || 0), 0);
+                    const now = new Date();
+                    const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+                    const revenueMonth = total(paid.filter((item) => String(item.paid_at).slice(0, 7) === thisMonth), "amount");
+                    const expenseMonth = total(expenseRows.filter((item) => String(item.spent_on).slice(0, 7) === thisMonth), "amount");
+                    const salaryMonth = total(salaryRows.filter((item) => String(item.spent_on).slice(0, 7) === thisMonth), "amount");
+                    const withdrawalMonth = total(withdrawals.filter((item) => String(item.withdrawn_on).slice(0, 7) === thisMonth), "amount");
+                    const expenseStats = document.querySelectorAll("#rep-expenses .stat-card .stat-value");
+                    const categoryTotals = new Map();
+                    expenseRows.forEach((item) => categoryTotals.set(item.category, (categoryTotals.get(item.category) || 0) + Number(item.amount)));
+                    const biggestCategory = [...categoryTotals.entries()].sort((a, b) => b[1] - a[1])[0];
+                    if (expenseStats[0]) expenseStats[0].textContent = Number(total(expenseRows, "amount")).toLocaleString();
+                    if (expenseStats[1]) expenseStats[1].textContent = biggestCategory ? biggestCategory[0] : "—";
+                    if (expenseStats[2]) expenseStats[2].textContent = String(expenseRows.length);
+                    const expenseLabels = document.querySelectorAll("#rep-expenses .stat-card .stat-label");
+                    const expenseSubs = document.querySelectorAll("#rep-expenses .stat-card .stat-sub");
+                    if (expenseLabels[0]) expenseLabels[0].textContent = isAr ? "إجمالي المصروفات" : "Total expenses";
+                    if (expenseLabels[1]) expenseLabels[1].textContent = isAr ? "أكبر تصنيف" : "Biggest category";
+                    if (expenseLabels[2]) expenseLabels[2].textContent = isAr ? "عدد السجلات" : "Expense entries";
+                    if (expenseSubs[1]) expenseSubs[1].textContent = biggestCategory ? `${money(biggestCategory[1])} · ${Math.round(biggestCategory[1] / Math.max(1, total(expenseRows, "amount")) * 100)}%` : "—";
+                    if (expenseSubs[2]) expenseSubs[2].textContent = isAr ? "كل الفترات المسجلة" : "All recorded dates";
+                    const withdrawalStats = document.querySelectorAll("#rep-withdrawals .stat-card .stat-value");
+                    if (withdrawalStats[0]) withdrawalStats[0].textContent = Number(total(withdrawals, "amount")).toLocaleString();
+                    if (withdrawalStats[1]) withdrawalStats[1].textContent = Number(total(withdrawals.filter((item) => item.withdrawn_by === context.gym.manager_name), "amount")).toLocaleString();
+                    if (withdrawalStats[2]) withdrawalStats[2].textContent = String(withdrawals.length);
+                    const salaryStats = document.querySelectorAll("#rep-salaries .stat-card .stat-value");
+                    if (salaryStats[0]) salaryStats[0].textContent = Number(total(salaryRows, "amount")).toLocaleString();
+                    if (salaryStats[1]) salaryStats[1].textContent = Number(total(salaryRows, "amount")).toLocaleString();
+                    if (salaryStats[2]) salaryStats[2].textContent = String(new Set(salaryRows.map((item) => item.staff_name)).size);
+                    const profitStats = document.querySelectorAll("#rep-profits .stat-card .stat-value");
+                    [revenueMonth, expenseMonth, salaryMonth + withdrawalMonth, revenueMonth - expenseMonth - salaryMonth - withdrawalMonth].forEach((amount, index) => { if (profitStats[index]) profitStats[index].textContent = Number(amount).toLocaleString(); });
+
+                    const grouped = new Map();
+                    for (const [items, field] of [[paid, "paid_at"], [expenseRows, "spent_on"], [salaryRows, "spent_on"], [withdrawals, "withdrawn_on"]]) {
+                        for (const item of items) {
+                            const key = String(item[field]).slice(0, 7);
+                            const row = grouped.get(key) || { revenue: 0, expenses: 0, salaries: 0, withdrawals: 0 };
+                            if (field === "paid_at") row.revenue += Number(item.amount);
+                            else if (field === "withdrawn_on") row.withdrawals += Number(item.amount);
+                            else if (item.category === "Salary") row.salaries += Number(item.amount);
+                            else row.expenses += Number(item.amount);
+                            grouped.set(key, row);
+                        }
+                    }
+                    const profitBody = document.querySelector("#rep-profits tbody");
+                    if (profitBody) profitBody.innerHTML = grouped.size ? [...grouped.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([month, row]) => `<tr><td><strong>${month}</strong></td><td>${money(row.revenue)}</td><td>${money(row.expenses)}</td><td>${money(row.salaries)}</td><td>${money(row.withdrawals)}</td><td class="profit-val">${money(row.revenue - row.expenses - row.salaries - row.withdrawals)}</td></tr>`).join("") : emptyRow(6);
+                    const expenseBody = document.getElementById("expenses-table-body");
+                    if (expenseBody) expenseBody.innerHTML = expenseRows.length ? expenseRows.map((item) => `<tr><td>${window.GYMOS_LIVE_DATA.formatDate(item.spent_on)}</td><td>${item.category}</td><td>${item.description || "—"}</td><td>${item.paid_by || context.gym.manager_name || "—"}</td><td><strong>${money(item.amount)}</strong></td><td>${item.method}</td></tr>`).join("") : emptyRow(6);
+                    const withdrawalsBody = document.getElementById("withdrawals-table-body");
+                    if (withdrawalsBody) withdrawalsBody.innerHTML = withdrawals.length ? withdrawals.map((item) => `<tr><td>${window.GYMOS_LIVE_DATA.formatDate(item.withdrawn_on)}</td><td>${item.withdrawn_by}</td><td>${item.reason}</td><td>${item.approved_by || "—"}</td><td><strong>${money(item.amount)}</strong></td><td>—</td></tr>`).join("") : emptyRow(6);
+                    const salariesBody = document.getElementById("salaries-table-body");
+                    if (salariesBody) salariesBody.innerHTML = salaryRows.length ? salaryRows.map((item) => `<tr><td>${item.staff_name}</td><td>${item.staff_role}</td><td>${item.period_label}</td><td><strong>${money(item.amount)}</strong></td><td>${renderStatusBadge("Paid")}</td><td>${window.GYMOS_LIVE_DATA.formatDate(item.spent_on)}</td></tr>`).join("") : emptyRow(6);
+                } catch (error) {
+                    console.error("Could not load live reports.", error);
+                    document.querySelectorAll(".rep-panel .stat-card .stat-value").forEach((value) => { value.textContent = "0"; });
+                    ["#rep-profits tbody", "#expenses-table-body", "#withdrawals-table-body", "#salaries-table-body"].forEach((selector) => { const body = document.querySelector(selector); if (body) body.innerHTML = emptyRow(body.closest("table")?.querySelectorAll("thead th").length || 1); });
+                }
+            }
         </script>
     </body>
 </html>

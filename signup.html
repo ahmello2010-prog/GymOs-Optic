@@ -187,6 +187,17 @@
                 font-weight: 600;
                 text-align: start;
             }
+            .signup-success {
+                display: none;
+                margin-bottom: 12px;
+                padding: 10px 12px;
+                border-radius: var(--radius-sm);
+                background: rgba(30, 160, 105, 0.14);
+                color: var(--text-dark);
+                font-size: 12.5px;
+                font-weight: 600;
+                text-align: start;
+            }
             .signup-footer {
                 margin-top: 14px;
                 padding-top: 12px;
@@ -244,6 +255,7 @@
             </div>
 
             <div id="signup-error" class="signup-error" role="alert"></div>
+            <div id="signup-success" class="signup-success" role="status"></div>
 
             <form id="gym-signup-form" onsubmit="handleGymSignup(event)">
                 <div class="signup-grid">
@@ -357,6 +369,10 @@
             </div>
         </div>
 
+        <script src="./js/supabase-config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="./js/supabase-client.js"></script>
+        <script src="./js/supabase-workspace.js"></script>
         <script>
             function isArabicUI() {
                 return !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
@@ -466,9 +482,32 @@
                 el.style.display = msg ? "block" : "none";
             }
 
-            function handleGymSignup(event) {
+            function showSignupSuccess(msg) {
+                const el = document.getElementById("signup-success");
+                el.textContent = msg;
+                el.style.display = msg ? "block" : "none";
+            }
+
+            function goToOwnerWorkspace(membership, email) {
+                localStorage.setItem("gym_active_account_email", String(email || "").trim().toLowerCase());
+                localStorage.setItem("gym_user_role", "OWN-01");
+                localStorage.setItem("gym_active_id", membership.gym_id);
+                if (membership.branch_id) localStorage.setItem("gym_active_branch_id", membership.branch_id);
+                window.location.href = "pages/dashboard.html";
+            }
+
+            function workspaceSetupErrorMessage(isAr, detail) {
+                const reason = String(detail || "").slice(0, 180);
+                const message = isAr
+                    ? "تم تسجيل الدخول، لكن تعذّر إنشاء مساحة الجيم."
+                    : "You are signed in, but the gym workspace could not be created.";
+                return reason ? `${message} (${reason})` : message;
+            }
+
+            async function handleGymSignup(event) {
                 event.preventDefault();
                 showSignupError("");
+                showSignupSuccess("");
 
                 const isAr = isArabicUI();
                 const gymName = document.getElementById("signup-gym-name").value.trim();
@@ -520,24 +559,105 @@
                 };
 
                 const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
-                const result = isDemo
-                    ? window.GYM_DEMO.registerDemoWorkspace(payload)
-                    : window.GYM_DEMO.registerNormalWorkspace(payload);
-
-                if (!result.ok) {
-                    if (result.errorCode === "email_exists") {
+                if (isDemo) {
+                    const result = window.GYM_DEMO.registerDemoWorkspace(payload);
+                    if (!result.ok) {
                         showSignupError(
-                            isAr
-                                ? "هذا البريد الإلكتروني مسجّل بالفعل. يمكنك تسجيل الدخول من Log in."
-                                : "This email is already registered. Please sign in via Log in."
+                            result.errorCode === "email_exists"
+                                ? isAr
+                                    ? "هذا البريد الإلكتروني مسجّل بالفعل في وضع الديمو."
+                                    : "This email is already registered in Demo Mode."
+                                : isAr
+                                  ? "حدث خطأ أثناء إنشاء حساب الديمو."
+                                  : "Unable to create the Demo Mode account."
                         );
-                    } else {
-                        showSignupError(isAr ? "حدث خطأ أثناء إنشاء الحساب." : "Unable to create workspace.");
+                        return;
                     }
+                    window.location.href = "pages/dashboard.html?mode=demo";
                     return;
                 }
 
-                window.location.href = isDemo ? "pages/dashboard.html?mode=demo" : "pages/dashboard.html";
+                const client = window.GYMOS_SUPABASE_CLIENT;
+                if (!client) {
+                    showSignupError(
+                        isAr
+                            ? "تعذّر الاتصال بـ Supabase. تأكد من اتصال الإنترنت ثم أعد تحميل الصفحة."
+                            : "Supabase is not available. Check your internet connection and reload the page."
+                    );
+                    return;
+                }
+
+                const submitButton = document.getElementById("signup-submit-btn");
+                const originalButtonText = submitButton?.textContent || "";
+                if (submitButton) {
+                    submitButton.disabled = true;
+                    submitButton.textContent = isAr ? "جارٍ إنشاء الحساب..." : "Creating account...";
+                }
+
+                try {
+                    const { data, error } = await client.auth.signUp({
+                        email: email.trim().toLowerCase(),
+                        password,
+                        options: {
+                            data: {
+                                gym_name: gymName,
+                                manager_name: managerName,
+                                phone,
+                                address,
+                                contact_numbers: contactNumbers,
+                                branch_name: isAr ? "الفرع الرئيسي" : "Main Branch"
+                            },
+                            emailRedirectTo: `${window.location.origin}/login.html?complete=1`
+                        }
+                    });
+
+                    if (error) {
+                        const duplicate = error.code === "user_already_exists" || /already registered|already exists/i.test(error.message || "");
+                        showSignupError(
+                            duplicate
+                                ? isAr
+                                    ? "هذا البريد الإلكتروني مسجّل بالفعل. سجّل الدخول من صفحة Log in."
+                                    : "This email is already registered. Please sign in."
+                                : isAr
+                                  ? "تعذّر إنشاء الحساب. راجع البريد الإلكتروني وكلمة المرور وحاول مرة أخرى."
+                                  : "Could not create the account. Check the email and password and try again."
+                        );
+                        return;
+                    }
+
+                    if (data.session && data.user) {
+                        const workspace = await window.GYMOS_WORKSPACE.ensureOwnerWorkspace(data.user);
+                        if (!workspace.ok) {
+                            showSignupError(workspaceSetupErrorMessage(isAr, workspace.message));
+                            console.error("GymOS owner workspace setup failed:", workspace.message);
+                            return;
+                        }
+                        goToOwnerWorkspace(workspace.membership, email);
+                        return;
+                    }
+
+                    showSignupSuccess(
+                        isAr
+                            ? `تم إنشاء الحساب. افتح رسالة التأكيد التي أرسلناها إلى ${email}، ثم سجّل الدخول.`
+                            : `Account created. Open the confirmation email sent to ${email}, then sign in.`
+                    );
+                    if (submitButton) {
+                        submitButton.disabled = true;
+                        submitButton.textContent = isAr ? "تم إرسال التأكيد" : "Confirmation sent";
+                    }
+                } catch (error) {
+                    showSignupError(
+                        isAr
+                            ? "حصلت مشكلة في الاتصال أثناء إنشاء الحساب. تأكد من الإنترنت وحاول مرة أخرى."
+                            : "A connection problem interrupted sign up. Check your internet and try again."
+                    );
+                    console.error("GymOS sign-up failed:", error);
+                } finally {
+                    if (submitButton && !document.getElementById("signup-success").textContent) {
+                        submitButton.disabled = false;
+                        submitButton.textContent = originalButtonText;
+                    }
+                }
             }
 
             document.addEventListener("DOMContentLoaded", syncSignupCopy);

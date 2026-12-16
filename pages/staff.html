@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/internal-router.js"></script>
         <script src="../js/demo-mode.js"></script>
+        <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -584,10 +586,15 @@
 
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
+        <script src="../js/supabase-config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../js/supabase-client.js"></script>
+        <script src="../js/supabase-live-data.js"></script>
         <script>
             let staffList = [];
             let currentEditingIndex = -1;
             let pendingDeleteStaffId = null;
+            let liveStaffMode = false;
 
             function isArabicUI() {
                 return !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
@@ -641,7 +648,7 @@
                                   : isAr
                                     ? "لوحة التحكم والإعدادات (المظهر واللغة)"
                                     : "Dashboard & Settings (Appearance & Language)";
-                        const actionLinks =
+                        const actionLinks = liveStaffMode ? "" :
                             st.id === "OWN-01"
                                 ? ""
                                 : `<div style="display:inline-flex; align-items:center; gap:12px;">
@@ -1072,7 +1079,33 @@
                         return;
                     }
                 }
-                loadStaffList();
+                liveStaffMode = !(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                if (liveStaffMode) {
+                    const addButton = document.querySelector("#view-staff-list .page-header button");
+                    if (addButton) addButton.hidden = true;
+                    const infoCard = document.querySelector("#view-staff-list .card[style*=bg-subtle]");
+                    if (infoCard) infoCard.hidden = true;
+                    const description = document.querySelector("#view-staff-list .page-header p");
+                    if (description) description.textContent = isArabicUI() ? "الحسابات المرتبطة فعليًا بهذا الجيم." : "Accounts currently connected to this gym.";
+                    const accessHeading = document.querySelector("#view-staff-list thead th:nth-child(4)");
+                    if (accessHeading) accessHeading.textContent = isArabicUI() ? "الفرع" : "Branch";
+                    window.GYMOS_LIVE_DATA.loadGymMemberships().then(({ context, memberships }) => {
+                        staffList = memberships.map((item) => ({
+                            id: item.staff_code || (item.role === "owner" ? "OWNER" : item.user_id.slice(0, 8)),
+                            name: item.role === "owner" ? context.gym.manager_name || context.user.email : item.name,
+                            role: item.role,
+                            access: [item.branch],
+                            status: item.status === "active" ? "Active" : item.status
+                        }));
+                        renderStaffTable();
+                    }).catch((error) => {
+                        console.error("Could not load real staff memberships.", error);
+                        const body = document.getElementById("staff-table-body");
+                        if (body) body.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--red-text)">${isArabicUI() ? "تعذّر تحميل الحسابات. تأكد من تحديث قاعدة البيانات." : "Could not load accounts. Apply the database migration."}</td></tr>`;
+                    });
+                } else {
+                    loadStaffList();
+                }
                 renderStaffTable();
                 syncEditorStaticCopy();
             });

@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/internal-router.js"></script>
         <script src="../js/demo-mode.js"></script>
+        <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -384,10 +386,15 @@
 
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
+        <script src="../js/supabase-config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../js/supabase-client.js"></script>
+        <script src="../js/supabase-live-data.js"></script>
         <script>
             let pendingCheckinMember = null;
             let pendingCheckinMethod = "QR";
             let simMemberCursor = 0;
+            let liveCheckinRows = [];
 
             function isArabicUi() {
                 return !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
@@ -398,6 +405,9 @@
             }
 
             function getRegisteredMembers() {
+                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                    return Array.isArray(MOCK_DATA.members) ? MOCK_DATA.members.slice() : [];
+                }
                 if (window.GYM_ATTENDANCE_STORE) {
                     return window.GYM_ATTENDANCE_STORE.getMembers();
                 }
@@ -405,6 +415,7 @@
             }
 
             function getLiveCheckins() {
+                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) return liveCheckinRows;
                 if (window.GYM_ATTENDANCE_STORE) {
                     return window.GYM_ATTENDANCE_STORE.getCheckins();
                 }
@@ -425,8 +436,45 @@
                 return "Staff";
             }
 
-            function renderCheckinPage() {
+            async function renderCheckinPage() {
                 const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                if (!isDemo) {
+                    try {
+                        const [operational, memberResult] = await Promise.all([
+                            window.GYMOS_LIVE_DATA.loadOperationalData(),
+                            window.GYMOS_LIVE_DATA.loadMembers()
+                        ]);
+                        const headerSub = document.querySelector(".page-header p");
+                        if (headerSub) {
+                            const todayText = new Date().toLocaleDateString(isArabicUi() ? "ar-EG" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+                            headerSub.setAttribute("data-no-translate", "true");
+                            headerSub.textContent = `${todayText} · ${operational.context.branch?.name || "—"}`;
+                        }
+                        const membershipByMember = Object.groupBy
+                            ? Object.groupBy(operational.subscriptions, (sub) => sub.member_id)
+                            : operational.subscriptions.reduce((groups, sub) => ((groups[sub.member_id] ||= []).push(sub), groups), {});
+                        const today = new Date(); today.setHours(0, 0, 0, 0);
+                        MOCK_DATA.members = memberResult.members.map((member) => {
+                            const subs = membershipByMember[member.dbId] || [];
+                            const active = subs.find((sub) => sub.status === "active" && new Date(`${sub.ends_on}T23:59:59`) >= today);
+                            const frozen = subs.find((sub) => sub.status === "frozen");
+                            return { ...member, status: active ? "Active" : frozen ? "Frozen" : "Expired", plan: active ? operational.plans.find((plan) => plan.id === active.plan_id)?.name || "—" : "None" };
+                        });
+                        const memberById = Object.fromEntries(MOCK_DATA.members.map((member) => [member.dbId, member]));
+                        liveCheckinRows = operational.attendance.filter((row) => {
+                            const date = new Date(row.checked_in_at);
+                            const now = new Date();
+                            return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
+                        }).map((row) => {
+                            const member = memberById[row.member_id];
+                            return { memberName: member?.name || "—", memberId: member?.id || "—", time: new Date(row.checked_in_at).toLocaleTimeString(isArabicUi() ? "ar-EG" : "en-US", { hour: "numeric", minute: "2-digit" }), method: row.method === "qr" ? "QR" : "Manual", status: row.is_exception ? "Exception" : "Active", date: row.checked_in_at };
+                        });
+                    } catch (error) {
+                        console.error("Could not load real check-in data.", error);
+                        MOCK_DATA.members = [];
+                        liveCheckinRows = [];
+                    }
+                }
                 if (isDemo) {
                     const ws = window.GYM_DEMO.getActiveWorkspace();
                     if (!ws) {
@@ -736,7 +784,7 @@
                 toast.style.display = "flex";
             }
 
-            function confirmMemberCheckin(isException) {
+            async function confirmMemberCheckin(isException) {
                 if (!pendingCheckinMember) {
                     closeModal(isException ? "modal-exception" : "modal-granted");
                     return;
@@ -746,14 +794,24 @@
                 const member = pendingCheckinMember;
                 const method = pendingCheckinMethod || "QR";
 
-                const result = window.GYM_ATTENDANCE_STORE
-                    ? window.GYM_ATTENDANCE_STORE.recordCheckin(member, {
+                let result = null;
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && window.GYM_ATTENDANCE_STORE) {
+                    result = window.GYM_ATTENDANCE_STORE.recordCheckin(member, {
                           method,
                           isException: Boolean(isException),
                           reason: isException && reasonEl ? reasonEl.value.trim() : "",
                           note: isException && noteEl ? noteEl.value.trim() : ""
-                      })
-                    : null;
+                    });
+                } else {
+                    try {
+                        const saved = await window.GYMOS_LIVE_DATA.checkIn(member.dbId, { method, isException, reason: reasonEl?.value.trim(), note: noteEl?.value.trim() });
+                        result = { checkinRecord: { time: new Date(saved.checked_in_at).toLocaleTimeString(isArabicUi() ? "ar-EG" : "en-US", { hour: "numeric", minute: "2-digit" }) } };
+                    } catch (error) {
+                        console.error("Could not record attendance.", error);
+                        alert(isArabicUi() ? "تعذّر تسجيل الحضور. تأكد من تحديث قاعدة البيانات." : "Could not record attendance. Make sure the database migration is applied.");
+                        return;
+                    }
+                }
 
                 pendingCheckinMember = null;
                 closeModal("modal-granted");

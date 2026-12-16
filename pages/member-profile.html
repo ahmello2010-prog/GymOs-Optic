@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/internal-router.js"></script>
         <script src="../js/demo-mode.js"></script>
+        <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -596,6 +598,10 @@
         </div>
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
+        <script src="../js/supabase-config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../js/supabase-client.js"></script>
+        <script src="../js/supabase-live-data.js"></script>
         <script>
             let currentMember = MOCK_DATA.members[0] || null;
 
@@ -766,7 +772,7 @@
                 }
             }
 
-            function loadMemberProfile() {
+            async function loadMemberProfile() {
                 const isDemo = window.GYM_DEMO && window.GYM_DEMO.isDemoMode();
                 if (isDemo && !window.GYM_DEMO.getActiveWorkspace()) {
                     window.location.href = "../signup.html?mode=demo";
@@ -775,6 +781,33 @@
 
                 const params = new URLSearchParams(window.location.search);
                 const id = params.get("id");
+                let liveOperations = null;
+                if (!isDemo) {
+                    try {
+                        const memberResult = await window.GYMOS_LIVE_DATA.loadMembers();
+                        MOCK_DATA.members = memberResult.members;
+                        let operations = { plans: [], subscriptions: [], attendance: [], payments: [] };
+                        try { operations = await window.GYMOS_LIVE_DATA.loadOperationalData(); }
+                        catch (error) { console.error("Operational subscription records are not available yet.", error); }
+                        liveOperations = operations;
+                        MOCK_DATA.plans = operations.plans.map((plan) => ({ id: plan.id, name: plan.name, duration: `${Math.max(1, Math.round(plan.duration_days / 30))} month`, price: Number(plan.price), status: plan.is_active ? "Active" : "Hidden" }));
+                        const membersById = Object.fromEntries(memberResult.members.map((member) => [member.dbId, member]));
+                        const plansById = Object.fromEntries(operations.plans.map((plan) => [plan.id, plan]));
+                        const memberSubs = operations.subscriptions.filter((sub) => membersById[sub.member_id]?.id === id);
+                        const member = memberResult.members.find((item) => item.id === id) || null;
+                        if (member) {
+                            const activeSub = memberSubs.find((sub) => sub.status === "active" || sub.status === "frozen");
+                            member.subscriptions = memberSubs;
+                            member.plan = activeSub ? plansById[activeSub.plan_id]?.name || "—" : "None";
+                            member.status = activeSub?.status === "frozen" ? "Frozen" : activeSub ? "Active" : "Expired";
+                            member.liveAttendance = operations.attendance.filter((row) => row.member_id === member.dbId);
+                            member.livePayments = operations.payments.filter((row) => row.member_id === member.dbId);
+                            member.livePlansById = plansById;
+                        }
+                    } catch (error) {
+                        console.error("Could not load real member profile records.", error);
+                    }
+                }
                 if (id) {
                     const found = MOCK_DATA.members.find((m) => m.id === id);
                     if (found) currentMember = found;
@@ -837,6 +870,43 @@
                 document.getElementById("freeze-modal-title").textContent = `Freeze ${currentMember.name.split(" ")[0]}'s membership?`;
                 document.getElementById("delete-modal-title").textContent = `Delete ${currentMember.name}?`;
 
+                if (!isDemo) {
+                    const rows = currentMember.liveAttendance || [];
+                    const paymentRows = currentMember.livePayments || [];
+                    const plansById = currentMember.livePlansById || {};
+                    const recentVisit = rows[0];
+                    const overviewStats = document.querySelectorAll("#ptab-overview .stat-card");
+                    if (overviewStats[0]) overviewStats[0].querySelector(".stat-value").textContent = String(rows.filter((row) => new Date(row.checked_in_at).getMonth() === new Date().getMonth()).length);
+                    if (overviewStats[0]) overviewStats[0].querySelector(".stat-sub").textContent = window.GYM_I18N?.getLanguage() === "ar" ? "زيارات مسجلة هذا الشهر" : "Visits recorded this month";
+                    if (recentVisit) document.getElementById("prof-last-visit").textContent = window.GYMOS_LIVE_DATA.formatDate(String(recentVisit.checked_in_at).slice(0, 10));
+                    else document.getElementById("prof-last-visit").textContent = "—";
+                    if (overviewStats[1]) overviewStats[1].querySelector(".stat-sub").textContent = recentVisit ? "" : (window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد زيارات بعد" : "No visits yet");
+                    if (overviewStats[2]) overviewStats[2].querySelector(".stat-sub").textContent = currentMember.plan === "None" ? (window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد باقة نشطة" : "No active plan") : "";
+                    const currentSub = currentMember.subscriptions?.find((sub) => sub.status === "active" || sub.status === "frozen");
+                    const currentSubCard = document.querySelector("#ptab-overview .two-col-grid > .card");
+                    if (currentSubCard) {
+                        const heading = currentSubCard.querySelector("h3");
+                        const detail = currentSubCard.querySelector("p");
+                        const badge = currentSubCard.querySelector(".badge");
+                        if (heading) heading.textContent = currentSub ? plansById[currentSub.plan_id]?.name || "—" : (window.GYM_I18N?.getLanguage() === "ar" ? "لا يوجد اشتراك نشط" : "No active subscription");
+                        if (detail) detail.textContent = currentSub ? `${Number(currentSub.price).toLocaleString()} EGP · ${window.GYMOS_LIVE_DATA.formatDate(currentSub.starts_on)} — ${window.GYMOS_LIVE_DATA.formatDate(currentSub.ends_on)}` : (window.GYM_I18N?.getLanguage() === "ar" ? "سجّل باقة لعرض تفاصيل الاشتراك هنا." : "Add a plan to see subscription details here.");
+                        if (badge) badge.outerHTML = renderStatusBadge(currentSub ? currentSub.status === "frozen" ? "Frozen" : "Active" : "Expired");
+                        const detailsLink = currentSubCard.querySelector('a[href="subscription-details.html"]');
+                        if (detailsLink) { if (currentSub) detailsLink.href = `subscription-details.html?id=${encodeURIComponent(currentSub.id)}`; else detailsLink.style.display = "none"; }
+                    }
+                    const overviewTables = document.querySelectorAll("#ptab-overview .table-container table");
+                    const attendanceHtml = rows.length ? rows.slice(0, 5).map((row) => `<tr><td>${window.GYMOS_LIVE_DATA.formatDate(String(row.checked_in_at).slice(0, 10))}</td><td>${new Date(row.checked_in_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</td><td>${row.method === "qr" ? "QR" : "Manual"}</td></tr>`).join("") : `<tr><td colspan="3" style="text-align:center;padding:18px;color:var(--text-muted)">No visits recorded yet.</td></tr>`;
+                    const paymentsHtml = paymentRows.length ? paymentRows.slice(0, 5).map((row) => `<tr><td>${window.GYMOS_LIVE_DATA.formatDate(String(row.paid_at).slice(0, 10))}</td><td>${plansById[currentMember.subscriptions?.find((sub) => sub.id === row.subscription_id)?.plan_id]?.name || "Payment"}</td><td><strong>${Number(row.amount).toLocaleString()} EGP</strong></td><td>${renderStatusBadge(row.status.charAt(0).toUpperCase() + row.status.slice(1))}</td></tr>`).join("") : `<tr><td colspan="4" style="text-align:center;padding:18px;color:var(--text-muted)">No payments recorded yet.</td></tr>`;
+                    if (overviewTables[0]) overviewTables[0].innerHTML = attendanceHtml;
+                    if (overviewTables[1]) overviewTables[1].innerHTML = paymentsHtml;
+                    const subsBody = document.querySelector("#ptab-subs tbody");
+                    if (subsBody) subsBody.innerHTML = currentMember.subscriptions?.length ? currentMember.subscriptions.map((sub) => `<tr><td>${plansById[sub.plan_id]?.name || "—"}</td><td>${window.GYMOS_LIVE_DATA.formatDate(sub.starts_on)}</td><td>${window.GYMOS_LIVE_DATA.formatDate(sub.ends_on)}</td><td>${renderStatusBadge(sub.status.charAt(0).toUpperCase() + sub.status.slice(1))}</td><td><a href="subscription-details.html?id=${encodeURIComponent(sub.id)}">Details</a></td></tr>`).join("") : `<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--text-muted)">No subscription records yet.</td></tr>`;
+                    const checkinsBody = document.querySelector("#ptab-checkins tbody");
+                    if (checkinsBody) checkinsBody.innerHTML = rows.length ? rows.map((row) => `<tr><td>${window.GYMOS_LIVE_DATA.formatDate(String(row.checked_in_at).slice(0, 10))}</td><td>${new Date(row.checked_in_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</td><td>${row.method === "qr" ? "QR" : "Manual"}</td><td>${currentMember.branch}</td></tr>`).join("") : `<tr><td colspan="4" style="text-align:center;padding:18px;color:var(--text-muted)">No visits recorded yet.</td></tr>`;
+                    const paymentsBody = document.querySelector("#ptab-payments tbody");
+                    if (paymentsBody) paymentsBody.innerHTML = paymentRows.length ? paymentRows.map((row) => `<tr><td>${window.GYMOS_LIVE_DATA.formatDate(String(row.paid_at).slice(0, 10))}</td><td>${plansById[currentMember.subscriptions?.find((sub) => sub.id === row.subscription_id)?.plan_id]?.name || "Payment"}</td><td>${row.method}</td><td><strong>${Number(row.amount).toLocaleString()} EGP</strong></td><td>${renderStatusBadge(row.status.charAt(0).toUpperCase() + row.status.slice(1))}</td></tr>`).join("") : `<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--text-muted)">No payments recorded yet.</td></tr>`;
+                }
+
                 if (isDemo) {
                     renderDemoMemberDetails();
                 }
@@ -868,7 +938,7 @@
                 switchView("view-edit-member");
             }
 
-            function saveMemberEdits(e) {
+            async function saveMemberEdits(e) {
                 e.preventDefault();
                 if (!currentMember) return;
                 currentMember.name = document.getElementById("edit-name").value;
@@ -880,13 +950,25 @@
                 const emPhone = document.getElementById("edit-emergency-phone").value.trim();
                 currentMember.emergency = [emName, emPhone].filter(Boolean).join(" · ");
                 currentMember.notes = document.getElementById("edit-notes").value;
-                syncCurrentMemberToDemo();
-                loadMemberProfile();
+                const values = { name: currentMember.name, phone: currentMember.phone, email: currentMember.email, dob: currentMember.dob, gender: currentMember.gender, emergencyName: emName, emergencyPhone: emPhone, notes: currentMember.notes };
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    syncCurrentMemberToDemo();
+                } else {
+                    try {
+                        const saved = await window.GYMOS_LIVE_DATA.updateMember(currentMember.dbId, values);
+                        currentMember = { ...currentMember, ...saved };
+                    } catch (error) {
+                        console.error("Could not update the real member profile.", error);
+                        alert(window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر حفظ التعديلات." : "Could not save the member changes.");
+                        return;
+                    }
+                }
+                await loadMemberProfile();
                 switchView("view-profile");
             }
 
             function getAvailableActivePlans() {
-                if (window.GYM_PLANS_STORE) {
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && window.GYM_PLANS_STORE) {
                     return window.GYM_PLANS_STORE.getActivePlans();
                 }
                 return (MOCK_DATA.plans || []).filter((p) => p && p.status !== "Hidden");
@@ -992,7 +1074,7 @@
                 }
             }
 
-            function activateSubscription(e) {
+            async function activateSubscription(e) {
                 e.preventDefault();
                 if (!currentMember) return;
                 const plans = getAvailableActivePlans();
@@ -1029,6 +1111,18 @@
                 const payMethod =
                     (document.getElementById("sub-payment-method") && document.getElementById("sub-payment-method").value) || "Cash";
 
+                if (!isDemo) {
+                    try {
+                        await window.GYMOS_LIVE_DATA.sellSubscription({ member: currentMember.id, plan: planName, amount: priceNum, method: payMethod });
+                        await loadMemberProfile();
+                        closeModal("modal-add-sub");
+                    } catch (error) {
+                        console.error("Could not save the real member subscription.", error);
+                        alert(error.message || (window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر تسجيل الاشتراك." : "Could not record the subscription."));
+                    }
+                    return;
+                }
+
                 if (isDemo) {
                     window.GYM_DEMO.updateActiveWorkspace((ws) => {
                         const idx = ws.members.findIndex((m) => m.id === currentMember.id);
@@ -1064,8 +1158,22 @@
                 closeModal("modal-add-sub");
             }
 
-            function confirmFreeze() {
+            async function confirmFreeze() {
                 if (!currentMember) return;
+                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                    const sub = currentMember.subscriptions?.find((item) => item.status === "active");
+                    if (!sub) return;
+                    try {
+                        await window.GYMOS_LIVE_DATA.updateSubscriptionStatus(sub.id, "frozen");
+                        await loadMemberProfile();
+                    } catch (error) {
+                        console.error("Could not freeze subscription.", error);
+                        alert(window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر تجميد الاشتراك." : "Could not freeze the subscription.");
+                        return;
+                    }
+                    closeModal("modal-freeze-member");
+                    return;
+                }
                 currentMember.status = "Frozen";
                 syncCurrentMemberToDemo();
                 loadMemberProfile();
@@ -1073,7 +1181,7 @@
                 switchView("view-profile");
             }
 
-            function confirmDeleteMember(e) {
+            async function confirmDeleteMember(e) {
                 if (!currentMember) return;
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
                     e.preventDefault();
@@ -1081,14 +1189,20 @@
                         ws.members = ws.members.filter((m) => m.id !== currentMember.id);
                     });
                     window.location.href = window.GYM_DEMO.withMode("members.html");
-                } else if (window.GYM_ATTENDANCE_STORE) {
-                    MOCK_DATA.members = MOCK_DATA.members.filter((m) => m.id !== currentMember.id);
-                    window.GYM_ATTENDANCE_STORE.saveMembers(MOCK_DATA.members);
+                } else {
+                    e.preventDefault();
+                    try {
+                        await window.GYMOS_LIVE_DATA.deleteMember(currentMember.dbId);
+                        window.location.href = "members.html";
+                    } catch (error) {
+                        console.error("Could not delete the real member.", error);
+                        alert(window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر حذف العضو. قد تكون له اشتراكات أو دفعات مرتبطة." : "Could not delete this member. They may have linked subscriptions or payments.");
+                    }
                 }
             }
 
-            document.addEventListener("DOMContentLoaded", () => {
-                loadMemberProfile();
+            document.addEventListener("DOMContentLoaded", async () => {
+                await loadMemberProfile();
                 populateSubscriptionPlanOptions();
             });
             document.addEventListener("gym:languagechange", populateSubscriptionPlanOptions);

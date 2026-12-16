@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/internal-router.js"></script>
         <script src="../js/demo-mode.js"></script>
+        <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -346,6 +348,10 @@
         </div>
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
+        <script src="../js/supabase-config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../js/supabase-client.js"></script>
+        <script src="../js/supabase-live-data.js"></script>
         <script>
             let editingPlanIndex = -1;
             let selectedDuration = "1 month";
@@ -371,7 +377,7 @@
 
             function renderPlansTable() {
                 const tbody = document.getElementById("plans-table-body");
-                const plans = window.GYM_PLANS_STORE ? window.GYM_PLANS_STORE.getPlans() : MOCK_DATA.plans;
+                const plans = window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && window.GYM_PLANS_STORE ? window.GYM_PLANS_STORE.getPlans() : MOCK_DATA.plans;
                 MOCK_DATA.plans = plans.slice();
                 const canManage = canManageSubscriptionPlans();
                 if (!plans.length) {
@@ -381,9 +387,9 @@
                     const emptyAr = canManage
                         ? 'لا توجد باقات اشتراك بعد. اضغط «+ إضافة باقة» لإنشاء أول باقة.'
                         : "لا توجد باقات اشتراك مضافة بعد. يجب على مدير الجيم إضافة الباقات أولًا.";
-                    tbody.innerHTML = window.GYM_DEMO
+                    tbody.innerHTML = window.GYM_DEMO && window.GYM_DEMO.isDemoMode()
                         ? window.GYM_DEMO.getEmptyRowHtml(7, emptyEn, emptyAr)
-                        : "";
+                        : `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted)">${window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد باقات مسجلة بعد." : "No plans saved yet."}</td></tr>`;
                     return;
                 }
                 const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
@@ -473,10 +479,10 @@
                 openModal("modal-plan");
             }
 
-            function savePlan(e) {
+            async function savePlan(e) {
                 e.preventDefault();
                 if (!canManageSubscriptionPlans()) return;
-                const plans = window.GYM_PLANS_STORE ? window.GYM_PLANS_STORE.getPlans() : MOCK_DATA.plans.slice();
+                const plans = window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && window.GYM_PLANS_STORE ? window.GYM_PLANS_STORE.getPlans() : MOCK_DATA.plans.slice();
                 const planObj = {
                     id: editingPlanIndex >= 0 && plans[editingPlanIndex] ? plans[editingPlanIndex].id : "PL-0" + (plans.length + 1),
                     name: document.getElementById("plan-name-input").value.trim(),
@@ -488,6 +494,19 @@
                     status: document.getElementById("plan-active-check").checked ? "Active" : "Hidden"
                 };
 
+                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                    try {
+                        const saved = await window.GYMOS_LIVE_DATA.savePlan(planObj);
+                        if (editingPlanIndex >= 0) MOCK_DATA.plans[editingPlanIndex] = saved;
+                        else MOCK_DATA.plans.push(saved);
+                        renderPlansTable();
+                        closeModal("modal-plan");
+                    } catch (error) {
+                        console.error("Could not save plan to Supabase.", error);
+                        alert(window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر حفظ الباقة. تأكد من تشغيل تحديث قاعدة البيانات ثم أعد المحاولة." : "Could not save the plan. Make sure the database migration is applied, then try again.");
+                    }
+                    return;
+                }
                 if (editingPlanIndex >= 0) {
                     plans[editingPlanIndex] = planObj;
                 } else {
@@ -502,9 +521,29 @@
                 closeModal("modal-plan");
             }
 
-            document.addEventListener("DOMContentLoaded", () => {
+            document.addEventListener("DOMContentLoaded", async () => {
                 renderDemoSubscriptionsPage();
                 syncPlanManagementPermissions();
+                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                    try {
+                        const { plans, subscriptions } = await window.GYMOS_LIVE_DATA.loadOperationalData();
+                        MOCK_DATA.plans = plans.map((plan) => ({ id: plan.id, name: plan.name, duration: `${Math.max(1, Math.round(plan.duration_days / 30))} month`, price: Number(plan.price), freezeDays: Number(plan.freeze_days || 0), note: plan.note || "", activeMembers: subscriptions.filter((sub) => sub.plan_id === plan.id && sub.status === "active").length, status: plan.is_active ? "Active" : "Hidden" }));
+                        const now = new Date(); now.setHours(0, 0, 0, 0);
+                        const liveRenewals = subscriptions.filter((sub) => sub.status !== "cancelled").map((sub) => ({ ...sub, days: Math.ceil((new Date(`${sub.ends_on}T00:00:00`) - now) / 86400000) }));
+                        const renewalValues = document.querySelectorAll("#tab-renewals .stat-card .stat-value");
+                        if (renewalValues[0]) renewalValues[0].textContent = String(liveRenewals.filter((sub) => sub.days >= 0 && sub.days <= 7).length);
+                        if (renewalValues[1]) renewalValues[1].textContent = String(liveRenewals.filter((sub) => sub.days < 0).length);
+                        if (renewalValues[2]) renewalValues[2].textContent = String(liveRenewals.filter((sub) => sub.status === "frozen").length);
+                        const renewalBody = document.querySelector("#tab-renewals tbody");
+                        if (renewalBody) renewalBody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text-muted)">${liveRenewals.some((sub) => sub.days <= 14) ? (window.GYM_I18N?.getLanguage() === "ar" ? "افتح صفحة التجديدات لعرض التفاصيل." : "Open Renewals to view the matching subscriptions.") : (window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد اشتراكات قريبة من الانتهاء." : "No subscriptions are nearing renewal.")}</td></tr>`;
+                    } catch (error) {
+                        console.error("Could not load real plans.", error);
+                        MOCK_DATA.plans = [];
+                        document.querySelectorAll("#tab-renewals .stat-card .stat-value").forEach((value) => { value.textContent = "0"; });
+                        const renewalsBody = document.querySelector("#tab-renewals tbody");
+                        if (renewalsBody) renewalsBody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text-muted)">${window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد اشتراكات مسجلة بعد." : "No subscriptions saved yet."}</td></tr>`;
+                    }
+                }
                 renderPlansTable();
             });
             document.addEventListener("gym:languagechange", renderPlansTable);

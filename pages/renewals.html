@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/internal-router.js"></script>
         <script src="../js/demo-mode.js"></script>
+        <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -85,8 +87,12 @@
 
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
+        <script src="../js/supabase-config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../js/supabase-client.js"></script>
+        <script src="../js/supabase-live-data.js"></script>
         <script>
-            const defaultRenewalRows = [
+            const demoRenewalRows = [
                 { id: "M-1088", member: "Salma Adel", plan: "Standard Plan", ends: "30 Nov 2026", price: "450 EGP", status: "Expiring soon" },
                 { id: "M-1093", member: "Menna Samy", plan: "Annual Plan", ends: "2 Dec 2026", price: "4,200 EGP", status: "Expiring soon" },
                 { id: "M-1102", member: "Yara Sami", plan: "6-Month Plan", ends: "5 Dec 2026", price: "2,400 EGP", status: "Expiring soon" },
@@ -95,19 +101,19 @@
                 { id: "M-1004", member: "Huda Ali", plan: "Standard Plan", ends: "10 Nov 2026", price: "450 EGP", status: "Expired" }
             ];
 
-            let renewalRows = defaultRenewalRows;
+            let renewalRows = window.GYM_DEMO && window.GYM_DEMO.isDemoMode() ? demoRenewalRows : [];
             let currentRenewalsTab = "all";
 
             function renderRenewals(list) {
                 const tbody = document.getElementById("renewals-table-body");
                 if (!list || !list.length) {
-                    tbody.innerHTML = window.GYM_DEMO
+                    tbody.innerHTML = window.GYM_DEMO && window.GYM_DEMO.isDemoMode()
                         ? window.GYM_DEMO.getEmptyRowHtml(
                               6,
                               "No memberships expiring or expired yet.",
                               "لا توجد اشتراكات قريبة من الانتهاء أو منتهية بعد."
                           )
-                        : "";
+                        : `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">${window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد اشتراكات مسجلة بعد." : "No subscription records yet."}</td></tr>`;
                     return;
                 }
                 const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
@@ -158,7 +164,7 @@
                 renderRenewals(filtered);
             }
 
-            document.addEventListener("DOMContentLoaded", () => {
+            document.addEventListener("DOMContentLoaded", async () => {
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
                     const ws = window.GYM_DEMO.getActiveWorkspace();
                     if (!ws) {
@@ -182,6 +188,39 @@
                         );
                         stats[2].querySelector(".stat-sub").setAttribute("data-no-translate", "true");
                         stats[2].querySelector(".stat-sub").textContent = "—";
+                    }
+                } else {
+                    try {
+                        const { context, subscriptions, plans } = await window.GYMOS_LIVE_DATA.loadOperationalData();
+                        const subtitle = document.querySelector(".page-header p");
+                        if (subtitle) subtitle.textContent = `${window.GYM_I18N?.getLanguage() === "ar" ? "الاشتراكات القريبة من الانتهاء أو المنتهية" : "Memberships expiring soon or already expired"} · ${context.branch?.name || "—"}`;
+                        const { members } = await window.GYMOS_LIVE_DATA.loadMembers();
+                        const membersById = Object.fromEntries(members.map((member) => [member.dbId, member]));
+                        const plansById = Object.fromEntries(plans.map((plan) => [plan.id, plan]));
+                        const today = new Date(); today.setHours(0, 0, 0, 0);
+                        renewalRows = subscriptions
+                            .filter((sub) => sub.status !== "cancelled")
+                            .map((sub) => {
+                                const member = membersById[sub.member_id];
+                                const plan = plansById[sub.plan_id];
+                                const end = new Date(`${sub.ends_on}T00:00:00`);
+                                const days = Math.ceil((end - today) / 86400000);
+                                return { id: member?.id || "—", member: member?.name || "—", plan: plan?.name || "—", ends: window.GYMOS_LIVE_DATA.formatDate(sub.ends_on), price: `${Number(sub.price).toLocaleString()} EGP`, status: sub.status === "frozen" ? "Frozen" : days < 0 ? "Expired" : days <= 14 ? "Expiring soon" : "Active", days };
+                            })
+                            .filter((sub) => sub.status === "Frozen" || sub.status === "Expired" || sub.status === "Expiring soon");
+                        const stats = document.querySelectorAll(".stat-card");
+                        if (stats.length >= 3) {
+                            stats[0].querySelector(".stat-value").textContent = String(renewalRows.filter((r) => r.status === "Expiring soon" && r.days <= 7).length);
+                            stats[0].querySelector(".stat-sub").textContent = context.branch?.name || "—";
+                            stats[1].querySelector(".stat-value").textContent = String(renewalRows.filter((r) => r.status === "Expiring soon").length);
+                            stats[1].querySelector(".stat-sub").textContent = window.GYM_I18N?.getLanguage() === "ar" ? "من سجلات الاشتراك" : "From saved subscriptions";
+                            stats[2].querySelector(".stat-value").textContent = String(renewalRows.filter((r) => r.status === "Expired").length);
+                            stats[2].querySelector(".stat-sub").textContent = window.GYM_I18N?.getLanguage() === "ar" ? "اشتراكات منتهية" : "Expired subscriptions";
+                        }
+                    } catch (error) {
+                        console.error("Could not load real subscriptions.", error);
+                        renewalRows = [];
+                        document.querySelectorAll(".stat-card .stat-value").forEach((value) => { value.textContent = "0"; });
                     }
                 }
                 renderRenewals(renewalRows);

@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/internal-router.js"></script>
         <script src="../js/demo-mode.js"></script>
+        <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -154,11 +156,11 @@
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Amount (EGP) *</label>
-                                <input type="number" id="new-exp-amount" class="form-control" value="0" min="0" />
+                                <input type="number" id="new-exp-amount" class="form-control" value="" min="0.01" step="0.01" required />
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Date *</label>
-                                <input type="text" id="new-exp-date" class="form-control" value="28 Nov 2026" />
+                                <input type="date" id="new-exp-date" class="form-control" required />
                             </div>
                             <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px">
                                 <span id="new-exp-error" style="font-size: 12px; color: var(--red-text); font-weight: 600"
@@ -235,6 +237,10 @@
 
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
+        <script src="../js/supabase-config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../js/supabase-client.js"></script>
+        <script src="../js/supabase-live-data.js"></script>
         <script>
             const defaultSalaryRows = [
                 { staff: "Omar Tarek", role: "Trainer", period: "Nov 2026", amount: "4,500 EGP", status: "Paid", paidOn: "28 Nov" },
@@ -242,7 +248,7 @@
                 { staff: "Sample Staff C", role: "Trainer", period: "Nov 2026", amount: "4,000 EGP", status: "Pending", paidOn: "—" }
             ];
 
-            let salaryRows = defaultSalaryRows;
+            let salaryRows = window.GYM_DEMO && window.GYM_DEMO.isDemoMode() ? defaultSalaryRows : [];
             let currentSalaryFilter = "all";
 
             function parseExpAmt(val) {
@@ -308,20 +314,20 @@
                 }
 
                 const dateInput = document.getElementById("new-exp-date");
-                if (dateInput && dateInput.value === "28 Nov 2026") {
-                    dateInput.value = window.GYM_DEMO.formatShortDate();
-                }
+                if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
                 const salStaffInput = document.getElementById("rec-sal-staff");
-                if (salStaffInput && salStaffInput.value === "Sample Staff C") {
+                if (salStaffInput) {
                     salStaffInput.value = "";
                     salStaffInput.placeholder = isAr ? "اسم الموظف" : "Staff name";
                 }
+                const salRole = document.getElementById("rec-sal-role");
+                if (salRole && salRole.value === "Trainer") salRole.value = "";
                 const salPeriod = document.getElementById("rec-sal-period");
                 if (salPeriod && salPeriod.value === "Nov 2026") {
-                    salPeriod.value = window.GYM_DEMO.formatShortDate();
+                    salPeriod.value = new Date().toLocaleDateString(isAr ? "ar-EG" : "en-GB", { month: "short", year: "numeric" });
                 }
                 const salAmount = document.getElementById("rec-sal-amount");
-                if (salAmount && salAmount.value === "4000") {
+                if (salAmount) {
                     salAmount.value = "";
                     salAmount.placeholder = "0";
                 }
@@ -355,7 +361,7 @@
                 document.getElementById("new-exp-desc").focus();
             }
 
-            function saveAdminExpense(e) {
+            async function saveAdminExpense(e) {
                 e.preventDefault();
                 const amountVal = Number(document.getElementById("new-exp-amount").value);
                 const errEl = document.getElementById("new-exp-error");
@@ -382,8 +388,15 @@
                     });
                     renderDemoExpensesPage();
                 } else {
-                    const row = `<tr><td>${dateStr.replace(" 2026", "")}</td><td>${cat}</td><td>${desc}</td><td><strong>${amountVal.toLocaleString()} EGP</strong></td><td>Cash</td></tr>`;
-                    document.getElementById("admin-expenses-body").insertAdjacentHTML("afterbegin", row);
+                    try {
+                        const parsedDate = new Date(dateStr);
+                        await window.GYMOS_LIVE_DATA.addExpense({ category: cat, description: desc, amount: amountVal, spentOn: Number.isNaN(parsedDate.getTime()) ? new Date().toISOString().slice(0, 10) : parsedDate.toISOString().slice(0, 10), method: "cash" });
+                        await loadLiveExpenses();
+                    } catch (error) {
+                        console.error("Could not save real expense.", error);
+                        alert(window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر حفظ المصروف. تأكد من تحديث قاعدة البيانات ووجود فرع نشط." : "Could not save the expense. Confirm the migration is applied and your gym has an active branch.");
+                        return;
+                    }
                 }
                 document.getElementById("new-exp-desc").value = "";
                 document.getElementById("new-exp-amount").value = "0";
@@ -429,15 +442,16 @@
                 renderSalaries();
             }
 
-            function saveSalaryRecord(e) {
+            async function saveSalaryRecord(e) {
                 e.preventDefault();
+                const paidOn = window.GYM_DEMO ? window.GYM_DEMO.formatShortDate() : new Date().toISOString().slice(0, 10);
                 const entry = {
                     staff: document.getElementById("rec-sal-staff").value.trim(),
                     role: document.getElementById("rec-sal-role").value.trim(),
                     period: document.getElementById("rec-sal-period").value.trim(),
                     amount: `${Number(document.getElementById("rec-sal-amount").value).toLocaleString()} EGP`,
                     status: "Paid",
-                    paidOn: window.GYM_DEMO ? window.GYM_DEMO.formatShortDate() : "28 Nov"
+                    paidOn
                 };
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
                     window.GYM_DEMO.updateActiveWorkspace((ws) => {
@@ -445,15 +459,57 @@
                     });
                     renderDemoExpensesPage();
                 } else {
-                    salaryRows.unshift(entry);
+                    try {
+                        const parsedDate = new Date(entry.paidOn);
+                        await window.GYMOS_LIVE_DATA.addExpense({ category: "Salary", description: "", staffName: entry.staff, staffRole: entry.role, periodLabel: entry.period, amount: parseExpAmt(entry.amount), spentOn: Number.isNaN(parsedDate.getTime()) ? new Date().toISOString().slice(0, 10) : parsedDate.toISOString().slice(0, 10), method: "cash" });
+                        await loadLiveExpenses();
+                    } catch (error) {
+                        console.error("Could not save salary record.", error);
+                        alert(window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر حفظ سجل الراتب." : "Could not save the salary record.");
+                        return;
+                    }
                 }
                 renderSalaries();
                 e.target.reset();
                 closeModal("modal-record-salary");
             }
 
+            async function loadLiveExpenses() {
+                try {
+                    const { expenses } = await window.GYMOS_LIVE_DATA.loadOperationalData();
+                    const esc = window.GYM_DEMO?.escapeHtml || ((value) => String(value ?? ""));
+                    const body = document.getElementById("admin-expenses-body");
+                    const total = expenses.reduce((sum, expense) => sum + Number(expense.amount), 0);
+                    salaryRows = expenses.filter((expense) => expense.category === "Salary").map((expense) => ({ staff: expense.staff_name, role: expense.staff_role, period: expense.period_label, amount: `${Number(expense.amount).toLocaleString()} EGP`, status: "Paid", paidOn: window.GYMOS_LIVE_DATA.formatDate(expense.spent_on) }));
+                    const stats = document.querySelectorAll("#sec-admin-expenses .stat-card .stat-value");
+                    if (stats[0]) stats[0].textContent = `${total.toLocaleString()} EGP`;
+                    if (stats[1]) stats[1].textContent = `${salaryRows.reduce((sum, row) => sum + parseExpAmt(row.amount), 0).toLocaleString()} EGP`;
+                    if (stats[2]) stats[2].textContent = `${expenses.filter((item) => item.category !== "Equipment" && item.category !== "Salary").reduce((sum, item) => sum + Number(item.amount), 0).toLocaleString()} EGP`;
+                    if (stats[3]) stats[3].textContent = `${expenses.filter((item) => item.category === "Equipment").reduce((sum, item) => sum + Number(item.amount), 0).toLocaleString()} EGP`;
+                    const adminExpenses = expenses.filter((item) => item.category !== "Salary");
+                    body.innerHTML = adminExpenses.length ? adminExpenses.map((expense) => `<tr><td>${window.GYMOS_LIVE_DATA.formatDate(expense.spent_on)}</td><td>${esc(expense.category)}</td><td>${esc(expense.description)}</td><td><strong>${Number(expense.amount).toLocaleString()} EGP</strong></td><td>${esc(expense.method)}</td></tr>`).join("") : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">${window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد مصروفات مسجلة بعد." : "No expenses recorded yet."}</td></tr>`;
+                    const salaryBody = document.getElementById("exp-salaries-body");
+                    if (salaryBody) renderSalaries();
+                } catch (error) {
+                    console.error("Could not load real expenses.", error);
+                    salaryRows = [];
+                    document.querySelectorAll("#sec-admin-expenses .stat-card .stat-value").forEach((value) => { value.textContent = "0 EGP"; });
+                    renderSalaries();
+                    const body = document.getElementById("admin-expenses-body");
+                    if (body) body.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--red-text)">${window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر تحميل المصروفات. شغّل تحديث قاعدة البيانات." : "Could not load expenses. Apply the database migration."}</td></tr>`;
+                }
+            }
+
             document.addEventListener("DOMContentLoaded", () => {
                 renderDemoExpensesPage();
+                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                    salaryRows = [];
+                    const dateInput = document.getElementById("new-exp-date");
+                    if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
+                    const periodInput = document.getElementById("rec-sal-period");
+                    if (periodInput) periodInput.value = new Date().toLocaleDateString(window.GYM_I18N?.getLanguage() === "ar" ? "ar-EG" : "en-GB", { month: "short", year: "numeric" });
+                    loadLiveExpenses();
+                }
                 renderSalaries();
             });
         </script>

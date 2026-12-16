@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/internal-router.js"></script>
         <!-- الجزء الأول: ربط ملفات المشروع والتنسيقات الخاصة بالصفحة -->
         <script src="../js/demo-mode.js"></script>
+        <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
@@ -1978,6 +1980,10 @@
         <!-- الجزء الثامن: سلوك التبويبات والحفظ واللغة والأمان -->
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
+        <script src="../js/supabase-config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script src="../js/supabase-client.js"></script>
+        <script src="../js/supabase-live-data.js"></script>
         <script>
             const SETTINGS_STORAGE_KEY = window.GYM_DEMO
                 ? window.GYM_DEMO.storageKey("gym_settings_data")
@@ -2072,7 +2078,7 @@
                 });
             }
 
-            function saveSettings(event) {
+            async function saveSettings(event) {
                 event.preventDefault();
                 const savedData = getSettingsData();
                 document.querySelectorAll("[data-setting]").forEach((control) => {
@@ -2095,8 +2101,58 @@
                         }
                     });
                     if (typeof renderSidebar === "function") renderSidebar();
+                } else {
+                    try {
+                        const updated = await window.GYMOS_LIVE_DATA.updateGym({
+                            name: document.getElementById("gym-name").value,
+                            managerName: document.getElementById("gym-owner").value.split(" · ")[0],
+                            phone: document.getElementById("gym-phone").value,
+                            contactNumbers: document.getElementById("gym-phone").value.split("·").map((value) => value.trim()).filter(Boolean)
+                        });
+                        document.getElementById("gym-name").value = updated.name;
+                        document.getElementById("gym-owner").value = `${updated.manager_name || ""} · ${document.getElementById("gym-owner").value.split(" · ").at(-1)}`;
+                        const liveValues = { gymName: updated.name, gymPhone: (updated.contact_numbers || []).join(" · ") };
+                        for (const [key, value] of Object.entries(liveValues)) savedData[key] = value;
+                        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(savedData));
+                    } catch (error) {
+                        console.error("Could not save gym profile.", error);
+                        const isAr = window.GYM_I18N?.getLanguage() === "ar";
+                        alert(isAr ? "تعذّر حفظ بيانات الجيم. راجع صلاحيات الحساب والاتصال." : "Could not save gym details. Check your account permissions and connection.");
+                        return;
+                    }
                 }
                 showSaveToast();
+            }
+
+            async function loadLiveGymSettings() {
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) return;
+                try {
+                    const { context } = await window.GYMOS_LIVE_DATA.getContext();
+                    const name = document.getElementById("gym-name");
+                    const owner = document.getElementById("gym-owner");
+                    const phone = document.getElementById("gym-phone");
+                    const email = document.getElementById("gym-email");
+                    const address = document.getElementById("gym-address");
+                    if (name) { name.value = context.gym.name || ""; name.dataset.userEdited = "true"; }
+                    if (owner) owner.value = `${context.gym.manager_name || ""} · ${context.membership.staff_code || "OWNER"}`;
+                    if (phone) phone.value = (context.gym.contact_numbers || []).join(" · ") || context.gym.phone || "";
+                    if (email) email.value = context.user.email || "";
+                    if (address) { address.value = context.branch?.address || ""; address.dataset.userEdited = "true"; }
+                    ["gym-name", "gym-owner", "gym-phone", "gym-email", "gym-address"].forEach((id) => document.getElementById(id)?.setAttribute("data-no-translate", "true"));
+                    const logoMark = document.querySelector(".logo-mark");
+                    if (logoMark) logoMark.textContent = String(context.gym.name || "GY").trim().split(/\s+/).filter(Boolean).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+
+                    const grid = document.getElementById("branch-grid");
+                    if (grid) {
+                        const esc = window.GYM_DEMO?.escapeHtml || ((value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]));
+                        grid.innerHTML = context.branches.length ? context.branches.map((branch) => `<article class="branch-card"><div class="branch-card-heading"><h3 data-no-translate="true">${esc(branch.name)}</h3><span class="open-badge">${window.GYM_I18N?.getLanguage() === "ar" ? "نشط" : "Active"}</span></div><p data-no-translate="true">${esc(branch.address || "—")}</p></article>`).join("") : `<p>${window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد فروع نشطة." : "No active branches."}</p>`;
+                    }
+                } catch (error) {
+                    console.error("Could not load live gym settings.", error);
+                    ["gym-name", "gym-owner", "gym-phone", "gym-email", "gym-address"].forEach((id) => { const control = document.getElementById(id); if (control) control.value = ""; });
+                    const grid = document.getElementById("branch-grid");
+                    if (grid) grid.innerHTML = `<p>${window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر تحميل بيانات الفروع." : "Could not load branch data."}</p>`;
+                }
             }
 
             function cancelSettings(form) {
@@ -2501,6 +2557,10 @@
             }
 
             document.addEventListener("gym:languagechange", updateLanguageButtons);
+            document.addEventListener("gym:membershiploaded", (event) => {
+                const roleId = event.detail?.roleId || localStorage.getItem(USER_ROLE_STORAGE_KEY) || "OWN-01";
+                applySettingsTabAccess(MOCK_DATA.roles?.[roleId]);
+            });
             document.addEventListener("DOMContentLoaded", () => {
                 const deletePhrase = document.getElementById("delete-account-phrase");
                 const deleteButton = document.getElementById("delete-account-button");
@@ -2541,6 +2601,7 @@
                 updatePasswordPlaceholder();
                 updateLanguageButtons();
                 updateAppearanceOptions();
+                loadLiveGymSettings();
             });
 
             function updateSettingsLanguageValues() {
