@@ -221,6 +221,27 @@
             .signup-confirmation-state .btn {
                 width: 100%;
             }
+            .signup-confirmation-new-account {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 100%;
+                min-height: 44px;
+                margin: 8px 0 10px;
+                padding: 10px 14px;
+                border: 1px solid var(--border-color);
+                border-radius: var(--radius-sm);
+                background: var(--bg-main);
+                color: var(--primary-btn);
+                cursor: pointer;
+                font-size: 13px;
+                font-weight: 700;
+                transition: background 0.2s, border-color 0.2s;
+            }
+            .signup-confirmation-new-account:hover {
+                border-color: var(--primary-btn);
+                background: var(--card-bg);
+            }
             .signup-confirmation-state .btn:disabled {
                 cursor: not-allowed;
                 opacity: 0.65;
@@ -301,6 +322,9 @@
                 <p id="signup-confirmation-message"></p>
                 <button type="button" class="btn btn-primary" id="signup-resend-btn" disabled onclick="handleResendConfirmation()">
                     إعادة إرسال رابط التأكيد
+                </button>
+                <button type="button" class="signup-confirmation-new-account" id="signup-confirmation-new-account" onclick="returnToSignupForm()">
+                    إنشاء حساب جديد
                 </button>
                 <p id="signup-resend-status" role="status"></p>
             </section>
@@ -440,6 +464,7 @@
 
                 const loginHref = isDemo ? "login.html?mode=demo" : "login.html";
                 const signupHref = isDemo ? "signup.html?mode=demo" : "signup.html";
+                const newAccountButton = document.getElementById("signup-confirmation-new-account");
                 const backHomeBtn = document.getElementById("signup-back-home-btn");
                 const backHomeLabel = document.getElementById("signup-back-home-label");
                 if (backHomeBtn) backHomeBtn.href = isDemo ? "index.html?mode=demo" : "index.html";
@@ -449,6 +474,9 @@
                 document.getElementById("tab-login-link").href = loginHref;
                 document.getElementById("tab-signup-link").href = signupHref;
                 document.getElementById("footer-login-link").href = loginHref;
+                if (newAccountButton) {
+                    newAccountButton.textContent = isAr ? "إنشاء حساب جديد" : "Sign up with a new account";
+                }
 
                 const demoBanner = document.getElementById("signup-demo-banner");
                 if (isDemo) {
@@ -680,6 +708,37 @@
             function restorePendingSignupConfirmation() {
                 const email = localStorage.getItem(SIGNUP_PENDING_EMAIL_KEY);
                 if (email) showSignupConfirmation(email, false);
+            }
+
+            function returnToSignupForm() {
+                const form = document.getElementById("gym-signup-form");
+                const contacts = document.getElementById("gym-contacts-container");
+                if (resendCountdownInterval) window.clearInterval(resendCountdownInterval);
+                resendCountdownInterval = null;
+                pendingConfirmationEmail = "";
+                localStorage.removeItem(SIGNUP_PENDING_EMAIL_KEY);
+
+                document.getElementById("signup-confirmation-state").hidden = true;
+                document.body.classList.remove("signup-confirmation-mode");
+                form.reset();
+                delete form.dataset.keepSubmitLocked;
+                delete form.dataset.submitting;
+
+                const submitButton = document.getElementById("signup-submit-btn");
+                submitButton.disabled = false;
+                submitButton.classList.remove("is-loading");
+                submitButton.removeAttribute("aria-busy");
+                delete submitButton.dataset.previousDisabled;
+
+                const contactRows = Array.from(contacts.querySelectorAll(".contact-row"));
+                contactRows.slice(1).forEach((row) => row.remove());
+                contactRows[0]?.querySelectorAll("input").forEach((input) => { input.value = ""; });
+
+                document.getElementById("signup-resend-status").textContent = "";
+                showSignupError("");
+                showSignupSuccess("");
+                syncSignupCopy();
+                document.getElementById("signup-gym-name").focus();
             }
 
             function goToOwnerDashboard(email) {
