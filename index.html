@@ -14,6 +14,10 @@
 
         <!-- Main Stylesheet -->
         <script src="js/demo-mode.js"></script>
+        <script defer src="./js/supabase-config.js"></script>
+        <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+        <script defer src="./js/supabase-client.js"></script>
+        <script defer src="./js/platform-count.js"></script>
         <link rel="stylesheet" href="assets/styles.css" />
     </head>
     <body>
@@ -94,7 +98,7 @@
                     <div class="platform-count__copy">
                         <span class="platform-count__eyebrow" id="platformCountEyebrow">GYMOS PLATFORM</span>
                         <div class="platform-count__main">
-                            <span class="platform-count__number" id="platformCountNumber">1</span>
+                            <span class="platform-count__number" id="platformCountNumber" aria-live="polite" aria-busy="true">—</span>
                             <div>
                                 <h2>Gyms subscribed</h2>
                                 <p id="platformCountDesc">Growing stronger with GymOS</p>
@@ -446,7 +450,10 @@
 
                     const demoStore = window.GYM_DEMO.getStore();
                     const demoCount = demoStore.accounts.length;
-                    if (countNum) countNum.textContent = String(demoCount);
+                    if (countNum) {
+                        countNum.textContent = String(demoCount);
+                        countNum.setAttribute("aria-busy", "false");
+                    }
                     if (countEyebrow) countEyebrow.textContent = "DEMO MODE WORKSPACE";
                     if (countDesc) {
                         countDesc.textContent =

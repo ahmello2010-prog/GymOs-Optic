@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="js/form-validation.js"></script>
         <script src="./js/demo-mode.js"></script>
         <script src="./js/i18n.js"></script>
+        <script src="./js/button-loading.js"></script>
         <script src="./js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -198,6 +200,45 @@
                 font-weight: 600;
                 text-align: start;
             }
+            .signup-confirmation-state {
+                margin: 14px 0;
+                padding: 16px;
+                border: 1px solid rgba(30, 160, 105, 0.35);
+                border-radius: var(--radius-sm);
+                background: rgba(30, 160, 105, 0.1);
+                text-align: center;
+            }
+            .signup-confirmation-state[hidden] {
+                display: none !important;
+            }
+            .signup-confirmation-state p {
+                margin: 0 0 14px;
+                color: var(--text-dark);
+                font-size: 14px;
+                line-height: 1.7;
+                font-weight: 700;
+            }
+            .signup-confirmation-state .btn {
+                width: 100%;
+            }
+            .signup-confirmation-state .btn:disabled {
+                cursor: not-allowed;
+                opacity: 0.65;
+            }
+            .signup-confirmation-state #signup-resend-status {
+                margin: 10px 0 0;
+                font-size: 12.5px;
+                font-weight: 600;
+            }
+            body.signup-confirmation-mode .auth-mode-tabs,
+            body.signup-confirmation-mode .signup-head,
+            body.signup-confirmation-mode #signup-error,
+            body.signup-confirmation-mode #signup-success,
+            body.signup-confirmation-mode #gym-signup-form,
+            body.signup-confirmation-mode .signup-footer,
+            body.signup-confirmation-mode .demo-banner {
+                display: none !important;
+            }
             .signup-footer {
                 margin-top: 14px;
                 padding-top: 12px;
@@ -256,8 +297,15 @@
 
             <div id="signup-error" class="signup-error" role="alert"></div>
             <div id="signup-success" class="signup-success" role="status"></div>
+            <section id="signup-confirmation-state" class="signup-confirmation-state" aria-live="polite" hidden>
+                <p id="signup-confirmation-message"></p>
+                <button type="button" class="btn btn-primary" id="signup-resend-btn" disabled onclick="handleResendConfirmation()">
+                    إعادة إرسال رابط التأكيد
+                </button>
+                <p id="signup-resend-status" role="status"></p>
+            </section>
 
-            <form id="gym-signup-form" onsubmit="handleGymSignup(event)">
+            <form id="gym-signup-form" onsubmit="runWithButtonLoading(event, () => handleGymSignup(event))">
                 <div class="signup-grid">
                     <div class="form-group">
                         <label class="form-label" for="signup-gym-name" id="lbl-gym-name">اسم الجيم *</label>
@@ -358,7 +406,7 @@
                     هناك بيانات أخرى يُرجى تجهيزها من صفحة الإعدادات الخاصة بك.
                 </div>
 
-                <button type="submit" class="btn btn-primary w-100" id="signup-submit-btn">
+                <button type="submit" class="btn btn-primary w-100" id="signup-submit-btn" data-loading-label-ar="جارٍ إنشاء الحساب..." data-loading-label-en="Creating account...">
                     إنشاء مساحة العمل والدخول
                 </button>
             </form>
@@ -374,6 +422,12 @@
         <script src="./js/supabase-client.js"></script>
         <script src="./js/supabase-workspace.js"></script>
         <script>
+            const SIGNUP_RESEND_COOLDOWN_MS = 60_000;
+            const SIGNUP_PENDING_EMAIL_KEY = "gym_signup_pending_email_v1";
+            const SIGNUP_RESEND_UNTIL_KEY = "gym_signup_resend_until_v1";
+            let pendingConfirmationEmail = "";
+            let resendCountdownInterval = null;
+
             function isArabicUI() {
                 return !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
             }
@@ -460,6 +514,7 @@
                     ? "لديك حساب بالفعل؟ "
                     : "Already have an account? ";
                 document.getElementById("footer-login-link").textContent = isAr ? "تسجيل الدخول (Log in)" : "Log in";
+                if (pendingConfirmationEmail) renderResendButton();
             }
 
             function addContactField() {
@@ -488,11 +543,148 @@
                 el.style.display = msg ? "block" : "none";
             }
 
-            function goToOwnerWorkspace(membership, email) {
+            function signupAuthErrorMessage(error, isAr) {
+                const code = String(error?.code || "").toLowerCase();
+                const message = String(error?.message || "").toLowerCase();
+                if (["user_already_exists", "email_exists", "identity_already_exists"].includes(code) || /already registered|already exists/.test(message)) {
+                    return isAr
+                        ? "هذا البريد الإلكتروني مستخدم بالفعل. أكّد الحساب السابق أو سجّل الدخول به، أو استخدم بريدًا إلكترونيًا آخر."
+                        : "This email is already registered. Confirm or sign in to the existing account, or use a different email address.";
+                }
+                if (code === "weak_password") {
+                    return isAr
+                        ? "كلمة المرور لا تحقق متطلبات الأمان في المشروع. جرّب كلمة مرور أطول وتحتوي على أحرف وأرقام."
+                        : "The password does not meet this project's security requirements. Try a longer password with letters and numbers.";
+                }
+                if (code === "over_email_send_rate_limit") {
+                    return isAr
+                        ? "تم بلوغ حد إرسال رسائل التأكيد. انتظر قبل المحاولة مرة أخرى؛ خدمة Supabase الافتراضية تسمح بعدد محدود من الرسائل."
+                        : "The confirmation email limit was reached. Wait before trying again; Supabase's default email service has a low send limit.";
+                }
+                if (code === "over_request_rate_limit") {
+                    return isAr
+                        ? "تم إرسال طلبات تسجيل كثيرة خلال وقت قصير. انتظر بضع دقائق ثم حاول مرة أخرى."
+                        : "Too many signup requests were sent in a short time. Wait a few minutes and try again.";
+                }
+                if (code === "email_address_not_authorized") {
+                    return isAr
+                        ? "إرسال البريد غير مفعّل لهذا العنوان في إعدادات SMTP الحالية في Supabase."
+                        : "Email delivery is not enabled for this address with the current Supabase SMTP settings.";
+                }
+                if (code === "email_address_invalid") {
+                    return isAr
+                        ? "صيغة البريد غير مقبولة لدى Supabase. راجع البريد أو جرّب عنوانًا حقيقيًا آخر."
+                        : "Supabase rejected this email address. Check it or try another valid email address.";
+                }
+                if (["signup_disabled", "email_provider_disabled"].includes(code)) {
+                    return isAr
+                        ? "إنشاء الحسابات بالبريد متوقف في Supabase. فعّل التسجيل عبر البريد من إعدادات Authentication."
+                        : "Email signups are disabled in Supabase. Enable email signups in Authentication settings.";
+                }
+                if (code === "captcha_failed") {
+                    return isAr
+                        ? "تعذر التحقق الأمني من طلب التسجيل. حدّث الصفحة وحاول مرة أخرى."
+                        : "The signup security check failed. Reload the page and try again.";
+                }
+                return isAr
+                    ? `تعذّر إنشاء الحساب${code ? ` (${code})` : ""}. راجع إعدادات Authentication في Supabase أو افتح Console لمعرفة التفاصيل.`
+                    : `Could not create the account${code ? ` (${code})` : ""}. Check Supabase Authentication settings or the browser Console for details.`;
+            }
+
+            function showSignupConfirmation(email, isNewSignup = false) {
+                pendingConfirmationEmail = String(email || "").trim().toLowerCase();
+                if (!pendingConfirmationEmail) return;
+                localStorage.setItem(SIGNUP_PENDING_EMAIL_KEY, pendingConfirmationEmail);
+                if (isNewSignup || !localStorage.getItem(SIGNUP_RESEND_UNTIL_KEY)) {
+                    localStorage.setItem(SIGNUP_RESEND_UNTIL_KEY, String(Date.now() + SIGNUP_RESEND_COOLDOWN_MS));
+                }
+
+                const isAr = isArabicUI();
+                document.getElementById("signup-confirmation-message").textContent = isAr
+                    ? `تم إنشاء الحساب. افتح رسالة التأكيد التي أرسلناها إلى ${pendingConfirmationEmail}، ثم سجّل الدخول.`
+                    : `Account created. Open the confirmation email sent to ${pendingConfirmationEmail}, then sign in.`;
+                document.getElementById("signup-confirmation-state").hidden = false;
+                document.getElementById("signup-error").textContent = "";
+                document.getElementById("signup-error").style.display = "none";
+                document.getElementById("gym-signup-form").reset();
+                document.body.classList.add("signup-confirmation-mode");
+                renderResendButton();
+                startResendCountdown();
+            }
+
+            function startResendCountdown() {
+                if (resendCountdownInterval) window.clearInterval(resendCountdownInterval);
+                resendCountdownInterval = window.setInterval(renderResendButton, 1000);
+                renderResendButton();
+            }
+
+            function renderResendButton() {
+                const button = document.getElementById("signup-resend-btn");
+                if (!button) return;
+                const isAr = isArabicUI();
+                const resendAt = Number(localStorage.getItem(SIGNUP_RESEND_UNTIL_KEY) || 0);
+                const secondsLeft = Math.max(0, Math.ceil((resendAt - Date.now()) / 1000));
+                button.disabled = secondsLeft > 0 || button.dataset.submitting === "true";
+                button.textContent = secondsLeft > 0
+                    ? (isAr ? `إعادة إرسال رابط التأكيد بعد ${secondsLeft} ثانية` : `Resend confirmation link in ${secondsLeft}s`)
+                    : (isAr ? "إعادة إرسال رابط التأكيد" : "Resend confirmation link");
+                if (secondsLeft === 0 && resendCountdownInterval) {
+                    window.clearInterval(resendCountdownInterval);
+                    resendCountdownInterval = null;
+                }
+            }
+
+            async function handleResendConfirmation() {
+                const button = document.getElementById("signup-resend-btn");
+                const status = document.getElementById("signup-resend-status");
+                const isAr = isArabicUI();
+                const allowedAt = Number(localStorage.getItem(SIGNUP_RESEND_UNTIL_KEY) || 0);
+                if (button.dataset.submitting === "true" || Date.now() < allowedAt) {
+                    renderResendButton();
+                    return;
+                }
+
+                button.dataset.submitting = "true";
+                button.disabled = true;
+                button.setAttribute("aria-busy", "true");
+                button.innerHTML = `<span class="button-spinner" aria-hidden="true"></span><span>${isAr ? "جارٍ إرسال رابط التأكيد..." : "Sending confirmation link..."}</span>`;
+                status.textContent = "";
+                try {
+                    const client = window.GYMOS_SUPABASE_CLIENT;
+                    if (!client) throw new Error("Supabase is not available.");
+                    const { error } = await client.auth.resend({
+                        type: "signup",
+                        email: pendingConfirmationEmail,
+                        options: { emailRedirectTo: `${window.location.origin}/login.html?complete=1` }
+                    });
+                    if (error) throw error;
+
+                    localStorage.setItem(SIGNUP_RESEND_UNTIL_KEY, String(Date.now() + SIGNUP_RESEND_COOLDOWN_MS));
+                    startResendCountdown();
+                    status.textContent = isAr
+                        ? `تم إرسال رابط التأكيد مرة أخرى إلى ${pendingConfirmationEmail}.`
+                        : `A new confirmation link was sent to ${pendingConfirmationEmail}.`;
+                } catch (error) {
+                    console.error("Could not resend the signup confirmation email.", error);
+                    status.textContent = isAr
+                        ? `تعذّر إرسال رابط التأكيد. ${error.message || "حاول مرة أخرى."}`
+                        : `Could not resend the confirmation link. ${error.message || "Please try again."}`;
+                } finally {
+                    button.removeAttribute("aria-busy");
+                    delete button.dataset.submitting;
+                    renderResendButton();
+                    if (!button.disabled && resendCountdownInterval) window.clearInterval(resendCountdownInterval);
+                }
+            }
+
+            function restorePendingSignupConfirmation() {
+                const email = localStorage.getItem(SIGNUP_PENDING_EMAIL_KEY);
+                if (email) showSignupConfirmation(email, false);
+            }
+
+            function goToOwnerDashboard(email) {
                 localStorage.setItem("gym_active_account_email", String(email || "").trim().toLowerCase());
                 localStorage.setItem("gym_user_role", "OWN-01");
-                localStorage.setItem("gym_active_id", membership.gym_id);
-                if (membership.branch_id) localStorage.setItem("gym_active_branch_id", membership.branch_id);
                 window.location.href = "pages/dashboard.html";
             }
 
@@ -588,11 +780,6 @@
                 }
 
                 const submitButton = document.getElementById("signup-submit-btn");
-                const originalButtonText = submitButton?.textContent || "";
-                if (submitButton) {
-                    submitButton.disabled = true;
-                    submitButton.textContent = isAr ? "جارٍ إنشاء الحساب..." : "Creating account...";
-                }
 
                 try {
                     const { data, error } = await client.auth.signUp({
@@ -612,39 +799,22 @@
                     });
 
                     if (error) {
-                        const duplicate = error.code === "user_already_exists" || /already registered|already exists/i.test(error.message || "");
-                        showSignupError(
-                            duplicate
-                                ? isAr
-                                    ? "هذا البريد الإلكتروني مسجّل بالفعل. سجّل الدخول من صفحة Log in."
-                                    : "This email is already registered. Please sign in."
-                                : isAr
-                                  ? "تعذّر إنشاء الحساب. راجع البريد الإلكتروني وكلمة المرور وحاول مرة أخرى."
-                                  : "Could not create the account. Check the email and password and try again."
-                        );
+                        console.error("Supabase signup rejected the request:", {
+                            code: error.code,
+                            status: error.status,
+                            message: error.message
+                        });
+                        showSignupError(signupAuthErrorMessage(error, isAr));
                         return;
                     }
 
                     if (data.session && data.user) {
-                        const workspace = await window.GYMOS_WORKSPACE.ensureOwnerWorkspace(data.user);
-                        if (!workspace.ok) {
-                            showSignupError(workspaceSetupErrorMessage(isAr, workspace.message));
-                            console.error("GymOS owner workspace setup failed:", workspace.message);
-                            return;
-                        }
-                        goToOwnerWorkspace(workspace.membership, email);
+                        goToOwnerDashboard(email);
                         return;
                     }
 
-                    showSignupSuccess(
-                        isAr
-                            ? `تم إنشاء الحساب. افتح رسالة التأكيد التي أرسلناها إلى ${email}، ثم سجّل الدخول.`
-                            : `Account created. Open the confirmation email sent to ${email}, then sign in.`
-                    );
-                    if (submitButton) {
-                        submitButton.disabled = true;
-                        submitButton.textContent = isAr ? "تم إرسال التأكيد" : "Confirmation sent";
-                    }
+                    if (submitButton) document.getElementById("gym-signup-form").dataset.keepSubmitLocked = "true";
+                    showSignupConfirmation(email, true);
                 } catch (error) {
                     showSignupError(
                         isAr
@@ -652,15 +822,13 @@
                             : "A connection problem interrupted sign up. Check your internet and try again."
                     );
                     console.error("GymOS sign-up failed:", error);
-                } finally {
-                    if (submitButton && !document.getElementById("signup-success").textContent) {
-                        submitButton.disabled = false;
-                        submitButton.textContent = originalButtonText;
-                    }
                 }
             }
 
-            document.addEventListener("DOMContentLoaded", syncSignupCopy);
+            document.addEventListener("DOMContentLoaded", () => {
+                syncSignupCopy();
+                restorePendingSignupConfirmation();
+            });
             document.addEventListener("gym:languagechange", syncSignupCopy);
         </script>
     </body>

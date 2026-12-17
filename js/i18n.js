@@ -288,6 +288,15 @@
         "Add withdrawal": "إضافة مسحوبات",
         "Pay salary": "دفع راتب",
         "Record a payment": "تسجيل دفعة",
+        "Collect an outstanding balance": "تحصيل رصيد مستحق",
+        "Collect balance": "تحصيل رصيد",
+        "Collect payment": "تحصيل الدفعة",
+        "Subscription with balance due": "اشتراك عليه رصيد مستحق",
+        "Collect money owed on existing subscriptions here. Add or renew a subscription from the member profile.": "حصّل هنا المبالغ المستحقة على الاشتراكات القائمة. أضف الاشتراك أو جدّده من ملف العضو.",
+        "Add or renew a subscription from the member profile.": "أضف الاشتراك أو جدّده من ملف العضو.",
+        "Amount paid now (EGP)": "المبلغ المدفوع الآن (جنيه)",
+        "Balance after first payment: ": "المتبقي بعد الدفعة الأولى: ",
+        "Balance after this payment": "الرصيد بعد هذه الدفعة",
         "Save changes": "حفظ التغييرات",
         "Edit member": "تعديل بيانات العضو",
         "Edit plan": "تعديل الباقة",
@@ -374,7 +383,6 @@
     });
 
     const originalText = new WeakMap();
-    const originalInputValues = new WeakMap();
     let runtimeKey = 0;
     let sourceDocumentTitle = null;
 
@@ -408,6 +416,10 @@
         }).replace(/\u0000(\d+)\u0000/g, (_match, index) => protectedCodes[Number(index)]);
     }
 
+    function shouldSkipTranslation(element) {
+        return Boolean(element && element.closest('[translate="no"], [data-no-translate]'));
+    }
+
     function translatePage() {
         const language = getLanguage();
         document.documentElement.lang = language;
@@ -416,6 +428,7 @@
         if (sourceDocumentTitle) document.title = translate(sourceDocumentTitle, language);
 
         document.querySelectorAll("[data-i18n]").forEach((element) => {
+            if (shouldSkipTranslation(element)) return;
             if (element.dataset.i18n.startsWith("auto-")) return;
             const value = translate(element.dataset.i18n, language);
             if (element.hasAttribute("data-i18n-html")) {
@@ -426,44 +439,31 @@
         });
 
         document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
+            if (shouldSkipTranslation(element)) return;
             element.placeholder = translate(element.dataset.i18nPlaceholder, language);
         });
 
         document.querySelectorAll("[data-i18n-title]").forEach((element) => {
+            if (shouldSkipTranslation(element)) return;
             element.title = translate(element.dataset.i18nTitle, language);
         });
 
         document.querySelectorAll("[title]:not([data-i18n-title])").forEach((element) => {
+            if (shouldSkipTranslation(element)) return;
             if (!element.dataset.i18nTitle) element.dataset.i18nTitle = element.title;
             element.title = translate(element.dataset.i18nTitle, language);
         });
 
         document.querySelectorAll("[aria-label]").forEach((element) => {
+            if (shouldSkipTranslation(element)) return;
             if (!element.dataset.i18nAriaLabel) element.dataset.i18nAriaLabel = element.getAttribute("aria-label");
             element.setAttribute("aria-label", translate(element.dataset.i18nAriaLabel, language));
         });
 
         document.querySelectorAll("[alt]").forEach((element) => {
+            if (shouldSkipTranslation(element)) return;
             if (!element.dataset.i18nAlt) element.dataset.i18nAlt = element.getAttribute("alt");
             element.setAttribute("alt", translate(element.dataset.i18nAlt, language));
-        });
-
-        document.querySelectorAll("[data-i18n-value]").forEach((element) => {
-            if (!element.dataset.i18nValue.startsWith("auto-value-")) {
-                element.value = translate(element.dataset.i18nValue, language);
-            }
-        });
-
-        document.querySelectorAll('input:not([type="password"]):not([type="email"]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"])').forEach((element) => {
-            if (element.closest("[data-no-translate]")) return;
-            if (element.hasAttribute("data-i18n-value") && !element.dataset.i18nValue.startsWith("auto-value-")) return;
-            if (!/[A-Za-z]/.test(element.value) || document.activeElement === element) return;
-            if (!originalInputValues.has(element)) originalInputValues.set(element, element.value);
-            const source = originalInputValues.get(element);
-            if (!element.hasAttribute("data-i18n-value")) {
-                element.dataset.i18nValue = `auto-value-${++runtimeKey}`;
-            }
-            element.value = language === "ar" ? translate(source, language) : source;
         });
 
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
@@ -472,7 +472,7 @@
                 if (!node.nodeValue.trim() || ["SCRIPT", "STYLE", "NOSCRIPT"].includes(parentTag)) {
                     return NodeFilter.FILTER_REJECT;
                 }
-                if (node.parentElement && node.parentElement.closest("[data-no-translate]")) {
+                if (shouldSkipTranslation(node.parentElement)) {
                     return NodeFilter.FILTER_REJECT;
                 }
                 return NodeFilter.FILTER_ACCEPT;
@@ -496,6 +496,7 @@
         }
 
         document.querySelectorAll("[placeholder]").forEach((element) => {
+            if (shouldSkipTranslation(element)) return;
             if (!element.hasAttribute("data-i18n-placeholder")) {
                 element.dataset.i18nPlaceholder = element.getAttribute("placeholder");
             }
@@ -513,12 +514,6 @@
 
     function setLanguage(language) {
         const selectedLanguage = language === "ar" ? "ar" : "en";
-        document.querySelectorAll('input:not([type="password"]):not([type="email"]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"])').forEach((element) => {
-            if (originalInputValues.has(element)) {
-                const expectedValue = translate(originalInputValues.get(element), getLanguage());
-                if (element.value !== expectedValue) originalInputValues.set(element, element.value);
-            }
-        });
         const rawKey = isPlatformAdminPage() ? "gym_admin_lang" : "gym_lang";
         const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey(rawKey) : rawKey;
         localStorage.setItem(key, selectedLanguage);
@@ -528,12 +523,6 @@
 
     window.GYM_I18N = { translations, getLanguage, translate, translatePage, getInitials, setLanguage };
     window.setGymLanguage = setLanguage;
-    document.addEventListener("input", (event) => {
-        if (event.target instanceof HTMLInputElement && originalInputValues.has(event.target)) {
-            originalInputValues.set(event.target, event.target.value);
-        }
-    });
-
     // اضبط الاتجاه فوراً في الرأس، ثم ترجم المحتوى بعد اكتمال بناء الصفحة.
     const initialLanguage = getLanguage();
     document.documentElement.lang = initialLanguage;

@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
     <head>
         <script src="../js/internal-router.js"></script>
+        <script src="../js/form-validation.js"></script>
         <script src="../js/demo-mode.js"></script>
         <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
@@ -52,11 +53,10 @@
                     <div>
                         <h1>Payments</h1>
                         <p>
-                            Every payment recorded at the desk, in the app or online. Only IDs with payments access see
-                            this page.
+                            Collect money owed on existing subscriptions here. Add or renew a subscription from the member profile.
                         </p>
                     </div>
-                    <button class="btn btn-primary" onclick="openModal('modal-record-payment')">Record payment</button>
+                    <button class="btn btn-primary" onclick="openQuickRecord('')">Collect balance</button>
                 </div>
 
                 <div class="stats-grid-3">
@@ -183,7 +183,7 @@
                         <h1 style="margin-top: 6px">Outstanding balances</h1>
                         <p>Members who still owe money. Follow up before the subscription runs out.</p>
                     </div>
-                    <button class="btn btn-primary" onclick="openModal('modal-record-payment')">Record payment</button>
+                    <button class="btn btn-primary" onclick="openQuickRecord('')">Collect balance</button>
                 </div>
 
                 <div class="stats-grid-3">
@@ -427,21 +427,14 @@
 
         <!-- النافذة المنبثقة: تسجيل دفعة جديدة (صور 35 و 47) -->
         <div id="modal-record-payment" class="modal-overlay">
-            <div class="modal-box">
-                <h2 style="margin-bottom: 4px">Record a payment</h2>
-                <p id="rec-modal-subtitle" style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px">
-                    Mariam Hassan · 01X 8842 5910 · 3-Month Plan
-                </p>
+            <div class="modal-box modal-box--wide">
+                <h2 style="margin-bottom: 4px">Collect an outstanding balance</h2>
+                <p id="rec-modal-subtitle" style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px"></p>
 
-                <form onsubmit="saveNewPayment(event)">
+                <form onsubmit="runWithButtonLoading(event, () => saveNewPayment(event))">
                     <div class="form-group">
-                        <label class="form-label">Member</label>
-                        <input
-                            type="text"
-                            id="rec-member-name"
-                            class="form-control"
-                            value="Mariam Hassan · 01X 8842 5910"
-                            required />
+                        <label class="form-label">Subscription with balance due</label>
+                        <select id="rec-subscription" class="form-control" onchange="updateBalancePreview()" required></select>
                     </div>
 
                     <div class="two-col">
@@ -451,44 +444,24 @@
                                 type="number"
                                 id="rec-amount"
                                 class="form-control"
-                                value="1200"
+                                min="0.01"
+                                max="9999999999.99"
+                                step="0.01"
                                 oninput="updateBalancePreview()"
                                 required />
                         </div>
-                        <div class="form-group">
-                            <label class="form-label">Payment Date</label>
-                            <input type="text" id="rec-date" class="form-control" value="27 Nov 2026" required />
-                        </div>
+                        <div class="form-group" id="rec-due-hint" style="align-self:end;color:var(--text-muted);font-size:13px"></div>
                     </div>
 
                     <label class="form-label">Method</label>
                     <div class="method-pills">
                         <div class="method-opt selected" onclick="selectPayMethod(this, 'Cash')">Cash</div>
                         <div class="method-opt" onclick="selectPayMethod(this, 'Card')">Card</div>
-                        <div class="method-opt" onclick="selectPayMethod(this, 'Transfer')">Transfer</div>
+                        <div class="method-opt" onclick="selectPayMethod(this, 'bank_transfer')">Transfer</div>
                         <div class="method-opt" onclick="selectPayMethod(this, 'Wallet')">Wallet</div>
                     </div>
 
-                    <div
-                        id="rec-no-plans-alert"
-                        data-no-translate="true"
-                        style="
-                            display: none;
-                            background: var(--yellow-bg);
-                            color: var(--yellow-text);
-                            border: 1px solid rgba(198, 158, 0, 0.32);
-                            padding: 12px 14px;
-                            border-radius: 8px;
-                            font-size: 13px;
-                            line-height: 1.6;
-                            margin-bottom: 14px;
-                            font-weight: 600;
-                        "></div>
-
-                    <div class="form-group">
-                        <label class="form-label">Plan / Period</label>
-                        <select id="rec-plan" class="form-control" onchange="updateBalancePreview()" data-no-translate="true"></select>
-                    </div>
+                    <div id="rec-existing-subscription-alert" style="display:none;margin-bottom:14px"></div>
 
                     <div class="form-group">
                         <label class="form-label">Note (Optional)</label>
@@ -514,17 +487,17 @@
                                 >Balance after this payment</span
                             >
                             <strong id="rec-balance-text" style="font-size: 13px" data-no-translate="true"
-                                >0 EGP · subscription becomes Active</strong
+                                >Select a subscription to see its balance</strong
                             >
                         </div>
-                        <span class="badge badge-green">Active</span>
+                        <span class="badge badge-yellow">Due</span>
                     </div>
 
                     <div style="display: flex; gap: 10px; justify-content: flex-end">
                         <button type="button" class="btn btn-outline" onclick="closeModal('modal-record-payment')">
                             Cancel
                         </button>
-                        <button type="submit" id="rec-submit-btn" class="btn btn-primary">Save payment</button>
+                        <button type="submit" id="rec-submit-btn" class="btn btn-primary" data-loading-label-ar="جارٍ تحصيل الدفعة..." data-loading-label-en="Collecting payment...">Collect payment</button>
                     </div>
                 </form>
             </div>
@@ -535,8 +508,12 @@
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../js/supabase-client.js"></script>
         <script src="../js/supabase-live-data.js"></script>
+        <script src="../js/button-loading.js"></script>
         <script>
-            let selectedMethod = "Cash";
+            let selectedMethod = "cash";
+            let PAYMENT_SUBSCRIPTIONS = [];
+            let PAYMENT_MEMBERS = {};
+            let PAYMENT_PLANS = {};
 
             function parsePayAmount(val) {
                 if (typeof val === "number") return Number.isFinite(val) ? val : 0;
@@ -550,8 +527,8 @@
                     tbody.innerHTML = window.GYM_DEMO && window.GYM_DEMO.isDemoMode()
                         ? window.GYM_DEMO.getEmptyRowHtml(
                               7,
-                              'No payments recorded yet. Click "Record payment" to log your first payment.',
-                              'لا توجد مدفوعات مسجلة بعد. اضغط «تسجيل دفعة» لتسجيل أول دفعة.'
+                              'No payments recorded yet. Add a subscription from a member profile to record its first payment.',
+                              'لا توجد مدفوعات مسجلة بعد. أضف اشتراكًا من ملف العضو لتسجيل أول دفعة.'
                           )
                         : `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted)">${window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد دفعات مسجلة بعد." : "No payments recorded yet."}</td></tr>`;
                     return;
@@ -591,8 +568,12 @@
                 const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
                 const payments = Array.isArray(ws.payments) ? ws.payments : [];
                 const balances = Array.isArray(ws.balances) ? ws.balances : [];
+                MOCK_DATA.payments = payments.map((payment) => ({ ...payment }));
                 const totalCollected = payments.reduce((sum, p) => sum + parsePayAmount(p.amount), 0);
                 const totalOutstanding = balances.reduce((sum, b) => sum + parsePayAmount(b.remaining), 0);
+                PAYMENT_SUBSCRIPTIONS = balances.filter((balance) => balance.id && Number(balance.remaining) > 0);
+                PAYMENT_MEMBERS = Object.fromEntries((ws.members || []).map((member) => [member.id, member]));
+                PAYMENT_PLANS = Object.fromEntries((ws.plans || []).map((plan) => [plan.id, plan]));
 
                 // View payments stats
                 const payStats = document.querySelectorAll("#view-payments .stat-card");
@@ -639,33 +620,12 @@
                 }
                 const balTbody = document.querySelector("#view-balances tbody");
                 if (balTbody) {
-                    balTbody.innerHTML = window.GYM_DEMO.getEmptyRowHtml(
-                        7,
-                        "No outstanding balances.",
-                        "لا توجد أرصدة مستحقة حاليًا."
-                    );
+                    balTbody.innerHTML = PAYMENT_SUBSCRIPTIONS.length
+                        ? PAYMENT_SUBSCRIPTIONS.map((balance) => `<tr data-bal-type="partial"><td><strong>${window.GYM_DEMO.escapeHtml(balance.member || "—")}</strong></td><td>${window.GYM_DEMO.escapeHtml(balance.plan || "—")}</td><td>${parsePayAmount(balance.total).toLocaleString()} EGP</td><td>${parsePayAmount(balance.paid).toLocaleString()} EGP</td><td><strong>${parsePayAmount(balance.remaining).toLocaleString()} EGP</strong></td><td>—</td><td><a href="#" onclick="openQuickRecord('${window.GYM_DEMO.escapeHtml(balance.id)}'); return false;">تحصيل</a></td></tr>`).join("")
+                        : window.GYM_DEMO.getEmptyRowHtml(7, "No outstanding balances.", "لا توجد أرصدة مستحقة حاليًا.");
                 }
 
-                // Clean modal defaults so sample Mariam Hassan doesn't appear
-                const modalSub = document.getElementById("rec-modal-subtitle");
-                const memberInput = document.getElementById("rec-member-name");
-                const amountInput = document.getElementById("rec-amount");
-                const dateInput = document.getElementById("rec-date");
-                if (modalSub) {
-                    modalSub.setAttribute("data-no-translate", "true");
-                    modalSub.textContent = isAr ? "أدخل تفاصيل الدفعة الجديدة" : "Enter the new payment details";
-                }
-                if (memberInput && memberInput.value.includes("Mariam Hassan")) {
-                    memberInput.value = "";
-                    memberInput.placeholder = isAr ? "اسم العضو" : "Member name";
-                }
-                if (amountInput && amountInput.value === "1200") {
-                    amountInput.value = "";
-                    amountInput.placeholder = "0";
-                }
-                if (dateInput) {
-                    dateInput.value = window.GYM_DEMO.formatShortDate();
-                }
+                populateOutstandingSubscriptionOptions();
             }
 
             function filterPayments() {
@@ -709,155 +669,131 @@
                 });
             }
 
-            function getActivePaymentPlans() {
-                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && window.GYM_PLANS_STORE) {
-                    return window.GYM_PLANS_STORE.getActivePlans();
-                }
-                return (MOCK_DATA.plans || []).filter((p) => p && p.status !== "Hidden");
-            }
-
-            function populatePaymentPlanOptions() {
-                const select = document.getElementById("rec-plan");
-                const alertBox = document.getElementById("rec-no-plans-alert");
+            function populateOutstandingSubscriptionOptions(preselectId = "") {
+                const select = document.getElementById("rec-subscription");
+                const alertBox = document.getElementById("rec-existing-subscription-alert");
                 const submitBtn = document.getElementById("rec-submit-btn");
                 if (!select) return;
-
-                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const isAr = window.GYM_I18N?.getLanguage() === "ar";
                 const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
-                const plans = getActivePaymentPlans();
-
-                if (!plans.length) {
-                    select.innerHTML = `<option value="" disabled selected>${
-                        isAr ? "لا توجد باقات متاحة — يجب إضافة باقة أولًا" : "No plans available — add a plan first"
-                    }</option>`;
-                    select.disabled = true;
-                    if (submitBtn) {
-                        submitBtn.disabled = true;
-                        submitBtn.style.opacity = "0.5";
-                        submitBtn.style.cursor = "not-allowed";
-                    }
-                    if (alertBox) {
-                        const canManage = window.GYM_PLANS_STORE && window.GYM_PLANS_STORE.canManagePlans();
-                        const subsHref = window.GYM_DEMO ? window.GYM_DEMO.withMode("subscriptions.html") : "subscriptions.html";
-                        alertBox.style.display = "block";
-                        alertBox.innerHTML = isAr
-                            ? `لا يمكن تسجيل دفعة اشتراك لعدم وجود باقات مضافة حاليًا. يجب على مدير الجيم إضافة باقة أولًا من قسم <strong>الاشتراكات</strong>.${
-                                  canManage
-                                      ? `<div style="margin-top:8px;"><a href="${subsHref}" style="color:inherit; text-decoration:underline;">الذهاب إلى الاشتراكات لإضافة باقة ←</a></div>`
-                                      : ""
-                              }`
-                            : `Cannot record a subscription payment because no plans exist yet. The gym manager must add a plan in <strong>Subscriptions</strong> first.${
-                                  canManage
-                                      ? `<div style="margin-top:8px;"><a href="${subsHref}" style="color:inherit; text-decoration:underline;">Go to Subscriptions to add a plan →</a></div>`
-                                      : ""
-                              }`;
-                    }
-                    const balText = document.getElementById("rec-balance-text");
-                    if (balText) {
-                        balText.textContent = isAr ? "يجب إضافة باقة أولًا" : "Add a plan first";
-                    }
-                    return;
+                const dueSubs = PAYMENT_SUBSCRIPTIONS.filter((sub) => Number(sub.balance_due ?? sub.remaining) > 0);
+                select.innerHTML = dueSubs.length
+                    ? dueSubs.map((sub) => {
+                        const member = PAYMENT_MEMBERS[sub.member_id] || {};
+                        const plan = PAYMENT_PLANS[sub.plan_id] || {};
+                        const due = Number(sub.balance_due ?? sub.remaining);
+                        const memberName = member.name || sub.member || (isAr ? "عضو" : "Member");
+                        const planName = plan.name || sub.plan || (isAr ? "اشتراك" : "Subscription");
+                        return `<option value="${esc(sub.id)}" data-due="${due}">${esc(memberName)} · ${esc(planName)} · ${due.toLocaleString()} EGP</option>`;
+                    }).join("")
+                    : `<option value="">${isAr ? "لا توجد اشتراكات عليها رصيد مستحق" : "No subscriptions with balance due"}</option>`;
+                if (preselectId && dueSubs.some((sub) => String(sub.id) === String(preselectId))) select.value = preselectId;
+                select.disabled = !dueSubs.length;
+                if (submitBtn) submitBtn.disabled = !dueSubs.length;
+                if (alertBox) {
+                    alertBox.style.display = dueSubs.length ? "none" : "block";
+                    alertBox.style.background = "var(--yellow-bg)";
+                    alertBox.style.color = "var(--yellow-text)";
+                    alertBox.style.border = "1px solid rgba(198, 158, 0, 0.32)";
+                    alertBox.style.padding = "12px 14px";
+                    alertBox.style.borderRadius = "8px";
+                    alertBox.style.fontSize = "13px";
+                    alertBox.style.lineHeight = "1.6";
+                    alertBox.textContent = isAr
+                        ? "لا توجد أرصدة مستحقة للتحصيل. لإضافة أو تجديد اشتراك، افتح ملف العضو وسجّل الاشتراك هناك."
+                        : "There are no balances to collect. To create or renew a subscription, open the member profile and add it there.";
                 }
-
-                select.disabled = false;
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.style.opacity = "";
-                    submitBtn.style.cursor = "";
-                }
-                if (alertBox) alertBox.style.display = "none";
-
-                select.innerHTML = plans
-                    .map(
-                        (p) =>
-                            `<option value="${esc(p.name)}" data-price="${Number(p.price || 0)}">${esc(p.name)} · ${Number(
-                                p.price || 0
-                            ).toLocaleString()} EGP (${esc(p.duration || "1 month")})</option>`
-                    )
-                    .join("");
                 updateBalancePreview();
             }
 
             function updateBalancePreview() {
-                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
-                const select = document.getElementById("rec-plan");
-                const selectedOpt = select && select.options[select.selectedIndex];
-                if (!selectedOpt || !selectedOpt.value) {
-                    document.getElementById("rec-balance-text").textContent = isAr
-                        ? "يجب إضافة باقة أولًا"
-                        : "Add a plan first";
-                    return;
-                }
-                const amt = Number(document.getElementById("rec-amount").value || 0);
-                const total = Number(selectedOpt.getAttribute("data-price") || 0);
-                const rem = Math.max(0, total - amt);
-                document.getElementById("rec-balance-text").textContent =
-                    rem === 0
-                        ? isAr
-                            ? "0 EGP · يتم تفعيل الاشتراك"
-                            : "0 EGP · subscription becomes Active"
-                        : isAr
-                          ? `متبقي ${rem.toLocaleString()} EGP · دفع جزئي`
-                          : `${rem.toLocaleString()} EGP remaining · Partial payment`;
+                const isAr = window.GYM_I18N?.getLanguage() === "ar";
+                const select = document.getElementById("rec-subscription");
+                const option = select?.options[select.selectedIndex];
+                const amount = document.getElementById("rec-amount");
+                const due = Number(option?.dataset.due || 0);
+                amount.max = String(due || 9999999999.99);
+                const entered = Number(amount.value || 0);
+                const remaining = Math.max(0, due - Math.min(entered, due));
+                document.getElementById("rec-balance-text").textContent = due
+                    ? (isAr ? `المتبقي بعد التحصيل: ${remaining.toLocaleString()} EGP` : `Balance after collection: ${remaining.toLocaleString()} EGP`)
+                    : (isAr ? "اختر اشتراكًا عليه رصيد مستحق" : "Select a subscription with balance due");
+                const hint = document.getElementById("rec-due-hint");
+                if (hint) hint.textContent = due ? (isAr ? `المستحق حاليًا: ${due.toLocaleString()} EGP` : `Due now: ${due.toLocaleString()} EGP`) : "";
             }
 
-            function openQuickRecord(memberName, remainingAmount) {
-                populatePaymentPlanOptions();
-                document.getElementById("rec-member-name").value = memberName;
-                document.getElementById("rec-amount").value = remainingAmount;
-                document.getElementById("rec-modal-subtitle").textContent = `${memberName} · Remaining ${remainingAmount.toLocaleString()} EGP`;
+            function openQuickRecord(subscriptionId) {
+                populateOutstandingSubscriptionOptions(subscriptionId);
+                const option = document.getElementById("rec-subscription").selectedOptions[0];
+                const amount = Number(option?.dataset.due || 0);
+                document.getElementById("rec-amount").value = amount ? String(amount) : "";
+                document.getElementById("rec-modal-subtitle").textContent = amount
+                    ? `${option.textContent} · ${window.GYM_I18N?.getLanguage() === "ar" ? "تحصيل رصيد" : "Balance collection"}`
+                    : (window.GYM_I18N?.getLanguage() === "ar" ? "تحصيل دفعة على اشتراك قائم" : "Collect a payment on an existing subscription");
                 updateBalancePreview();
                 openModal("modal-record-payment");
             }
 
             async function saveNewPayment(e) {
                 e.preventDefault();
-                const plans = getActivePaymentPlans();
-                const planVal = document.getElementById("rec-plan").value;
-                if (!plans.length || !planVal) {
-                    populatePaymentPlanOptions();
+                const subscriptionId = document.getElementById("rec-subscription").value;
+                const amount = Number(document.getElementById("rec-amount").value);
+                const selected = PAYMENT_SUBSCRIPTIONS.find((sub) => String(sub.id) === String(subscriptionId));
+                const due = Number(selected?.balance_due ?? selected?.remaining ?? 0);
+                if (!selected || amount <= 0 || amount > due) {
+                    alert(window.GYM_I18N?.getLanguage() === "ar" ? "اختر اشتراكًا قائمًا وأدخل مبلغًا لا يتجاوز الرصيد المستحق." : "Choose an existing subscription and enter an amount no greater than its balance due.");
                     return;
                 }
-                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
-                    try {
-                        await window.GYMOS_LIVE_DATA.sellSubscription({
-                            member: document.getElementById("rec-member-name").value,
-                            plan: planVal,
-                            amount: Number(document.getElementById("rec-amount").value),
-                            method: selectedMethod
-                        });
-                        window.location.reload();
-                    } catch (error) {
-                        console.error("Could not record the real subscription sale.", error);
-                        alert(error.message || (window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر تسجيل الدفعة." : "Could not record the payment."));
-                    }
-                    return;
-                }
-                const newPay = {
-                    id: "PAY-" + (MOCK_DATA.payments.length + 1),
-                    member: document.getElementById("rec-member-name").value.split("·")[0].trim(),
-                    phone: "—",
-                    plan: planVal,
-                    amount: Number(document.getElementById("rec-amount").value),
-                    method: selectedMethod,
-                    date: document.getElementById("rec-date").value || (window.GYM_DEMO ? window.GYM_DEMO.formatShortDate() : "Today"),
-                    status: "Paid"
-                };
-                MOCK_DATA.payments.unshift(newPay);
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    const currentBalance = PAYMENT_SUBSCRIPTIONS.find((sub) => String(sub.id) === String(subscriptionId));
+                    const newRemaining = due - amount;
+                    const newPay = {
+                        id: "PAY-" + (MOCK_DATA.payments.length + 1),
+                        member: currentBalance.member || "—",
+                        phone: "—",
+                        plan: currentBalance.plan || "—",
+                        amount,
+                        method: selectedMethod,
+                        date: window.GYM_DEMO.formatShortDate(),
+                        status: newRemaining > 0 ? "Partial" : "Paid"
+                    };
                     window.GYM_DEMO.updateActiveWorkspace((ws) => {
                         ws.payments.unshift(newPay);
+                        const balance = (ws.balances || []).find((item) => String(item.id) === String(subscriptionId));
+                        if (balance) {
+                            balance.paid = parsePayAmount(balance.paid) + amount;
+                            balance.remaining = newRemaining;
+                            if (newRemaining <= 0) ws.balances = ws.balances.filter((item) => String(item.id) !== String(subscriptionId));
+                        }
                     });
+                    MOCK_DATA.payments.unshift(newPay);
                     renderDemoPaymentsPage();
+                    renderPaymentsTable(MOCK_DATA.payments);
+                    closeModal("modal-record-payment");
+                    return;
                 }
-                renderPaymentsTable(MOCK_DATA.payments);
-                e.target.reset();
-                populatePaymentPlanOptions();
-                closeModal("modal-record-payment");
-                switchView("view-payments");
+                try {
+                    await window.GYMOS_LIVE_DATA.recordExistingSubscriptionPayment({
+                        subscriptionId,
+                        amount,
+                        method: selectedMethod,
+                        note: document.getElementById("rec-note").value
+                    });
+                    window.location.reload();
+                } catch (error) {
+                    console.error("Could not collect the subscription balance.", error);
+                    alert(error.message || (window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر تسجيل التحصيل." : "Could not record the collection."));
+                }
             }
 
             document.addEventListener("DOMContentLoaded", async () => {
+                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                    document.querySelectorAll("#view-payments .stat-card .stat-value, #view-balances .stat-card .stat-value").forEach((value) => { value.textContent = "—"; });
+                    const paymentsBody = document.getElementById("payments-table-body");
+                    if (paymentsBody) paymentsBody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted)">${window.GYM_I18N?.getLanguage() === "ar" ? "جارٍ تحميل المدفوعات…" : "Loading payments…"}</td></tr>`;
+                    const balanceBody = document.querySelector("#view-balances tbody");
+                    if (balanceBody) balanceBody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted)">${window.GYM_I18N?.getLanguage() === "ar" ? "جارٍ تحميل الأرصدة…" : "Loading balances…"}</td></tr>`;
+                }
                 renderDemoPaymentsPage();
                 if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
                     try {
@@ -870,6 +806,9 @@
                         const memberById = Object.fromEntries(members.map((member) => [member.dbId, member]));
                         const planById = Object.fromEntries(plans.map((plan) => [plan.id, plan]));
                         const subById = Object.fromEntries(subscriptions.map((sub) => [sub.id, sub]));
+                        PAYMENT_SUBSCRIPTIONS = subscriptions.filter((sub) => Number(sub.balance_due) > 0 && sub.status !== "cancelled");
+                        PAYMENT_MEMBERS = memberById;
+                        PAYMENT_PLANS = planById;
                         MOCK_DATA.plans = plans.map((plan) => ({ id: plan.id, name: plan.name, price: Number(plan.price), duration: `${Math.max(1, Math.round(plan.duration_days / 30))} month`, status: plan.is_active ? "Active" : "Hidden" }));
                         MOCK_DATA.payments = payments.map((payment) => {
                             const member = memberById[payment.member_id];
@@ -889,7 +828,7 @@
                         const stats = document.querySelectorAll("#view-payments .stat-card .stat-value");
                         if (stats.length >= 3) { stats[0].textContent = `${collected.toLocaleString()} EGP`; stats[1].textContent = `${collected.toLocaleString()} EGP`; stats[2].textContent = "0 EGP"; }
                         const balanceStats = document.querySelectorAll("#view-balances .stat-card .stat-value");
-                        const dueSubscriptions = subscriptions.filter((sub) => Number(sub.balance_due) > 0);
+                        const dueSubscriptions = PAYMENT_SUBSCRIPTIONS;
                         const outstanding = dueSubscriptions.reduce((sum, sub) => sum + Number(sub.balance_due), 0);
                         if (balanceStats[0]) balanceStats[0].textContent = `${outstanding.toLocaleString()} EGP`;
                         if (balanceStats[1]) balanceStats[1].textContent = String(dueSubscriptions.length);
@@ -899,14 +838,11 @@
                             const member = memberById[sub.member_id];
                             const plan = planById[sub.plan_id];
                             const lastPayment = payments.find((payment) => payment.subscription_id === sub.id);
-                            return `<tr data-bal-type="partial"><td><strong>${member?.name || "—"}</strong><br><span>${member?.phone || "—"}</span></td><td>${plan?.name || "—"}</td><td>${Number(sub.price).toLocaleString()} EGP</td><td>${Number(sub.amount_paid).toLocaleString()} EGP</td><td><strong>${Number(sub.balance_due).toLocaleString()} EGP</strong></td><td>${lastPayment ? window.GYMOS_LIVE_DATA.formatDate(String(lastPayment.paid_at).slice(0, 10)) : "—"}</td><td><a href="#" onclick="openQuickRecord('${String(member?.name || "").replace(/'/g, "\\'")}', ${Number(sub.balance_due)}); return false;">Record</a></td></tr>`;
+                            return `<tr data-bal-type="partial"><td><strong>${member?.name || "—"}</strong><br><span>${member?.phone || "—"}</span></td><td>${plan?.name || "—"}</td><td>${Number(sub.price).toLocaleString()} EGP</td><td>${Number(sub.amount_paid).toLocaleString()} EGP</td><td><strong>${Number(sub.balance_due).toLocaleString()} EGP</strong></td><td>${lastPayment ? window.GYMOS_LIVE_DATA.formatDate(String(lastPayment.paid_at).slice(0, 10)) : "—"}</td><td><a href="#" onclick="openQuickRecord('${sub.id}'); return false;">Record</a></td></tr>`;
                         }).join("") : `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted)">${window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد أرصدة مستحقة محفوظة." : "No outstanding balances recorded."}</td></tr>`;
                         const footer = document.querySelector("#view-payments .table-container > div:last-child span");
                         if (footer) footer.textContent = `${payments.length} payments`;
-                        const memberInput = document.getElementById("rec-member-name");
-                        if (memberInput?.value.includes("Mariam Hassan")) { memberInput.value = ""; memberInput.placeholder = window.GYM_I18N?.getLanguage() === "ar" ? "اسم العضو" : "Member name"; }
-                        const dateInput = document.getElementById("rec-date");
-                        if (dateInput) dateInput.value = new Date().toLocaleDateString(window.GYM_I18N?.getLanguage() === "ar" ? "ar-EG" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
+                        populateOutstandingSubscriptionOptions();
                     } catch (error) {
                         console.error("Could not load real payments.", error);
                         MOCK_DATA.payments = [];
@@ -916,10 +852,10 @@
                         if (balanceBody) balanceBody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted)">${window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد أرصدة مستحقة مسجلة." : "No outstanding balances recorded."}</td></tr>`;
                     }
                 }
-                populatePaymentPlanOptions();
+                populateOutstandingSubscriptionOptions();
                 renderPaymentsTable(MOCK_DATA.payments);
             });
-            document.addEventListener("gym:languagechange", populatePaymentPlanOptions);
+            document.addEventListener("gym:languagechange", () => populateOutstandingSubscriptionOptions(document.getElementById("rec-subscription")?.value));
         </script>
     </body>
 </html>

@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="js/form-validation.js"></script>
         <script src="./js/demo-mode.js"></script>
         <script src="./js/i18n.js"></script>
+        <script src="./js/button-loading.js"></script>
         <script src="./js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -226,7 +228,7 @@
 
                 <div id="email-login-error" class="login-error" role="alert" data-no-translate="true"></div>
 
-                <form onsubmit="handleLogin(event, 'owner')">
+                <form onsubmit="runWithButtonLoading(event, () => handleLogin(event, 'owner'))">
                     <div class="form-group">
                         <label class="form-label" for="email">Email</label>
                         <input type="email" id="email" class="form-control" placeholder="name@gym.com" required />
@@ -238,7 +240,7 @@
                             >Forgot password?</a
                         >
                     </div>
-                    <button type="submit" class="btn btn-primary w-100">Sign in</button>
+                    <button type="submit" class="btn btn-primary w-100" data-loading-label-ar="جارٍ تسجيل الدخول..." data-loading-label-en="Signing in...">Sign in</button>
                 </form>
 
                 <div class="login-footer">
@@ -266,7 +268,7 @@
 
                 <div id="staff-login-error" class="login-error" role="alert" data-no-translate="true"></div>
 
-                <form onsubmit="handleLogin(event, 'staff')">
+                <form onsubmit="runWithButtonLoading(event, () => handleLogin(event, 'staff'))">
                     <div class="form-group">
                         <label class="form-label" for="staff-id">Staff ID</label>
                         <input
@@ -281,7 +283,7 @@
                         <label class="form-label" for="staff-pass">Password</label>
                         <input type="password" id="staff-pass" class="form-control" placeholder="••••••••" required />
                     </div>
-                    <button type="submit" class="btn btn-primary w-100">Sign in</button>
+                    <button type="submit" class="btn btn-primary w-100" data-loading-label-ar="جارٍ تسجيل الدخول..." data-loading-label-en="Signing in...">Sign in</button>
                 </form>
 
                 <div class="login-footer">
@@ -298,12 +300,12 @@
                 <div class="login-title">Reset your password</div>
                 <div class="login-desc">Enter the email on your account and we will send you a reset link.</div>
 
-                <form onsubmit="handleResetRequest(event)">
+                <form onsubmit="runWithButtonLoading(event, () => handleResetRequest(event))">
                     <div class="form-group">
                         <label class="form-label" for="reset-email">Email</label>
                         <input type="email" id="reset-email" class="form-control" placeholder="you@gymos.app" required />
                     </div>
-                    <button type="submit" class="btn btn-primary w-100">Send reset link</button>
+                    <button type="submit" class="btn btn-primary w-100" data-loading-label-ar="جارٍ إرسال الرابط..." data-loading-label-en="Sending link...">Send reset link</button>
                 </form>
 
                 <div class="login-footer">
@@ -508,19 +510,10 @@
                         return;
                     }
 
-                    const workspace = await window.GYMOS_WORKSPACE.ensureOwnerWorkspace(data.user);
-                    if (!workspace.ok) {
-                        showLoginError("email-login-error", workspaceSetupErrorMessage(isAr, workspace.message));
-                        console.error("GymOS owner workspace setup failed:", workspace.message);
-                        return;
-                    }
-
                     localStorage.setItem("gym_active_account_email", email);
                     localStorage.setItem("gym_user_role", "OWN-01");
-                    localStorage.setItem("gym_active_id", workspace.membership.gym_id);
-                    if (workspace.membership.branch_id) {
-                        localStorage.setItem("gym_active_branch_id", workspace.membership.branch_id);
-                    }
+                    localStorage.removeItem("gym_signup_pending_email_v1");
+                    localStorage.removeItem("gym_signup_resend_until_v1");
                     window.location.href = "pages/dashboard.html";
                 } catch (error) {
                     showLoginError(
@@ -556,19 +549,10 @@
                         return;
                     }
 
-                    const workspace = await window.GYMOS_WORKSPACE.ensureOwnerWorkspace(data.session.user);
-                    if (!workspace.ok) {
-                        showLoginError("email-login-error", workspaceSetupErrorMessage(isAr, workspace.message));
-                        console.error("GymOS owner workspace setup failed:", workspace.message);
-                        return;
-                    }
-
                     localStorage.setItem("gym_active_account_email", data.session.user.email || "");
                     localStorage.setItem("gym_user_role", "OWN-01");
-                    localStorage.setItem("gym_active_id", workspace.membership.gym_id);
-                    if (workspace.membership.branch_id) {
-                        localStorage.setItem("gym_active_branch_id", workspace.membership.branch_id);
-                    }
+                    localStorage.removeItem("gym_signup_pending_email_v1");
+                    localStorage.removeItem("gym_signup_resend_until_v1");
                     window.location.href = "pages/dashboard.html";
                 } catch (error) {
                     showLoginError(

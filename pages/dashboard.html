@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
     <head>
         <script src="../js/internal-router.js"></script>
+        <script src="../js/form-validation.js"></script>
         <script src="../js/demo-mode.js"></script>
         <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
@@ -689,6 +690,23 @@
             async function applyLiveDashboard() {
                 const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
                 try {
+                    const client = window.GYMOS_SUPABASE_CLIENT;
+                    if (!client) throw new Error("Supabase client is unavailable.");
+                    const { data: authData, error: authError } = await client.auth.getUser();
+                    if (authError) throw authError;
+                    if (!authData.user) {
+                        window.location.href = "../login.html";
+                        return;
+                    }
+
+                    // Create the real gym workspace only after the owner reaches the dashboard.
+                    const workspace = await window.GYMOS_WORKSPACE.ensureOwnerWorkspace(authData.user);
+                    if (!workspace.ok) throw new Error(workspace.message || "Could not prepare the gym workspace.");
+                    localStorage.setItem("gym_active_id", workspace.membership.gym_id);
+                    if (workspace.membership.branch_id) {
+                        localStorage.setItem("gym_active_branch_id", workspace.membership.branch_id);
+                    }
+
                     const [{ context, members }, operational] = await Promise.all([
                         window.GYMOS_LIVE_DATA.loadMembers(),
                         window.GYMOS_LIVE_DATA.loadOperationalData()

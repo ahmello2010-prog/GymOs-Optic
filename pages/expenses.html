@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
     <head>
         <script src="../js/internal-router.js"></script>
+        <script src="../js/form-validation.js"></script>
         <script src="../js/demo-mode.js"></script>
         <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
@@ -135,7 +136,7 @@
                         <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 16px">
                             Everything with * is required
                         </p>
-                        <form onsubmit="saveAdminExpense(event)" novalidate>
+                        <form onsubmit="runWithButtonLoading(event, () => saveAdminExpense(event))" novalidate>
                             <div class="form-group">
                                 <label class="form-label">Category *</label>
                                 <select id="new-exp-cat" class="form-control">
@@ -201,12 +202,12 @@
 
         <!-- نافذة تسجيل راتب -->
         <div id="modal-record-salary" class="modal-overlay">
-            <div class="modal-box">
+            <div class="modal-box modal-box--wide">
                 <h2 style="margin-bottom: 4px">Record salary</h2>
                 <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
                     Salaries and administrative expenses
                 </p>
-                <form onsubmit="saveSalaryRecord(event)">
+                <form onsubmit="runWithButtonLoading(event, () => saveSalaryRecord(event))">
                     <div class="form-group">
                         <label class="form-label">Staff</label>
                         <input type="text" id="rec-sal-staff" class="form-control" value="Sample Staff C" required />
@@ -222,7 +223,7 @@
                         </div>
                         <div class="form-group">
                             <label class="form-label">Amount (EGP)</label>
-                            <input type="number" id="rec-sal-amount" class="form-control" value="4000" required />
+                            <input type="number" id="rec-sal-amount" class="form-control" value="4000" min="0.01" max="9999999999.99" step="0.01" required />
                         </div>
                     </div>
                     <div style="display: flex; gap: 10px; justify-content: flex-end">
@@ -241,6 +242,7 @@
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../js/supabase-client.js"></script>
         <script src="../js/supabase-live-data.js"></script>
+        <script src="../js/button-loading.js"></script>
         <script>
             const defaultSalaryRows = [
                 { staff: "Omar Tarek", role: "Trainer", period: "Nov 2026", amount: "4,500 EGP", status: "Paid", paidOn: "28 Nov" },

@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
     <head>
         <script src="../js/internal-router.js"></script>
+        <script src="../js/form-validation.js"></script>
         <script src="../js/demo-mode.js"></script>
         <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
@@ -365,7 +366,7 @@
                             </div>
                         </div>
                         <div style="display: flex; gap: 10px; margin-top: 16px">
-                            <button type="button" id="st-submit-btn" class="btn btn-primary" style="flex: 1" onclick="saveStaffData()">
+                            <button type="button" id="st-submit-btn" class="btn btn-primary" style="flex: 1" data-loading-label-ar="جارٍ حفظ حساب الموظف..." data-loading-label-en="Saving staff account..." onclick="runButtonActionWithLoading(this, () => saveStaffData())">
                                 Save access
                             </button>
                             <button
@@ -586,6 +587,7 @@
 
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
+        <script src="../js/button-loading.js"></script>
         <script src="../js/supabase-config.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../js/supabase-client.js"></script>

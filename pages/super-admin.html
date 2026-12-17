@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="../js/form-validation.js"></script>
         <script src="../js/demo-mode.js"></script>
         <script src="../js/i18n.js"></script>
+        <script src="../js/button-loading.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
         <title>GymOS - Platform Admin</title>
@@ -259,7 +261,7 @@
                     </div>
                 </div>
 
-                <form class="card" style="max-width: 650px" onsubmit="saveNewGym(event)">
+                <form class="card" style="max-width: 650px" onsubmit="runWithButtonLoading(event, () => saveNewGym(event))">
                     <div class="form-group">
                         <label class="form-label">Gym name</label
                         ><input
@@ -318,7 +320,7 @@
                         </select>
                     </div>
                     <div style="display: flex; gap: 10px; margin-top: 8px">
-                        <button type="submit" class="btn btn-primary">Save gym</button>
+                        <button type="submit" class="btn btn-primary" data-loading-label-ar="جارٍ إنشاء الجيم..." data-loading-label-en="Creating gym...">Save gym</button>
                         <button type="button" class="btn btn-outline" onclick="switchView('sec-gyms')">Cancel</button>
                     </div>
                 </form>
@@ -409,7 +411,7 @@
                     </div>
                 </div>
 
-                <form class="card" style="max-width: 650px" onsubmit="saveNewPlatformSub(event)">
+                <form class="card" style="max-width: 650px" onsubmit="runWithButtonLoading(event, () => saveNewPlatformSub(event))">
                     <div style="margin-bottom: 14px"><span class="form-label">SUBSCRIPTION</span></div>
                     <div class="form-group">
                         <label class="form-label">Gym</label>
@@ -450,7 +452,7 @@
                         The plan price is charged every month on the start date.
                     </p>
                     <div style="display: flex; gap: 10px">
-                        <button type="submit" class="btn btn-primary">Add subscription</button>
+                        <button type="submit" class="btn btn-primary" data-loading-label-ar="جارٍ تسجيل الاشتراك..." data-loading-label-en="Recording subscription...">Add subscription</button>
                         <button type="button" class="btn btn-outline" onclick="switchView('sec-subs')">Cancel</button>
                     </div>
                 </form>

@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
     <head>
         <script src="../js/internal-router.js"></script>
+        <script src="../js/form-validation.js"></script>
         <!-- الجزء الأول: ربط ملفات المشروع والتنسيقات الخاصة بالصفحة -->
         <script src="../js/demo-mode.js"></script>
         <script src="../js/live-page-gate.js"></script>
@@ -64,9 +65,11 @@
                 max-width: 420px;
                 margin: 8px 0 12px;
             }
-            #delete-account-button:disabled {
-                cursor: not-allowed;
-                opacity: 0.55;
+            .account-delete-card #delete-account-hint.field-error {
+                color: #ff8b8b;
+            }
+            #delete-account-phrase[aria-invalid="true"] {
+                border-color: #d9534f;
             }
             .account-delete-confirm {
                 position: fixed;
@@ -660,39 +663,40 @@
                             </h3>
                             <p>
                                 <span class="lang-en"
-                                    >This removes this gym account and its saved workspace data from this browser. This
-                                    action cannot be undone.</span
+                                    >This permanently deletes your Supabase login and all gym workspaces and records owned by this account. This action cannot be undone.</span
                                 ><span class="lang-ar" lang="ar"
-                                    >سيؤدي ذلك إلى حذف حساب الصالة وبيانات مساحة العمل المحفوظة على هذا المتصفح نهائيًا.
-                                    لا يمكن التراجع عن هذا الإجراء.</span
+                                    >سيحذف تسجيل دخول Supabase وجميع مساحات الجيم وسجلاتها المرتبطة بهذا الحساب نهائيًا. لا يمكن التراجع عن هذا الإجراء.</span
                                 >
                             </p>
                             <label class="settings-field-label" for="delete-account-phrase"
                                 ><span class="lang-en"
-                                    >Type <span data-no-translate="true">Optic GymOS</span> to enable deletion</span
+                                    >Type <span data-no-translate="true" translate="no" class="notranslate" lang="en" dir="ltr">Optic GymOS</span> to enable deletion</span
                                 ><span class="lang-ar" lang="ar"
-                                    >اكتب <span data-no-translate="true">Optic GymOS</span> لتفعيل الحذف</span
+                                    >اكتب <span data-no-translate="true" translate="no" class="notranslate" lang="en" dir="ltr">Optic GymOS</span> لتفعيل الحذف</span
                                 ></label
                             >
                             <input
                                 class="form-control"
                                 id="delete-account-phrase"
                                 type="text"
+                                lang="en"
+                                dir="ltr"
+                                translate="no"
+                                placeholder="Optic GymOS"
                                 autocomplete="off"
                                 spellcheck="false"
                                 aria-describedby="delete-account-hint" />
-                            <p id="delete-account-hint">
+                            <p id="delete-account-hint" aria-live="polite">
                                 <span class="lang-en"
-                                    >The delete button will become available when the phrase matches exactly.</span
+                                    >Type the exact phrase in English, then press the button to continue.</span
                                 ><span class="lang-ar" lang="ar"
-                                    >سيتفعّل زر الحذف عند كتابة العبارة بشكل مطابق تمامًا.</span
+                                    >اكتب العبارة بالإنجليزية كما تظهر تمامًا، ثم اضغط الزر للمتابعة.</span
                                 >
                             </p>
                             <button
                                 class="btn btn-danger"
                                 id="delete-account-button"
                                 type="button"
-                                disabled
                                 onclick="openDeleteAccountConfirm()">
                                 <span class="lang-en">Deactivate and permanently delete</span
                                 ><span class="lang-ar" lang="ar">تعطيل وحذف نهائي</span>
@@ -1960,17 +1964,16 @@
                 </h2>
                 <p>
                     <span class="lang-en"
-                        >All saved workspace records for this account will be removed. You will be returned to the start
-                        page.</span
+                        >All gym workspaces and records owned by this account, along with its Supabase login, will be permanently deleted.</span
                     ><span class="lang-ar" lang="ar"
-                        >ستُحذف جميع بيانات مساحة العمل المحفوظة لهذا الحساب، ثم ستعود إلى صفحة البداية.</span
+                        >ستُحذف جميع مساحات الجيم وسجلاتها وتسجيل دخول Supabase الخاص بهذا الحساب نهائيًا.</span
                     >
                 </p>
                 <div class="account-delete-actions">
                     <button type="button" class="btn btn-outline" onclick="closeDeleteAccountConfirm()">
                         <span class="lang-en">Cancel</span><span class="lang-ar" lang="ar">إلغاء</span>
                     </button>
-                    <button type="button" class="btn btn-danger" onclick="confirmDeleteAccount()">
+                    <button type="button" id="confirm-delete-account-button" class="btn btn-danger" data-loading-label-ar="جارٍ حذف الحساب..." data-loading-label-en="Deleting account..." onclick="runButtonActionWithLoading(this, confirmDeleteAccount)">
                         <span class="lang-en">Delete permanently</span><span class="lang-ar" lang="ar">حذف نهائي</span>
                     </button>
                 </div>
@@ -1984,6 +1987,7 @@
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../js/supabase-client.js"></script>
         <script src="../js/supabase-live-data.js"></script>
+        <script src="../js/button-loading.js"></script>
         <script>
             const SETTINGS_STORAGE_KEY = window.GYM_DEMO
                 ? window.GYM_DEMO.storageKey("gym_settings_data")
@@ -2001,42 +2005,44 @@
             let currentHoursBranch = null;
 
             function openDeleteAccountConfirm() {
-                if (document.getElementById("delete-account-phrase").value !== "Optic GymOS") return;
+                const phraseInput = document.getElementById("delete-account-phrase");
+                const hint = document.getElementById("delete-account-hint");
+                if (phraseInput.value.trim() !== "Optic GymOS") {
+                    phraseInput.setAttribute("aria-invalid", "true");
+                    hint.classList.add("field-error");
+                    hint.textContent = window.GYM_I18N?.getLanguage() === "ar"
+                        ? "اكتب Optic GymOS بالإنجليزية كما تظهر تمامًا، ثم اضغط الزر مرة أخرى."
+                        : "Type Optic GymOS exactly as shown, then press the button again.";
+                    phraseInput.focus();
+                    return;
+                }
+                phraseInput.removeAttribute("aria-invalid");
+                hint.classList.remove("field-error");
                 document.getElementById("account-delete-confirm").hidden = false;
             }
             function closeDeleteAccountConfirm() {
                 document.getElementById("account-delete-confirm").hidden = true;
             }
-            function confirmDeleteAccount() {
+            async function confirmDeleteAccount() {
                 const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
                 if (isDemo && typeof window.GYM_DEMO.deleteActiveAccount === "function") {
                     window.GYM_DEMO.deleteActiveAccount();
                 } else {
-                    const savedEmail = localStorage.getItem("gym_active_account_email") || getSettingsData().gymEmail;
-                    [
-                        "gym_normal_staff_list_v1",
-                        "gym_normal_plans_v1",
-                        "gym_normal_members_v1",
-                        "gym_normal_checkins_v1",
-                        "gym_normal_attendance_v1",
-                        "gym_settings_data",
-                        "gym_twofa_enabled",
-                        "gym_twofa_phone",
-                        "gym_user_role",
-                        "gym_active_account_email"
-                    ].forEach((key) => localStorage.removeItem(key));
-                    const signupKey = "gym_normal_signup_accounts_v1";
                     try {
-                        const accounts = JSON.parse(localStorage.getItem(signupKey) || "[]");
-                        const remaining = savedEmail
-                            ? accounts.filter(
-                                  (account) => String(account.email || "").toLowerCase() !== savedEmail.toLowerCase()
-                              )
-                            : accounts;
-                        if (remaining.length) localStorage.setItem(signupKey, JSON.stringify(remaining));
-                        else localStorage.removeItem(signupKey);
-                    } catch (_error) {
-                        localStorage.removeItem(signupKey);
+                        await window.GYMOS_LIVE_DATA.deleteCurrentGymAccount();
+                        try {
+                            await window.GYMOS_SUPABASE_CLIENT.auth.signOut({ scope: "local" });
+                        } catch (_signOutError) {
+                            // The Auth user was deleted; local cleanup and redirect still complete.
+                        }
+                        ["gym_active_id", "gym_active_branch_id", "gym_user_role", "gym_active_account_email", "gym_settings_data", "gym_twofa_enabled", "gym_twofa_phone"].forEach((key) => localStorage.removeItem(key));
+                    } catch (error) {
+                        console.error("Could not permanently delete the gym account.", error);
+                        const isAr = window.GYM_I18N?.getLanguage() !== "en";
+                        alert(isAr
+                            ? `تعذّر حذف الحساب من قاعدة البيانات. ${error.message || "تأكد من تشغيل تحديث قاعدة البيانات ثم حاول مرة أخرى."}`
+                            : `Could not delete this account from the database. ${error.message || "Apply the database migration and try again."}`);
+                        return;
                     }
                 }
                 const target = isDemo ? "../signup.html?mode=demo" : "../index.html?mode=normal";
@@ -2563,9 +2569,13 @@
             });
             document.addEventListener("DOMContentLoaded", () => {
                 const deletePhrase = document.getElementById("delete-account-phrase");
-                const deleteButton = document.getElementById("delete-account-button");
                 deletePhrase.addEventListener("input", () => {
-                    deleteButton.disabled = deletePhrase.value !== "Optic GymOS";
+                    deletePhrase.removeAttribute("aria-invalid");
+                    const hint = document.getElementById("delete-account-hint");
+                    hint.classList.remove("field-error");
+                    hint.innerHTML = window.GYM_I18N?.getLanguage() === "ar"
+                        ? 'سيفتح تأكيد الحذف عند كتابة <span lang="en" dir="ltr" translate="no" class="notranslate">Optic GymOS</span> بالإنجليزية.'
+                        : 'The confirmation opens when you type <span lang="en" dir="ltr" translate="no" class="notranslate">Optic GymOS</span> exactly.';
                 });
                 if (applyDemoSettingsPage()) return;
 

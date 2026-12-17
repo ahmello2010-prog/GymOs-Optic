@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
     <head>
+        <script src="js/form-validation.js"></script>
         <script src="./js/demo-mode.js"></script>
         <script src="./js/i18n.js"></script>
+        <script src="./js/button-loading.js"></script>
         <script src="./js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
         <title>GymOS - Platform Admin Sign In</title>
@@ -70,7 +72,7 @@
             <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 24px">Platform admin</p>
 
             <div id="admin-signin" class="sub-view active">
-                <form onsubmit="event.preventDefault(); window.location.href = window.GYM_DEMO ? window.GYM_DEMO.withMode('pages/super-admin.html') : 'pages/super-admin.html';">
+                <form onsubmit="runWithButtonLoading(event, () => { window.location.href = window.GYM_DEMO ? window.GYM_DEMO.withMode('pages/super-admin.html') : 'pages/super-admin.html'; })">
                     <div class="form-group">
                         <label class="form-label">Admin ID</label
                         ><input type="text" class="form-control" value="SA-01" required />
@@ -85,7 +87,7 @@
                             >Forgot password?</a
                         >
                     </div>
-                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px">
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px" data-loading-label-ar="جارٍ تسجيل الدخول..." data-loading-label-en="Signing in...">
                         Access Platform
                     </button>
                 </form>
@@ -96,7 +98,7 @@
                 <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 18px">
                     Enter the email on your account and we will send you a reset link.
                 </p>
-                <form onsubmit="handleAdminReset(event)">
+                <form onsubmit="runWithButtonLoading(event, () => handleAdminReset(event))">
                     <div class="form-group">
                         <label class="form-label" for="admin-reset-email">Email</label>
                         <input
@@ -106,7 +108,7 @@
                             placeholder="you@gymos.app"
                             required />
                     </div>
-                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px">
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px" data-loading-label-ar="جارٍ إرسال الرابط..." data-loading-label-en="Sending link...">
                         Send reset link
                     </button>
                 </form>

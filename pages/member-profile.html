@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
     <head>
         <script src="../js/internal-router.js"></script>
+        <script src="../js/form-validation.js"></script>
         <script src="../js/demo-mode.js"></script>
         <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
@@ -471,13 +472,13 @@
 
         <!-- النافذة 1: إضافة اشتراك (صورة 1) -->
         <div id="modal-add-sub" class="modal-overlay">
-            <div class="modal-box">
+            <div class="modal-box modal-box--wide">
                 <h2 style="margin-bottom: 4px">Add subscription</h2>
                 <p id="sub-modal-member" style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px">
                     Omar Tarek · M-0412
                 </p>
 
-                <form id="add-sub-form" onsubmit="activateSubscription(event)">
+                <form id="add-sub-form" onsubmit="runWithButtonLoading(event, () => activateSubscription(event))">
                     <div
                         id="sub-no-plans-alert"
                         data-no-translate="true"
@@ -498,6 +499,10 @@
                         <select id="sub-plan-select" class="form-control" onchange="updateSubTotal()" data-no-translate="true"></select>
                     </div>
                     <div class="form-group">
+                        <label class="form-label">Amount paid now (EGP)</label>
+                        <input type="number" id="sub-initial-payment" class="form-control" min="0.01" step="0.01" oninput="updateSubPaymentPreview()" required />
+                    </div>
+                    <div class="form-group">
                         <label class="form-label">Start Date</label>
                         <input type="text" id="sub-start-date" class="form-control" value="28 Nov 2026" />
                     </div>
@@ -514,6 +519,7 @@
                         <div>
                             <span class="form-label">TOTAL</span
                             ><strong id="sub-total-amount" style="font-size: 22px" data-no-translate="true">0 EGP</strong>
+                            <div id="sub-balance-after" style="font-size:12px;color:var(--text-muted)" data-no-translate="true"></div>
                         </div>
                         <span id="sub-ends-label" style="font-size: 12px; color: var(--text-muted)" data-no-translate="true">—</span>
                     </div>
@@ -531,7 +537,7 @@
                         Activates immediately and appears in Payments.
                     </div>
                     <div style="display: flex; gap: 10px">
-                        <button type="submit" id="sub-submit-btn" class="btn btn-primary" style="flex: 1">Add subscription</button>
+                        <button type="submit" id="sub-submit-btn" class="btn btn-primary" style="flex: 1" data-loading-label-ar="جارٍ تسجيل الاشتراك..." data-loading-label-en="Saving subscription...">Add subscription</button>
                         <button
                             type="button"
                             class="btn btn-outline"
@@ -602,6 +608,7 @@
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../js/supabase-client.js"></script>
         <script src="../js/supabase-live-data.js"></script>
+        <script src="../js/button-loading.js"></script>
         <script>
             let currentMember = MOCK_DATA.members[0] || null;
 
@@ -1061,6 +1068,8 @@
                 const endsLabel = document.getElementById("sub-ends-label");
                 if (!selectedOpt || !selectedOpt.value) {
                     document.getElementById("sub-total-amount").textContent = "0 EGP";
+                    document.getElementById("sub-initial-payment").value = "";
+                    document.getElementById("sub-balance-after").textContent = "";
                     if (endsLabel) endsLabel.textContent = "—";
                     return;
                 }
@@ -1068,10 +1077,29 @@
                 const price = Number(selectedOpt.getAttribute("data-price") || 0);
                 const duration = selectedOpt.getAttribute("data-duration") || "1 month";
                 document.getElementById("sub-total-amount").textContent = price.toLocaleString() + " EGP";
+                const initialPayment = document.getElementById("sub-initial-payment");
+                if (initialPayment) {
+                    initialPayment.max = String(price);
+                    initialPayment.value = String(price);
+                }
                 if (endsLabel) {
                     const durationTxt = formatPlanDurationLabel(duration);
                     endsLabel.textContent = isAr ? `مدة الباقة: ${durationTxt}` : `Plan duration: ${durationTxt}`;
                 }
+                updateSubPaymentPreview();
+            }
+
+            function updateSubPaymentPreview() {
+                const select = document.getElementById("sub-plan-select");
+                const selectedOpt = select && select.options[select.selectedIndex];
+                const price = Number(selectedOpt?.getAttribute("data-price") || 0);
+                const paid = Number(document.getElementById("sub-initial-payment")?.value || 0);
+                const remaining = Math.max(0, price - paid);
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const preview = document.getElementById("sub-balance-after");
+                if (preview) preview.textContent = isAr
+                    ? `المتبقي بعد الدفعة: ${remaining.toLocaleString()} EGP`
+                    : `Balance after first payment: ${remaining.toLocaleString()} EGP`;
             }
 
             async function activateSubscription(e) {
@@ -1089,6 +1117,13 @@
                 const planId = selectedOpt.value;
                 const planName = selectedOpt.getAttribute("data-name") || selectedOpt.text.split("·")[0].trim();
                 const priceNum = Number(selectedOpt.getAttribute("data-price") || 0);
+                const amountPaidNow = Number(document.getElementById("sub-initial-payment")?.value || 0);
+                if (amountPaidNow <= 0 || amountPaidNow > priceNum) {
+                    alert(window.GYM_I18N?.getLanguage() === "ar"
+                        ? "أدخل مبلغًا أكبر من صفر ولا يتجاوز سعر الباقة."
+                        : "Enter an amount greater than zero and no more than the plan price.");
+                    return;
+                }
                 const amountVal = priceNum.toLocaleString() + " EGP";
                 const startDate =
                     (document.getElementById("sub-start-date") && document.getElementById("sub-start-date").value.trim()) ||
@@ -1113,7 +1148,7 @@
 
                 if (!isDemo) {
                     try {
-                        await window.GYMOS_LIVE_DATA.sellSubscription({ member: currentMember.id, plan: planName, amount: priceNum, method: payMethod });
+                        await window.GYMOS_LIVE_DATA.sellSubscription({ member: currentMember.id, plan: planName, amount: amountPaidNow, method: payMethod });
                         await loadMemberProfile();
                         closeModal("modal-add-sub");
                     } catch (error) {
@@ -1136,12 +1171,25 @@
                             memberId: currentMember.id,
                             member: currentMember.name,
                             plan: planName,
-                            amount: priceNum,
+                            amount: amountPaidNow,
                             method: payMethod,
                             date: startDate,
                             staff: currentStaffId,
-                            status: "Paid"
+                            status: amountPaidNow < priceNum ? "Partial" : "Paid"
                         });
+                        const remaining = priceNum - amountPaidNow;
+                        if (remaining > 0) {
+                            ws.balances = Array.isArray(ws.balances) ? ws.balances : [];
+                            ws.balances.unshift({
+                                id: `DEMO-SUB-${Date.now()}`,
+                                memberId: currentMember.id,
+                                member: currentMember.name,
+                                plan: planName,
+                                total: priceNum,
+                                paid: amountPaidNow,
+                                remaining
+                            });
+                        }
                     });
                 } else {
                     syncCurrentMemberToDemo();

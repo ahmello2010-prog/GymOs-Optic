@@ -24,7 +24,7 @@
         localStorage.setItem("gym_active_id", gymId);
 
         const [{ data: gym, error: gymError }, { data: branches, error: branchesError }] = await Promise.all([
-            supabase.from("gyms").select("id, name, gym_code, manager_name, phone, contact_numbers").eq("id", gymId).single(),
+            supabase.from("gyms").select("id, name, gym_code, created_by, manager_name, phone, contact_numbers").eq("id", gymId).single(),
             supabase.from("branches").select("id, name, address, is_active").eq("gym_id", gymId).eq("is_active", true).order("created_at")
         ]);
         if (gymError) throw gymError;
@@ -254,6 +254,28 @@
         return data;
     }
 
+    async function recordExistingSubscriptionPayment(values) {
+        const context = await getContext();
+        const { data, error } = await context.client.rpc("record_existing_subscription_payment", {
+            p_subscription_id: values.subscriptionId,
+            p_amount: Number(values.amount),
+            p_method: values.method || "cash",
+            p_note: String(values.note || "").trim()
+        });
+        if (error) throw error;
+        return data;
+    }
+
+    async function deleteCurrentGymAccount() {
+        const context = await getContext();
+        if (context.membership.role !== "owner" || context.gym.created_by !== context.user.id) {
+            throw new Error("Only the gym owner can permanently delete this account.");
+        }
+        const { data, error } = await context.client.rpc("delete_current_gym_account");
+        if (error) throw error;
+        return data;
+    }
+
     async function updateSubscriptionStatus(subscriptionId, status) {
         const context = await getContext();
         if (!["active", "frozen", "cancelled"].includes(status)) throw new Error("Unsupported subscription status.");
@@ -262,7 +284,7 @@
         return data;
     }
 
-    const methods = { getContext, loadMembers, loadGymMemberships, addMember, addLead, updateGym, updateMember, deleteMember, loadOperationalData, checkIn, addPayment, addExpense, addWithdrawal, savePlan, sellSubscription, updateSubscriptionStatus, formatDate };
+    const methods = { getContext, loadMembers, loadGymMemberships, addMember, addLead, updateGym, updateMember, deleteMember, loadOperationalData, checkIn, addPayment, addExpense, addWithdrawal, savePlan, sellSubscription, recordExistingSubscriptionPayment, deleteCurrentGymAccount, updateSubscriptionStatus, formatDate };
     const trackedMethods = {};
     Object.entries(methods).forEach(([name, method]) => {
         if (name === "formatDate") {

@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
     <head>
         <script src="../js/internal-router.js"></script>
+        <script src="../js/form-validation.js"></script>
         <script src="../js/demo-mode.js"></script>
         <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
@@ -22,6 +23,13 @@
                 color: var(--green-text);
                 font-weight: 700;
             }
+            .profit-chart-card { margin-bottom: 20px; }
+            .profit-chart-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; color: var(--text-muted); font-size: 12px; }
+            .profit-chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+            .profit-chart-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+            .profit-chart-scroll { overflow-x: auto; }
+            .profit-chart-scroll svg { display: block; width: 100%; min-width: 580px; height: auto; }
+            .profit-chart-scroll text { fill: var(--text-muted); font: 12px "Roboto Condensed", sans-serif; }
         </style>
     </head>
     <body>
@@ -73,6 +81,14 @@
                         <div class="stat-sub">EGP · after all of the above</div>
                     </div>
                 </div>
+
+                <section class="card profit-chart-card" aria-labelledby="profit-chart-title">
+                    <div style="margin-bottom: 12px"><strong id="profit-chart-title">Monthly financial trend</strong></div>
+                    <div class="profit-chart-legend" id="profit-chart-legend"></div>
+                    <div class="profit-chart-scroll">
+                        <svg id="profit-chart" viewBox="0 0 760 280" role="img" aria-labelledby="profit-chart-title" aria-label="Monthly revenue, costs, and net profit"></svg>
+                    </div>
+                </section>
 
                 <div class="card table-container">
                     <div style="margin-bottom: 12px"><span class="form-label">MONTH BY MONTH</span></div>
@@ -471,7 +487,7 @@
 
         <!-- نافذة 1: إضافة مصروف (صورة 59) -->
         <div id="modal-add-expense" class="modal-overlay">
-            <div class="modal-box">
+            <div class="modal-box modal-box--wide">
                 <h2 style="margin-bottom: 4px">Add expense</h2>
                 <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px">
                     Record money the gym spent. It appears in Reports > Expenses.
@@ -487,7 +503,7 @@
                         Salary
                     </button>
                 </div>
-                <form onsubmit="addExpense(event)">
+                <form onsubmit="runWithButtonLoading(event, () => addExpense(event))">
                     <div class="form-group">
                         <label class="form-label">Category</label>
                         <select id="exp-cat" class="form-control">
@@ -554,7 +570,7 @@
 
         <!-- نافذة 2: إضافة سحب نقدي (صورة 60) -->
         <div id="modal-add-withdrawal" class="modal-overlay">
-            <div class="modal-box">
+            <div class="modal-box modal-box--wide">
                 <h2 style="margin-bottom: 4px">Add withdrawal</h2>
                 <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px">
                     Record cash taken out. It appears in Reports > Withdrawals.
@@ -570,7 +586,7 @@
                         Salary
                     </button>
                 </div>
-                <form onsubmit="addWithdrawal(event)">
+                <form onsubmit="runWithButtonLoading(event, () => addWithdrawal(event))">
                     <div class="form-group">
                         <label class="form-label">Withdrawn By</label>
                         <select id="wd-by" class="form-control">
@@ -633,7 +649,7 @@
 
         <!-- نافذة 3: دفع راتب (صورة 61) -->
         <div id="modal-pay-salary" class="modal-overlay">
-            <div class="modal-box">
+            <div class="modal-box modal-box--wide">
                 <h2 style="margin-bottom: 4px">Pay salary</h2>
                 <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px">
                     Record a salary payment. It appears in Reports > Salaries.
@@ -649,7 +665,7 @@
                         Salary
                     </button>
                 </div>
-                <form onsubmit="paySalary(event)">
+                <form onsubmit="runWithButtonLoading(event, () => paySalary(event))">
                     <div class="form-group">
                         <label class="form-label">Staff</label>
                         <select id="sal-staff" class="form-control">
@@ -728,6 +744,7 @@
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../js/supabase-client.js"></script>
         <script src="../js/supabase-live-data.js"></script>
+        <script src="../js/button-loading.js"></script>
         <script>
             function parseFinAmount(val) {
                 if (typeof val === "number") return Number.isFinite(val) ? val : 0;
@@ -1100,6 +1117,55 @@
                 const isAr = window.GYM_I18N?.getLanguage() === "ar";
                 const money = (value) => `${Number(value || 0).toLocaleString()} EGP`;
                 const emptyRow = (columns) => `<tr><td colspan="${columns}" style="text-align:center;padding:22px;color:var(--text-muted)">${isAr ? "لا توجد سجلات فعلية بعد." : "No live records yet."}</td></tr>`;
+                const chartTitle = document.getElementById("profit-chart-title");
+                if (chartTitle) chartTitle.textContent = isAr ? "الاتجاه المالي لآخر ستة أشهر" : "Monthly financial trend · last six months";
+                const renderProfitChart = (monthly) => {
+                    const locale = isAr ? "ar-EG" : "en-US";
+                    const months = [];
+                    const cursor = new Date();
+                    cursor.setDate(1);
+                    cursor.setHours(12, 0, 0, 0);
+                    cursor.setMonth(cursor.getMonth() - 5);
+                    for (let index = 0; index < 6; index++) {
+                        const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`;
+                        const row = monthly.get(key) || { revenue: 0, expenses: 0, salaries: 0, withdrawals: 0 };
+                        const cost = row.expenses + row.salaries + row.withdrawals;
+                        months.push({ label: new Intl.DateTimeFormat(locale, { month: "short" }).format(cursor), revenue: row.revenue, cost, profit: row.revenue - cost });
+                        cursor.setMonth(cursor.getMonth() + 1);
+                    }
+                    const series = [
+                        { key: "revenue", color: "#20a875", label: isAr ? "الإيرادات" : "Revenue" },
+                        { key: "cost", color: "#e09a36", label: isAr ? "التكاليف" : "Costs" },
+                        { key: "profit", color: "#5a8dee", label: isAr ? "صافي الربح" : "Net profit" }
+                    ];
+                    const legend = document.getElementById("profit-chart-legend");
+                    const svg = document.getElementById("profit-chart");
+                    if (!legend || !svg) return;
+                    svg.setAttribute("aria-label", isAr ? "الإيرادات والتكاليف وصافي الربح لآخر ستة أشهر" : "Revenue, costs, and net profit for the last six months");
+                    legend.innerHTML = series.map((item) => `<span><i class="profit-chart-dot" style="background:${item.color}"></i>${item.label}</span>`).join("");
+                    const left = 58, right = 744, top = 20, bottom = 226;
+                    const allValues = months.flatMap((month) => [month.revenue, month.cost, month.profit]);
+                    const rawMin = Math.min(0, ...allValues), rawMax = Math.max(0, ...allValues);
+                    const range = Math.max(1, rawMax - rawMin);
+                    const low = rawMin < 0 ? rawMin - range * 0.08 : 0;
+                    const high = rawMax > 0 ? rawMax + range * 0.08 : 1;
+                    const y = (value) => top + ((high - value) / (high - low)) * (bottom - top);
+                    const x = (index) => left + (index * (right - left)) / (months.length - 1);
+                    const compact = (value) => new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value);
+                    const grid = Array.from({ length: 5 }, (_, index) => {
+                        const value = high - ((high - low) * index) / 4;
+                        const yy = y(value);
+                        return `<line x1="${left}" y1="${yy}" x2="${right}" y2="${yy}" stroke="var(--border-color)" stroke-width="1"/><text x="${left - 9}" y="${yy + 4}" text-anchor="end">${compact(value)}</text>`;
+                    }).join("");
+                    const paths = series.map((item) => {
+                        const points = months.map((month, index) => `${x(index)},${y(month[item.key])}`).join(" ");
+                        const markers = months.map((month, index) => `<circle cx="${x(index)}" cy="${y(month[item.key])}" r="4" fill="${item.color}"><title>${month.label}: ${item.label} ${money(month[item.key])}</title></circle>`).join("");
+                        return `<polyline points="${points}" fill="none" stroke="${item.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${markers}`;
+                    }).join("");
+                    const labels = months.map((month, index) => `<text x="${x(index)}" y="${bottom + 27}" text-anchor="middle">${month.label}</text>`).join("");
+                    const zero = `<line x1="${left}" y1="${y(0)}" x2="${right}" y2="${y(0)}" stroke="var(--text-muted)" stroke-opacity=".55" stroke-width="1.2"/>`;
+                    svg.innerHTML = `<title>${isAr ? "اتجاه الإيرادات والتكاليف وصافي الربح لآخر ستة أشهر" : "Revenue, costs, and net profit for the last six months"}</title>${grid}${zero}${paths}${labels}`;
+                };
                 document.querySelectorAll(".rep-panel .stat-card .stat-value").forEach((value) => { value.textContent = "0"; });
                 try {
                     const { context, payments, expenses, withdrawals } = await window.GYMOS_LIVE_DATA.loadOperationalData();
@@ -1137,6 +1203,11 @@
                     if (salaryStats[2]) salaryStats[2].textContent = String(new Set(salaryRows.map((item) => item.staff_name)).size);
                     const profitStats = document.querySelectorAll("#rep-profits .stat-card .stat-value");
                     [revenueMonth, expenseMonth, salaryMonth + withdrawalMonth, revenueMonth - expenseMonth - salaryMonth - withdrawalMonth].forEach((amount, index) => { if (profitStats[index]) profitStats[index].textContent = Number(amount).toLocaleString(); });
+                    const currentMonthLabel = new Intl.DateTimeFormat(isAr ? "ar-EG" : "en-US", { month: "short" }).format(now);
+                    const profitLabels = document.querySelectorAll("#rep-profits .stat-card .stat-label");
+                    const profitSubs = document.querySelectorAll("#rep-profits .stat-card .stat-sub");
+                    [isAr ? `الإيرادات · ${currentMonthLabel}` : `Revenue · ${currentMonthLabel}`, isAr ? `المصروفات · ${currentMonthLabel}` : `Expenses · ${currentMonthLabel}`, isAr ? "رواتب + مسحوبات" : "Salaries + Withdrawals", isAr ? "صافي الربح" : "Net profit"].forEach((label, index) => { if (profitLabels[index]) profitLabels[index].textContent = label; });
+                    ["EGP", "EGP", `EGP · ${salaryMonth.toLocaleString()} + ${withdrawalMonth.toLocaleString()}`, isAr ? "بعد خصم المصروفات والرواتب والمسحوبات" : "After expenses, salaries and withdrawals"].forEach((label, index) => { if (profitSubs[index]) profitSubs[index].textContent = label; });
 
                     const grouped = new Map();
                     for (const [items, field] of [[paid, "paid_at"], [expenseRows, "spent_on"], [salaryRows, "spent_on"], [withdrawals, "withdrawn_on"]]) {
@@ -1150,6 +1221,7 @@
                             grouped.set(key, row);
                         }
                     }
+                    renderProfitChart(grouped);
                     const profitBody = document.querySelector("#rep-profits tbody");
                     if (profitBody) profitBody.innerHTML = grouped.size ? [...grouped.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([month, row]) => `<tr><td><strong>${month}</strong></td><td>${money(row.revenue)}</td><td>${money(row.expenses)}</td><td>${money(row.salaries)}</td><td>${money(row.withdrawals)}</td><td class="profit-val">${money(row.revenue - row.expenses - row.salaries - row.withdrawals)}</td></tr>`).join("") : emptyRow(6);
                     const expenseBody = document.getElementById("expenses-table-body");
