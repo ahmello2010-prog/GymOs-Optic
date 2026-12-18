@@ -595,6 +595,7 @@
         <script src="../js/supabase-config.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../js/supabase-client.js"></script>
+        <script src="../js/supabase-workspace.js"></script>
         <script src="../js/supabase-live-data.js"></script>
         <script>
             const viewMap = {
@@ -705,6 +706,9 @@
                     localStorage.setItem("gym_active_id", workspace.membership.gym_id);
                     if (workspace.membership.branch_id) {
                         localStorage.setItem("gym_active_branch_id", workspace.membership.branch_id);
+                    }
+                    if (typeof window.hydrateLiveSidebar === "function") {
+                        await window.hydrateLiveSidebar();
                     }
 
                     const [{ context, members }, operational] = await Promise.all([

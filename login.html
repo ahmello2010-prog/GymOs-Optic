@@ -236,7 +236,7 @@
                     <div class="form-group">
                         <label class="form-label" for="email-pass">Password</label>
                         <input type="password" id="email-pass" class="form-control" placeholder="••••••••" required />
-                        <a href="#" class="forgot-link" onclick="switchView('reset-password'); return false;"
+                        <a href="#" class="forgot-link" onclick="openResetPasswordView(); return false;"
                             >Forgot password?</a
                         >
                     </div>
@@ -300,6 +300,8 @@
                 <div class="login-title">Reset your password</div>
                 <div class="login-desc">Enter the email on your account and we will send you a reset link.</div>
 
+                <div id="reset-password-error" class="login-error" role="alert" data-no-translate="true"></div>
+
                 <form onsubmit="runWithButtonLoading(event, () => handleResetRequest(event))">
                     <div class="form-group">
                         <label class="form-label" for="reset-email">Email</label>
@@ -330,6 +332,31 @@
                     Did not get it?
                     <button type="button" class="switch-btn" onclick="switchView('reset-password')">Send again</button>
                 </div>
+            </div>
+
+            <!-- الشاشة 5: تعيين كلمة مرور جديدة بعد فتح رابط البريد -->
+            <div id="reset-update" class="sub-view">
+                <div class="login-title">Choose a new password</div>
+                <div class="login-desc">Enter and confirm your new password.</div>
+                <div id="reset-update-error" class="login-error" role="alert" data-no-translate="true"></div>
+                <form onsubmit="runWithButtonLoading(event, () => handlePasswordUpdate(event))">
+                    <div class="form-group">
+                        <label class="form-label" for="new-password">New password</label>
+                        <input type="password" id="new-password" class="form-control" minlength="6" autocomplete="new-password" required />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="confirm-new-password">Confirm new password</label>
+                        <input type="password" id="confirm-new-password" class="form-control" minlength="6" autocomplete="new-password" required />
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100" data-loading-label-ar="جارٍ تحديث كلمة المرور..." data-loading-label-en="Updating password...">Update password</button>
+                </form>
+            </div>
+
+            <!-- الشاشة 6: اكتمال تحديث كلمة المرور -->
+            <div id="reset-complete" class="sub-view">
+                <div class="login-title">Password updated</div>
+                <div class="login-desc">Your password has been changed. Sign in with your new password.</div>
+                <button type="button" class="btn btn-primary w-100" onclick="switchView('email-login')">Back to sign in</button>
             </div>
 
             <!-- زر تشغيل وضع الديمو -->
@@ -565,16 +592,99 @@
                 }
             }
 
-            function handleResetRequest(event) {
+            function openResetPasswordView() {
+                const email = document.getElementById("email")?.value.trim();
+                if (email) document.getElementById("reset-email").value = email;
+                showLoginError("reset-password-error", "");
+                switchView("reset-password");
+            }
+
+            async function handleResetRequest(event) {
                 event.preventDefault();
-                const emailVal = document.getElementById("reset-email").value.trim() || "you@gymos.app";
-                document.getElementById("reset-sent-desc").textContent =
-                    `Check ${emailVal}. The link works for 30 minutes.`;
+                showLoginError("reset-password-error", "");
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const client = window.GYMOS_SUPABASE_CLIENT;
+                if (window.GYM_DEMO?.isDemoMode()) {
+                    showLoginError("reset-password-error", isAr
+                        ? "إعادة تعيين كلمة المرور غير متاحة لحسابات الديمو."
+                        : "Password reset is not available for Demo Mode accounts.");
+                    return;
+                }
+                if (!client) {
+                    showLoginError("reset-password-error", isAr
+                        ? "تعذّر الاتصال بخدمة الحسابات. تحقق من الإنترنت وحاول مرة أخرى."
+                        : "The account service is unavailable. Check your connection and try again.");
+                    return;
+                }
+                const emailVal = document.getElementById("reset-email").value.trim().toLowerCase();
+                try {
+                    const { error } = await client.auth.resetPasswordForEmail(emailVal, {
+                        redirectTo: `${window.location.origin}/login.html?recovery=1`
+                    });
+                    if (error) throw error;
+                } catch (error) {
+                    showLoginError("reset-password-error", error.message || (isAr
+                        ? "تعذّر إرسال رابط الاستعادة. حاول مرة أخرى."
+                        : "Could not send the recovery link. Please try again."));
+                    return;
+                }
+                document.getElementById("reset-sent-desc").textContent = isAr
+                    ? `إذا كان ${emailVal} مرتبطًا بحساب، ستصلك رسالة برابط إعادة تعيين كلمة المرور.`
+                    : `If ${emailVal} is linked to an account, you will receive a password reset link.`;
                 switchView("reset-sent");
+            }
+
+            async function handlePasswordUpdate(event) {
+                event.preventDefault();
+                showLoginError("reset-update-error", "");
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const password = document.getElementById("new-password").value;
+                const confirmation = document.getElementById("confirm-new-password").value;
+                if (password !== confirmation) {
+                    showLoginError("reset-update-error", isAr ? "كلمتا المرور غير متطابقتين." : "The passwords do not match.");
+                    return;
+                }
+                const client = window.GYMOS_SUPABASE_CLIENT;
+                if (!client) {
+                    showLoginError("reset-update-error", isAr ? "تعذّر الاتصال بخدمة الحسابات." : "The account service is unavailable.");
+                    return;
+                }
+                try {
+                    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+                    if (sessionError) throw sessionError;
+                    if (!sessionData.session) {
+                        throw new Error(isAr ? "انتهت صلاحية الرابط. اطلب رابط استعادة جديدًا." : "This reset link has expired. Request a new one.");
+                    }
+                    const { error } = await client.auth.updateUser({ password });
+                    if (error) throw error;
+                } catch (error) {
+                    showLoginError("reset-update-error", error.message || (isAr ? "تعذّر تحديث كلمة المرور." : "Could not update the password."));
+                    return;
+                }
+                document.getElementById("new-password").value = "";
+                document.getElementById("confirm-new-password").value = "";
+                await client.auth.signOut({ scope: "local" });
+                switchView("reset-complete");
+            }
+
+            async function initializePasswordRecovery() {
+                const client = window.GYMOS_SUPABASE_CLIENT;
+                if (!client) return;
+                const showRecoveryForm = () => switchView("reset-update");
+                client.auth.onAuthStateChange((event) => {
+                    if (event === "PASSWORD_RECOVERY") showRecoveryForm();
+                });
+                const params = new URLSearchParams(window.location.search);
+                const hasRecoveryCallback = params.get("recovery") === "1" || window.location.hash.includes("type=recovery");
+                if (hasRecoveryCallback) {
+                    const { data } = await client.auth.getSession();
+                    if (data.session) showRecoveryForm();
+                }
             }
 
             document.addEventListener("DOMContentLoaded", () => {
                 syncLoginModeUI();
+                initializePasswordRecovery();
                 finishConfirmedOwnerSignup();
             });
             document.addEventListener("gym:languagechange", syncLoginModeUI);
