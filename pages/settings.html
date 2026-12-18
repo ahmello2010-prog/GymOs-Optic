@@ -570,10 +570,10 @@
             <div class="settings-layout">
                 <nav class="settings-tabs" aria-label="Settings sections" role="tablist">
                     <button
-                        class="settings-tab"
+                        class="settings-tab active"
                         type="button"
                         role="tab"
-                        aria-selected="false"
+                        aria-selected="true"
                         aria-controls="settings-gym"
                         onclick="showSettingsTab(this, 'settings-gym')">
                         <span class="lang-en" data-i18n="Gym information">Gym information</span
@@ -620,10 +620,10 @@
                         ><span class="lang-ar" lang="ar">الأمان والحماية</span>
                     </button>
                     <button
-                        class="settings-tab active"
+                        class="settings-tab"
                         type="button"
                         role="tab"
-                        aria-selected="true"
+                        aria-selected="false"
                         aria-controls="settings-account"
                         onclick="showSettingsTab(this, 'settings-account')">
                         <span class="lang-en">Your Account</span><span class="lang-ar" lang="ar">حسابك</span>
@@ -652,7 +652,7 @@
                 </nav>
 
                 <div class="card settings-card">
-                    <section class="settings-panel" id="settings-account" role="tabpanel">
+                    <section class="settings-panel" id="settings-account" role="tabpanel" hidden>
                         <h2 class="settings-section-heading">
                             <span class="lang-en">Your Account</span><span class="lang-ar" lang="ar">حسابك</span>
                         </h2>
@@ -704,7 +704,7 @@
                         </div>
                     </section>
                     <!-- الجزء الثالث: معلومات الصالة وشعارها -->
-                    <section class="settings-panel" id="settings-gym" role="tabpanel" hidden>
+                    <section class="settings-panel" id="settings-gym" role="tabpanel">
                         <form onsubmit="saveSettings(event)">
                             <h2 class="settings-section-heading">
                                 <span class="lang-en" data-i18n="Gym logo">Gym logo</span
@@ -2061,6 +2061,12 @@
                 });
             }
 
+            function openFirstSettingsTab() {
+                const firstTab = Array.from(document.querySelectorAll(".settings-tab"))
+                    .find((tab) => !tab.hidden && tab.style.display !== "none");
+                if (firstTab) showSettingsTab(firstTab, firstTab.getAttribute("aria-controls"));
+            }
+
             function getSettingsData() {
                 const savedData = localStorage.getItem(SETTINGS_STORAGE_KEY);
                 if (!savedData) return {};
@@ -2564,6 +2570,7 @@
 
             document.addEventListener("gym:languagechange", updateLanguageButtons);
             document.addEventListener("gym:themechange", updateAppearanceOptions);
+            document.addEventListener("gym:pageactivated", openFirstSettingsTab);
             document.addEventListener("gym:membershiploaded", (event) => {
                 const roleId = event.detail?.roleId || localStorage.getItem(USER_ROLE_STORAGE_KEY) || "OWN-01";
                 applySettingsTabAccess(MOCK_DATA.roles?.[roleId]);

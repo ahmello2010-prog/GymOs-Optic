@@ -56,6 +56,7 @@
         host.querySelectorAll("iframe").forEach((frame) => { frame.hidden = true; });
         document.body.classList.remove("gym-spa-active");
         document.title = initialTitle;
+        document.dispatchEvent(new CustomEvent("gym:pageactivated"));
     }
 
     function showFrame(url) {
@@ -73,6 +74,7 @@
             document.body.classList.add("gym-spa-active");
             if (url.hash && frame.contentWindow.location.hash !== url.hash) frame.contentWindow.location.hash = url.hash;
             if (frame.contentDocument?.readyState === "complete") document.title = frame.contentDocument.title || initialTitle;
+            frame.contentDocument?.dispatchEvent(new CustomEvent("gym:pageactivated"));
             return;
         }
 
@@ -89,6 +91,7 @@
             host.classList.add("is-active");
             document.body.classList.add("gym-spa-active");
             document.title = frame.contentDocument?.title || initialTitle;
+            frame.contentDocument?.dispatchEvent(new CustomEvent("gym:pageactivated"));
         });
         frameByRoute.set(routeKey(url), frame);
         host.appendChild(frame);
