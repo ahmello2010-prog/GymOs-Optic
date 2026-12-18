@@ -514,6 +514,11 @@
                 }
                 renderSalaries();
             });
+            document.addEventListener("gym:languagechange", () => {
+                if (window.GYM_DEMO?.isDemoMode()) renderDemoExpensesPage();
+                else loadLiveExpenses();
+                renderSalaries();
+            });
         </script>
     </body>
 </html>

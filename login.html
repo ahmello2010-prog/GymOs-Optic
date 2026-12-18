@@ -677,8 +677,14 @@
                 const params = new URLSearchParams(window.location.search);
                 const hasRecoveryCallback = params.get("recovery") === "1" || window.location.hash.includes("type=recovery");
                 if (hasRecoveryCallback) {
-                    const { data } = await client.auth.getSession();
-                    if (data.session) showRecoveryForm();
+                    // Let Supabase finish processing the email callback, but don't hide
+                    // the password form if the session is delayed or the link has expired.
+                    try {
+                        await client.auth.getSession();
+                    } catch (error) {
+                        console.warn("Could not read the password recovery session yet:", error);
+                    }
+                    showRecoveryForm();
                 }
             }
 

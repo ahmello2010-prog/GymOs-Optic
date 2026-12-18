@@ -165,7 +165,7 @@
                 renderRenewals(filtered);
             }
 
-            document.addEventListener("DOMContentLoaded", async () => {
+            async function initializeRenewalsPage() {
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
                     const ws = window.GYM_DEMO.getActiveWorkspace();
                     if (!ws) {
@@ -225,7 +225,9 @@
                     }
                 }
                 renderRenewals(renewalRows);
-            });
+            }
+            document.addEventListener("DOMContentLoaded", initializeRenewalsPage);
+            document.addEventListener("gym:languagechange", initializeRenewalsPage);
         </script>
     </body>
 </html>

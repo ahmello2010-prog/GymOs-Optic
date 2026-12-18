@@ -21,7 +21,8 @@
                 border: 1px solid var(--border-color);
                 border-radius: var(--radius-sm);
                 font-size: 14px;
-                background: #fff;
+                background: var(--card-bg);
+                color: var(--text-dark);
                 outline: none;
             }
             .form-grid-2 {
@@ -1036,7 +1037,15 @@
                     loadLiveMembersPage();
                 }
             });
-            document.addEventListener("gym:languagechange", populateLeadPlanOptions);
+            document.addEventListener("gym:languagechange", () => {
+                populateLeadPlanOptions();
+                if (window.GYM_DEMO?.isDemoMode()) {
+                    renderDemoMembersPage();
+                    renderMembersTable(MOCK_DATA.members);
+                } else {
+                    loadLiveMembersPage();
+                }
+            });
         </script>
     </body>
 </html>

@@ -1,7 +1,10 @@
+function isPlatformAdminPreferencePage() {
+    return /\/(?:super-admin|admin-login)\.html$/i.test(window.location.pathname);
+}
+
 // تطبيق الثيم المحفوظ عند تحميل الملف في رأس الصفحة.
 function initializeTheme() {
-    const isPlatformAdminPage = window.location.pathname.toLowerCase().endsWith("/super-admin.html");
-    const rawKey = isPlatformAdminPage ? "gym_admin_theme" : "gym_theme";
+    const rawKey = isPlatformAdminPreferencePage() ? "gym_admin_theme" : "gym_theme";
     const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey(rawKey) : rawKey;
     const savedTheme = localStorage.getItem(key);
     const theme = savedTheme === "dark" ? "dark" : "light";
@@ -13,13 +16,22 @@ function setTheme(theme) {
     if (theme !== "light" && theme !== "dark") return;
 
     document.documentElement.setAttribute("data-theme", theme);
-    const isPlatformAdminPage = window.location.pathname.toLowerCase().endsWith("/super-admin.html");
-    const rawKey = isPlatformAdminPage ? "gym_admin_theme" : "gym_theme";
+    const rawKey = isPlatformAdminPreferencePage() ? "gym_admin_theme" : "gym_theme";
     const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey(rawKey) : rawKey;
     localStorage.setItem(key, theme);
+    document.dispatchEvent(new CustomEvent("gym:themechange", { detail: { theme } }));
 }
 
 initializeTheme();
+window.addEventListener("storage", (event) => {
+    const rawKey = isPlatformAdminPreferencePage() ? "gym_admin_theme" : "gym_theme";
+    const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey(rawKey) : rawKey;
+    if (event.storageArea !== localStorage || (event.key !== key && event.key !== null)) return;
+    initializeTheme();
+    document.dispatchEvent(new CustomEvent("gym:themechange", {
+        detail: { theme: document.documentElement.getAttribute("data-theme") }
+    }));
+});
 
 // دوال التحكم في النوافذ المنبثقة (Modals)
 function openModal(modalId) {

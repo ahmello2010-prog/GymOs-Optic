@@ -62,7 +62,7 @@
     };
 
     function isPlatformAdminPage() {
-        return window.location.pathname.toLowerCase().endsWith("/super-admin.html");
+        return /\/(?:super-admin|admin-login)\.html$/i.test(window.location.pathname);
     }
 
     function getLanguage() {
@@ -523,6 +523,14 @@
 
     window.GYM_I18N = { translations, getLanguage, translate, translatePage, getInitials, setLanguage };
     window.setGymLanguage = setLanguage;
+    window.addEventListener("storage", (event) => {
+        const rawKey = isPlatformAdminPage() ? "gym_admin_lang" : "gym_lang";
+        const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey(rawKey) : rawKey;
+        if (event.storageArea !== localStorage || (event.key !== key && event.key !== null)) return;
+        const language = getLanguage();
+        if (document.body) translatePage();
+        document.dispatchEvent(new CustomEvent("gym:languagechange", { detail: { language } }));
+    });
     // اضبط الاتجاه فوراً في الرأس، ثم ترجم المحتوى بعد اكتمال بناء الصفحة.
     const initialLanguage = getLanguage();
     document.documentElement.lang = initialLanguage;

@@ -1165,8 +1165,7 @@
 
             function updatePlatformPreferenceButtons() {
                 const language = window.GYM_I18N.getLanguage();
-                const themeKey = window.GYM_DEMO ? window.GYM_DEMO.storageKey("gym_admin_theme") : "gym_admin_theme";
-                const theme = localStorage.getItem(themeKey) || "light";
+                const theme = document.documentElement.getAttribute("data-theme") || "light";
                 document.querySelectorAll("[data-admin-language]").forEach((button) => {
                     const active = button.dataset.adminLanguage === language;
                     button.classList.toggle("btn-primary", active);
@@ -1269,6 +1268,7 @@
             }
 
             document.addEventListener("gym:languagechange", updatePlatformPreferenceButtons);
+            document.addEventListener("gym:themechange", updatePlatformPreferenceButtons);
 
             document.addEventListener("DOMContentLoaded", () => {
                 applyDemoSuperAdmin();

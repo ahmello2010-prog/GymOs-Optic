@@ -1019,11 +1019,18 @@
             }
 
             document.addEventListener("DOMContentLoaded", () => {
-                if (applyDemoDashboard()) return;
+                if (window.GYM_DEMO?.isDemoMode()) {
+                    applyDemoDashboard();
+                    return;
+                }
                 const roleSwitcher = document.querySelector(".role-switcher");
                 if (roleSwitcher) roleSwitcher.style.display = "none";
                 changeDashboardRole("OWN-01");
                 applyLiveDashboard();
+            });
+            document.addEventListener("gym:languagechange", () => {
+                if (window.GYM_DEMO?.isDemoMode()) applyDemoDashboard();
+                else applyLiveDashboard();
             });
         </script>
     </body>

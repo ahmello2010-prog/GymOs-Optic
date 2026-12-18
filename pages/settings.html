@@ -463,10 +463,10 @@
                 gap: 12px;
                 max-width: min(540px, calc(100vw - 32px));
                 padding: 14px 16px;
-                border: 1px solid #cde6d2;
+                border: 1px solid var(--green-text);
                 border-radius: var(--radius-md);
-                background: #f1faf3;
-                color: #245b31;
+                background: var(--green-bg);
+                color: var(--green-text);
                 box-shadow: 0 8px 24px rgba(20, 50, 25, 0.15);
                 opacity: 0;
                 pointer-events: none;
@@ -487,7 +487,7 @@
                 place-items: center;
                 flex: 0 0 27px;
                 border-radius: 50%;
-                background: #d8f0de;
+                background: var(--green-bg);
                 font-weight: 800;
             }
             .toast-copy {
@@ -2563,6 +2563,7 @@
             }
 
             document.addEventListener("gym:languagechange", updateLanguageButtons);
+            document.addEventListener("gym:themechange", updateAppearanceOptions);
             document.addEventListener("gym:membershiploaded", (event) => {
                 const roleId = event.detail?.roleId || localStorage.getItem(USER_ROLE_STORAGE_KEY) || "OWN-01";
                 applySettingsTabAccess(MOCK_DATA.roles?.[roleId]);

@@ -53,8 +53,8 @@
                 margin-bottom: 24px;
             }
             .danger-box {
-                border: 1px solid #f5c2c7;
-                background: #fff8f8;
+                border: 1px solid var(--red-text);
+                background: var(--red-bg);
                 border-radius: var(--radius-md);
                 padding: 20px;
             }
@@ -1253,7 +1253,10 @@
                 await loadMemberProfile();
                 populateSubscriptionPlanOptions();
             });
-            document.addEventListener("gym:languagechange", populateSubscriptionPlanOptions);
+            document.addEventListener("gym:languagechange", () => {
+                loadMemberProfile();
+                populateSubscriptionPlanOptions();
+            });
         </script>
     </body>
 </html>

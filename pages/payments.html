@@ -31,7 +31,7 @@
                 font-weight: 600;
             }
             .method-opt.selected {
-                background: #ffffff;
+                background: var(--card-bg);
                 border-color: var(--primary-btn);
                 color: var(--primary-btn);
             }
@@ -855,7 +855,16 @@
                 populateOutstandingSubscriptionOptions();
                 renderPaymentsTable(MOCK_DATA.payments);
             });
-            document.addEventListener("gym:languagechange", () => populateOutstandingSubscriptionOptions(document.getElementById("rec-subscription")?.value));
+            document.addEventListener("gym:languagechange", () => {
+                populateOutstandingSubscriptionOptions(document.getElementById("rec-subscription")?.value);
+                if (window.GYM_DEMO?.isDemoMode()) renderDemoPaymentsPage();
+                filterPayments();
+                const balanceBody = document.querySelector("#view-balances tbody");
+                if (balanceBody && !balanceBody.querySelector("tr[data-bal-type]")) {
+                    const isAr = window.GYM_I18N?.getLanguage() === "ar";
+                    balanceBody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا توجد أرصدة مستحقة مسجلة." : "No outstanding balances recorded."}</td></tr>`;
+                }
+            });
         </script>
     </body>
 </html>

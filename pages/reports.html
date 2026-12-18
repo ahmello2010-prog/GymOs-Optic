@@ -1112,6 +1112,10 @@
                 else if (tab === "salaries") switchReportTab(document.getElementById("tab-btn-salaries"), "rep-salaries", "salary");
                 if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) loadLiveReports();
             });
+            document.addEventListener("gym:languagechange", () => {
+                if (window.GYM_DEMO?.isDemoMode()) renderDemoReportsPage();
+                else loadLiveReports();
+            });
 
             async function loadLiveReports() {
                 const isAr = window.GYM_I18N?.getLanguage() === "ar";

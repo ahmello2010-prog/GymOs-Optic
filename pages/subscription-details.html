@@ -328,7 +328,7 @@
                 }
             }
 
-            document.addEventListener("DOMContentLoaded", async () => {
+            async function initializeSubscriptionDetails() {
                 if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) {
                     await loadLiveSubscriptionDetails();
                     return;
@@ -418,7 +418,9 @@
                               .join("")
                         : window.GYM_DEMO.getEmptyRowHtml(5, "No payment history yet.", "لا يوجد سجل مدفوعات بعد.");
                 }
-            });
+            }
+            document.addEventListener("DOMContentLoaded", initializeSubscriptionDetails);
+            document.addEventListener("gym:languagechange", initializeSubscriptionDetails);
         </script>
     </body>
 </html>
