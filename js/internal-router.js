@@ -88,6 +88,7 @@
         const serial = ++routeSerial;
         frame = document.createElement("iframe");
         frame.title = "GymOS page";
+        frame.allow = "camera";
         frame.referrerPolicy = "same-origin";
         frame.dataset.route = routeKey(url);
         frame.hidden = true;

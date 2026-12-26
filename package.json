@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "express": "^4.21.2",
+    "html5-qrcode": "^2.3.9",
     "lottie-web": "^5.13.0",
     "qrcode": "^1.5.4"
   }

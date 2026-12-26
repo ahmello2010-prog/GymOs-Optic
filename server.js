@@ -33,6 +33,10 @@ app.get("/vendor/lottie.min.js", (_req, res) => {
   res.sendFile(path.join(__dirname, "node_modules", "lottie-web", "build", "player", "lottie_light.min.js"));
 });
 
+app.get("/vendor/html5-qrcode.min.js", (_req, res) => {
+  res.sendFile(path.join(__dirname, "node_modules", "html5-qrcode", "html5-qrcode.min.js"));
+});
+
 app.post("/api/qr", async (req, res) => {
   const text = typeof req.body?.text === "string" ? req.body.text.trim() : "";
   if (!text || text.length > 2048) {
