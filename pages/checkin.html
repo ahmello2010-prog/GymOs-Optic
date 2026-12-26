@@ -200,14 +200,17 @@
                 <div class="modal-icon" style="background: var(--green-bg); color: var(--green-text)">✓</div>
                 <h2>Access granted</h2>
                 <p id="granted-welcome" style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px" data-no-translate="true"></p>
-                <div class="info-box" style="display: flex; justify-content: space-between; align-items: center">
-                    <div>
-                        <strong id="granted-member-name" data-no-translate="true">—</strong><br /><span
-                            id="granted-member-meta"
-                            style="font-size: 12px; color: var(--text-muted)"
-                            data-no-translate="true"
-                            >—</span
-                        >
+                <div class="info-box" style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+                    <div style="display: flex; align-items: center; gap: 12px; min-width: 0">
+                        <div class="member-initials" id="granted-member-avatar" style="width: 44px; height: 44px; font-size: 14px; flex-shrink: 0" data-no-translate="true">—</div>
+                        <div style="min-width: 0">
+                            <strong id="granted-member-name" data-no-translate="true">—</strong><br /><span
+                                id="granted-member-meta"
+                                style="font-size: 12px; color: var(--text-muted)"
+                                data-no-translate="true"
+                                >—</span
+                            >
+                        </div>
                     </div>
                     <span id="granted-status-badge"><span class="badge badge-green">Active</span></span>
                 </div>
@@ -392,6 +395,7 @@
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../js/supabase-client.js"></script>
         <script src="../js/supabase-live-data.js"></script>
+        <script src="../js/member-qr.js"></script>
         <script>
             let pendingCheckinMember = null;
             let pendingCheckinMethod = "QR";
@@ -666,6 +670,17 @@
                 }
                 const grantedName = document.getElementById("granted-member-name");
                 if (grantedName) grantedName.textContent = member.name;
+                const grantedAvatar = document.getElementById("granted-member-avatar");
+                if (grantedAvatar) {
+                    const artifacts = window.GYMOS_QR ? window.GYMOS_QR.getMemberArtifacts(member) : null;
+                    const photoUrl = member.photoDataUrl || artifacts?.photoDataUrl || "";
+                    const initials = window.GYM_I18N ? window.GYM_I18N.getInitials(member.name) : String(member.name || "M").slice(0, 2);
+                    if (window.GYMOS_QR) {
+                        window.GYMOS_QR.applyAvatarPhoto(grantedAvatar, photoUrl, initials);
+                    } else {
+                        grantedAvatar.textContent = initials;
+                    }
+                }
                 const grantedMeta = document.getElementById("granted-member-meta");
                 if (grantedMeta) {
                     grantedMeta.textContent = `${member.id} · ${planLabel}${member.phone ? ` · ${member.phone}` : ""}`;

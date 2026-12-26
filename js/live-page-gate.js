@@ -1,13 +1,20 @@
-// Keep live pages readable while real workspace data is loading.
+// Keep live pages hidden until authentication is verified and real workspace data is loaded.
 (function initializeLivePageGate() {
-    if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) return;
+    if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+        if (!window.GYM_DEMO.getActiveWorkspace()) {
+            window.location.replace("../signup.html?mode=demo");
+        }
+        return;
+    }
 
     const root = document.documentElement;
     root.classList.add("gym-live-pending");
     root.classList.add("gym-live-scrubbing");
+    root.classList.add("gym-live-auth-checking");
 
     const style = document.createElement("style");
     style.textContent = `
+        html.gym-live-auth-checking body > *:not(#gymos-live-status) { visibility: hidden !important; }
         html.gym-live-scrubbing .main-content .stat-card,
         html.gym-live-scrubbing .main-content table,
         html.gym-live-scrubbing .main-content .profile-meta-grid,
@@ -81,6 +88,11 @@
         status.querySelector("button").hidden = true;
     }
 
+    function revealPage() {
+        root.classList.remove("gym-live-auth-checking");
+        root.classList.remove("gym-live-scrubbing");
+    }
+
     function showError() {
         ensureStatus();
         if (!status) return;
@@ -88,12 +100,12 @@
         status.hidden = false;
         status.dataset.state = "error";
         status.querySelector(".status-message").textContent = isAr
-            ? "تعذّر تحديث البيانات. تحقق من الاتصال أو إعداد قاعدة البيانات."
-            : "Could not sync data. Check the connection or database setup.";
+            ? "تعذّر تحديث البيانات. تحقق من الاتصال أو سجّل الدخول أولًا."
+            : "Could not sync data. Check the connection or sign in first.";
         const retry = status.querySelector("button");
         retry.hidden = false;
-        retry.textContent = isAr ? "إعادة المحاولة" : "Retry";
-        retry.onclick = () => window.location.reload();
+        retry.textContent = isAr ? "تسجيل الدخول" : "Sign in";
+        retry.onclick = () => window.location.replace("../login.html");
     }
 
     function finish() {
@@ -104,9 +116,13 @@
         }
         finished = true;
         root.classList.remove("gym-live-pending");
-        root.classList.remove("gym-live-scrubbing");
+        revealPage();
         if (status) status.remove();
     }
+
+    document.addEventListener("gym:membershiploaded", () => {
+        revealPage();
+    });
 
     document.addEventListener("gym:live-load-start", () => {
         if (finished) return;
@@ -124,10 +140,26 @@
         }
     });
 
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
         sanitizeFixtureContent();
-        root.classList.remove("gym-live-scrubbing");
         showLoading();
+        try {
+            const client = window.GYMOS_SUPABASE_CLIENT;
+            if (client?.auth?.getSession) {
+                const { data, error } = await client.auth.getSession();
+                if (error || !data?.session?.user) {
+                    window.location.replace("../login.html");
+                    return;
+                }
+            } else {
+                window.location.replace("../login.html");
+                return;
+            }
+        } catch (_err) {
+            window.location.replace("../login.html");
+            return;
+        }
+        root.classList.remove("gym-live-scrubbing");
     }, { once: true });
     setTimeout(() => {
         if (!finished && !failed) {

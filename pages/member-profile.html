@@ -141,6 +141,22 @@
                         </div>
                     </div>
 
+                    <div class="card" id="member-profile-qr-card" style="margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;" data-no-translate="true">
+                        <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+                            <div id="prof-qr-box" style="width: 112px; height: 112px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: #fff; display: flex; align-items: center; justify-content: center; padding: 6px; overflow: hidden;">
+                                <span style="font-size: 11px; color: var(--text-muted);">QR</span>
+                            </div>
+                            <div>
+                                <strong id="prof-qr-title" style="display: block; font-size: 15px; margin-bottom: 4px;">رمز QR الخاص بالعضو</strong>
+                                <p id="prof-qr-subtitle" style="font-size: 13px; color: var(--text-muted); margin: 0 0 8px;">مرتبط ببيانات العضو وصورته لتسجيل الدخول في الاستقبال.</p>
+                                <span id="prof-qr-token-label" style="font-size: 11px; color: var(--text-muted); font-family: monospace;"></span>
+                            </div>
+                        </div>
+                        <div>
+                            <a id="prof-qr-download" class="btn btn-outline" download="member-qr.png" href="#" style="display: none;">تحميل QR Code</a>
+                        </div>
+                    </div>
+
                     <div class="two-col-grid">
                         <div class="card">
                             <div style="display: flex; justify-content: space-between; margin-bottom: 12px">
@@ -609,6 +625,7 @@
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../js/supabase-client.js"></script>
         <script src="../js/supabase-live-data.js"></script>
+        <script src="../js/member-qr.js"></script>
         <script src="../js/button-loading.js"></script>
         <script>
             let currentMember = MOCK_DATA.members[0] || null;
@@ -854,7 +871,14 @@
                 titleEl.textContent = currentMember.name;
                 cardNameEl.textContent = currentMember.name;
                 document.getElementById("prof-initials").setAttribute("data-no-translate", "true");
-                document.getElementById("prof-initials").textContent = initials;
+                const profArtifacts = window.GYMOS_QR ? window.GYMOS_QR.getMemberArtifacts(currentMember) : null;
+                const profPhotoUrl = currentMember.photoDataUrl || profArtifacts?.photoDataUrl || "";
+                if (window.GYMOS_QR) {
+                    window.GYMOS_QR.applyAvatarPhoto(document.getElementById("prof-initials"), profPhotoUrl, initials);
+                } else {
+                    document.getElementById("prof-initials").textContent = initials;
+                }
+                renderProfileQrCard(currentMember, profArtifacts, profPhotoUrl, isAr);
                 document.getElementById("prof-status-badge").innerHTML = renderStatusBadge(currentMember.status);
                 document.getElementById("prof-sub-info").setAttribute("data-no-translate", "true");
                 document.getElementById("prof-sub-info").textContent =
@@ -1006,7 +1030,16 @@
                 document.getElementById("edit-sub-info").textContent = isAr
                     ? `${currentMember.id} · تسري التعديلات على جميع الفروع`
                     : `${currentMember.id} · changes apply to all branches`;
-                document.getElementById("edit-initials").textContent = window.GYM_I18N.getInitials(currentMember.name);
+                pendingEditPhotoDataUrl = "";
+                const editInitEl = document.getElementById("edit-initials");
+                const editInitTxt = window.GYM_I18N.getInitials(currentMember.name);
+                const editArtifacts = window.GYMOS_QR ? window.GYMOS_QR.getMemberArtifacts(currentMember) : null;
+                const editPhotoUrl = currentMember.photoDataUrl || editArtifacts?.photoDataUrl || "";
+                if (window.GYMOS_QR) {
+                    window.GYMOS_QR.applyAvatarPhoto(editInitEl, editPhotoUrl, editInitTxt);
+                } else {
+                    editInitEl.textContent = editInitTxt;
+                }
                 document.getElementById("edit-status-badge").innerHTML = renderStatusBadge(currentMember.status);
                 document.getElementById("edit-name").value = currentMember.name;
                 document.getElementById("edit-phone").value = currentMember.phone;
@@ -1035,6 +1068,9 @@
                 currentMember.emergency = [emName, emPhone].filter(Boolean).join(" · ");
                 currentMember.notes = document.getElementById("edit-notes").value;
                 const values = { name: currentMember.name, phone: currentMember.phone, email: currentMember.email, dob: currentMember.dob, gender: currentMember.gender, emergencyName: emName, emergencyPhone: emPhone, notes: currentMember.notes };
+                if (pendingEditPhotoDataUrl) {
+                    currentMember.photoDataUrl = pendingEditPhotoDataUrl;
+                }
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
                     syncCurrentMemberToDemo();
                 } else {
@@ -1046,6 +1082,26 @@
                         alert(window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر حفظ التعديلات." : "Could not save the member changes.");
                         return;
                     }
+                }
+                if (pendingEditPhotoDataUrl && window.GYMOS_QR) {
+                    const prev = window.GYMOS_QR.getMemberArtifacts(currentMember) || {};
+                    const qrToken = currentMember.qrToken || prev.qrToken || window.GYMOS_QR.generateUuid();
+                    const qrPayload = window.GYMOS_QR.buildQrPayload({
+                        qrToken,
+                        id: currentMember.id,
+                        name: currentMember.name,
+                        phone: currentMember.phone,
+                        branch: currentMember.branch,
+                        hasPhoto: true
+                    });
+                    const qrDataUrl = await window.GYMOS_QR.generateQrDataUrl(qrPayload).catch(() => prev.qrDataUrl || "");
+                    window.GYMOS_QR.saveMemberArtifacts([qrToken, currentMember.id, currentMember.dbId], {
+                        qrToken,
+                        qrPayload,
+                        qrDataUrl,
+                        photoDataUrl: pendingEditPhotoDataUrl
+                    });
+                    pendingEditPhotoDataUrl = "";
                 }
                 await loadMemberProfile();
                 switchView("view-profile");
@@ -1367,7 +1423,72 @@
                 }
             }
 
+            let pendingEditPhotoDataUrl = "";
+
+            async function renderProfileQrCard(member, artifacts, photoUrl, isAr) {
+                const boxEl = document.getElementById("prof-qr-box");
+                const titleEl = document.getElementById("prof-qr-title");
+                const subEl = document.getElementById("prof-qr-subtitle");
+                const tokenEl = document.getElementById("prof-qr-token-label");
+                const dlEl = document.getElementById("prof-qr-download");
+                if (!boxEl || !member || !window.GYMOS_QR) return;
+
+                if (titleEl) titleEl.textContent = isAr ? "رمز QR الخاص بالعضو" : "Member QR Code";
+                if (subEl) subEl.textContent = isAr
+                    ? "مرتبط ببيانات العضو وصورته لتسجيل الدخول في الاستقبال."
+                    : "Linked to this member's profile and photo for front-desk check-in.";
+                if (dlEl) dlEl.textContent = isAr ? "تحميل QR Code" : "Download QR Code";
+
+                const qrToken = member.qrToken || artifacts?.qrToken || window.GYMOS_QR.generateUuid();
+                if (tokenEl) tokenEl.textContent = `QR ID: ${qrToken.slice(0, 8).toUpperCase()}`;
+
+                let qrDataUrl = artifacts?.qrDataUrl || member.qrDataUrl || "";
+                if (!qrDataUrl) {
+                    try {
+                        const payload = window.GYMOS_QR.buildQrPayload({
+                            qrToken,
+                            id: member.id,
+                            name: member.name,
+                            phone: member.phone,
+                            branch: member.branch,
+                            hasPhoto: Boolean(photoUrl)
+                        });
+                        qrDataUrl = await window.GYMOS_QR.generateQrDataUrl(payload);
+                        window.GYMOS_QR.saveMemberArtifacts([qrToken, member.id, member.dbId], {
+                            qrToken,
+                            qrPayload: payload,
+                            qrDataUrl,
+                            photoDataUrl: photoUrl || ""
+                        });
+                    } catch (_err) {
+                        qrDataUrl = "";
+                    }
+                }
+
+                if (qrDataUrl) {
+                    boxEl.innerHTML = `<img src="${qrDataUrl}" alt="Member QR Code" style="width:100%;height:100%;object-fit:contain;display:block;" />`;
+                    if (dlEl) {
+                        dlEl.href = qrDataUrl;
+                        dlEl.download = `${(member.id || "member").replace(/[^a-zA-Z0-9_-]/g, "")}-qr.png`;
+                        dlEl.style.display = "inline-flex";
+                    }
+                }
+            }
+
             document.addEventListener("DOMContentLoaded", async () => {
+                const editPhotoInput = document.getElementById("edit-photo");
+                if (editPhotoInput) {
+                    editPhotoInput.addEventListener("change", async (ev) => {
+                        const file = ev.target?.files?.[0];
+                        if (!file || !window.GYMOS_QR) return;
+                        try {
+                            pendingEditPhotoDataUrl = await window.GYMOS_QR.compressPhotoFile(file);
+                            window.GYMOS_QR.applyAvatarPhoto(document.getElementById("edit-initials"), pendingEditPhotoDataUrl, "");
+                        } catch (_err) {
+                            // Ignore
+                        }
+                    });
+                }
                 await loadMemberProfile();
                 populateSubscriptionPlanOptions();
             });

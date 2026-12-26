@@ -589,7 +589,15 @@ async function confirmSignOut() {
         if (window.GYMOS_SUPABASE_CLIENT) await window.GYMOS_SUPABASE_CLIENT.auth.signOut();
     } finally {
         const destination = new URL(pending.url, window.location.href).href;
-        window.top.location.href = destination;
+        let targetWindow = window;
+        try {
+            if (window.parent && window.parent !== window && typeof window.parent.__gymSpaNavigate === "function") {
+                targetWindow = window.parent;
+            }
+        } catch (_err) {
+            targetWindow = window;
+        }
+        targetWindow.location.href = destination;
     }
 }
 
@@ -647,8 +655,13 @@ async function hydrateLiveSidebar(forceRefresh = false) {
             document.dispatchEvent(new CustomEvent("gym:membershiploaded", { detail: { role: membership.role, roleId } }));
         } catch (error) {
             console.error("Could not load the signed-in gym profile.", error);
-            if (error?.message === "Please sign in to your gym workspace.") {
-                window.location.href = "../login.html";
+            if (
+                error?.code === "UNAUTHENTICATED" ||
+                error?.message === "Please sign in to your gym workspace." ||
+                error?.name === "AuthSessionMissingError" ||
+                /auth session missing/i.test(String(error?.message || ""))
+            ) {
+                window.location.replace("../login.html");
             }
         }
     })();

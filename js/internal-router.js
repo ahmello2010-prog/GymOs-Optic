@@ -17,10 +17,17 @@
         }, true);
     }
 
-    // A page running in a kept-alive frame delegates workspace links to the top-level router.
-    if (window.parent !== window) {
+    // A page running in a kept-alive frame delegates workspace links to the app's own SPA router.
+    let isChildSpaFrame = false;
+    try {
+        isChildSpaFrame = window.parent !== window && typeof window.parent.__gymSpaNavigate === "function";
+    } catch (_err) {
+        isChildSpaFrame = false;
+    }
+
+    if (isChildSpaFrame) {
         interceptPageLinks((url) => {
-            if (typeof window.parent.__gymSpaNavigate === "function") window.parent.__gymSpaNavigate(url.href);
+            window.parent.__gymSpaNavigate(url.href);
         });
         return;
     }

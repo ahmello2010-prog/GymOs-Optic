@@ -92,30 +92,6 @@
                         </div>
                     </div>
                 </div>
-
-                <div class="platform-count">
-                    <div class="platform-count__copy">
-                        <span class="platform-count__eyebrow" id="platformCountEyebrow">GYM WORKSPACE</span>
-                        <div class="platform-count__main">
-                            <span class="platform-count__number" id="platformCountNumber">1</span>
-                            <div>
-                                <h2>Single-Gym Core</h2>
-                                <p id="platformCountDesc">Multi-branch check-ins, plans &amp; team</p>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="platform-count__icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                            <path d="M3 21h18" />
-                            <path d="M5 21V7l8-4v18" />
-                            <path d="M19 21V11l-6-4" />
-                            <path d="M9 9v.01" />
-                            <path d="M9 12v.01" />
-                            <path d="M9 15v.01" />
-                            <path d="M9 18v.01" />
-                        </svg>
-                    </div>
-                </div>
             </section>
         </main>
 
@@ -431,9 +407,6 @@
                     const heroBtn = document.getElementById("heroEnterWorkspaceBtn");
                     const bottomBtn = document.getElementById("bottomEnterWorkspaceBtn");
                     const footerLink = document.getElementById("footerEnterWorkspaceLink");
-                    const countNum = document.getElementById("platformCountNumber");
-                    const countEyebrow = document.getElementById("platformCountEyebrow");
-                    const countDesc = document.getElementById("platformCountDesc");
 
                     if (demoBadge) demoBadge.style.display = "inline-flex";
                     if (exitBtn) exitBtn.style.display = "inline-flex";
@@ -446,18 +419,6 @@
                     if (heroBtn) heroBtn.href = "signup.html?mode=demo";
                     if (bottomBtn) bottomBtn.href = "signup.html?mode=demo";
                     if (footerLink) footerLink.href = "signup.html?mode=demo";
-
-                    const demoStore = window.GYM_DEMO.getStore();
-                    const hasDemoWorkspace = demoStore.accounts.length > 0;
-                    if (countNum) {
-                        countNum.textContent = hasDemoWorkspace ? "1" : "0";
-                    }
-                    if (countEyebrow) countEyebrow.textContent = "DEMO MODE WORKSPACE";
-                    if (countDesc) {
-                        countDesc.textContent = hasDemoWorkspace
-                            ? "Isolated demo gym workspace is ready"
-                            : "Clean demo environment — create your gym workspace to begin";
-                    }
                 }
             })();
         </script>

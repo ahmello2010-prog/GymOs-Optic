@@ -7,8 +7,11 @@
         if (!supabase) throw new Error("Supabase client is unavailable.");
 
         const { data: authData, error: authError } = await supabase.auth.getUser();
-        if (authError) throw authError;
-        if (!authData.user) throw new Error("Please sign in to your gym workspace.");
+        if (authError || !authData?.user) {
+            const err = new Error("Please sign in to your gym workspace.");
+            err.code = "UNAUTHENTICATED";
+            throw err;
+        }
 
         const { data: memberships, error: membershipError } = await supabase
             .from("gym_memberships")
@@ -457,21 +460,26 @@
         const context = await getContext();
         if (!context.branch) throw new Error("Add an active branch before adding members.");
 
+        const insertPayload = {
+            gym_id: context.gym.id,
+            branch_id: context.branch.id,
+            full_name: String(values.name || "").trim(),
+            phone: String(values.phone || "").trim(),
+            email: String(values.email || "").trim() || null,
+            date_of_birth: values.dob || null,
+            gender: values.gender || null,
+            emergency_contact_name: String(values.emergencyName || "").trim() || null,
+            emergency_contact_phone: String(values.emergencyPhone || "").trim() || null,
+            notes: String(values.notes || "").trim(),
+            status: "active"
+        };
+        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(values.qrToken || ""))) {
+            insertPayload.qr_token = String(values.qrToken).trim();
+        }
+
         const { data, error } = await context.client
             .from("members")
-            .insert({
-                gym_id: context.gym.id,
-                branch_id: context.branch.id,
-                full_name: String(values.name || "").trim(),
-                phone: String(values.phone || "").trim(),
-                email: String(values.email || "").trim() || null,
-                date_of_birth: values.dob || null,
-                gender: values.gender || null,
-                emergency_contact_name: String(values.emergencyName || "").trim() || null,
-                emergency_contact_phone: String(values.emergencyPhone || "").trim() || null,
-                notes: String(values.notes || "").trim(),
-                status: "active"
-            })
+            .insert(insertPayload)
             .select("id, gym_id, branch_id, member_code, qr_token, full_name, phone, email, date_of_birth, gender, emergency_contact_name, emergency_contact_phone, notes, status, created_at")
             .single();
         if (error) throw error;

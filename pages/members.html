@@ -452,7 +452,7 @@
                     <form class="card" onsubmit="saveNewMember(event)">
                         <span class="form-label" style="margin-bottom: 12px">PROFILE</span>
                         <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 18px">
-                            <div class="member-initials">+</div>
+                            <div class="member-initials" id="new-photo-preview">+</div>
                             <label class="btn btn-outline" for="new-photo">+ Upload photo</label>
                             <input type="file" id="new-photo" accept="image/*" hidden />
                         </div>
@@ -532,9 +532,60 @@
                                 placeholder="Anything the team should know..."></textarea>
                         </div>
 
+                        <div
+                            id="member-qr-section"
+                            style="
+                                margin: 16px 0 14px;
+                                padding: 18px;
+                                border: 1px dashed var(--border-color);
+                                border-radius: var(--radius-md);
+                                background: var(--bg-main);
+                                text-align: center;
+                            "
+                            data-no-translate="true">
+                            <div
+                                id="member-qr-box"
+                                style="
+                                    width: 210px;
+                                    min-height: 210px;
+                                    margin: 0 auto 14px;
+                                    padding: 12px;
+                                    border: 1px solid var(--border-color);
+                                    border-radius: var(--radius-sm);
+                                    background: var(--card-bg);
+                                    display: flex;
+                                    flex-direction: column;
+                                    align-items: center;
+                                    justify-content: center;
+                                    gap: 8px;
+                                    color: var(--text-muted);
+                                    font-size: 12px;
+                                    line-height: 1.5;
+                                ">
+                                <span id="member-qr-placeholder" data-no-translate="true">سيتم إنشاء QR Code للعميل هنا</span>
+                            </div>
+                            <button
+                                type="button"
+                                id="generate-member-qr-btn"
+                                class="btn btn-outline"
+                                style="min-width: 210px; font-weight: 700"
+                                onclick="generateNewMemberQr()"
+                                data-no-translate="true">
+                                توليد QR Code للعميل
+                            </button>
+                            <p
+                                id="member-qr-required-hint"
+                                style="margin: 10px 0 0; font-size: 12px; color: var(--yellow-text); font-weight: 600"
+                                data-no-translate="true">
+                                خطوة إجبارية: يجب توليد QR Code للعميل أولًا قبل إتمام إضافة العضو.
+                            </p>
+                        </div>
+
                         <div style="display: flex; gap: 12px; margin-top: 8px">
-                            <button type="submit" class="btn btn-primary">Add member</button>
-                            <button type="button" class="btn btn-outline" onclick="switchView('view-main')">
+                            <button type="submit" id="add-member-submit-btn" class="btn btn-primary" disabled style="opacity: 0.55; cursor: not-allowed">
+                                Add member
+                            </button>
+                            <button type="button" class="btn btn-outline" onclick="resetNewMemberForm(); switchView('view-main')">
                                 Cancel
                             </button>
                         </div>
@@ -617,6 +668,7 @@
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../js/supabase-client.js"></script>
         <script src="../js/supabase-live-data.js"></script>
+        <script src="../js/member-qr.js"></script>
         <script>
             function switchMembersTab(btn, panelId) {
                 document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
@@ -639,6 +691,11 @@
                 tbody.innerHTML = list
                     .map((m) => {
                         const initials = window.GYM_I18N.getInitials(m.name);
+                        const artifacts = window.GYMOS_QR ? window.GYMOS_QR.getMemberArtifacts(m) : null;
+                        const photoUrl = m.photoDataUrl || artifacts?.photoDataUrl || "";
+                        const avatarHtml = photoUrl
+                            ? `<div class="member-initials" style="padding:0;overflow:hidden" data-no-translate="true"><img src="${esc(photoUrl)}" alt="${esc(m.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block" /></div>`
+                            : `<div class="member-initials" data-no-translate="true">${esc(initials)}</div>`;
                         const profileHref = window.GYM_DEMO
                             ? window.GYM_DEMO.withMode(`member-profile.html?id=${encodeURIComponent(m.id)}`)
                             : `member-profile.html?id=${encodeURIComponent(m.id)}`;
@@ -646,7 +703,7 @@
           <tr>
             <td>
               <div class="member-cell">
-                <div class="member-initials" data-no-translate="true">${esc(initials)}</div>
+                ${avatarHtml}
                 <div><strong data-no-translate="true">${esc(m.name)}</strong><br><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">${esc(m.id)}</span></div>
               </div>
             </td>
@@ -952,10 +1009,185 @@
                 }
             }
 
+            let pendingMemberPhotoDataUrl = "";
+            let generatedQrState = null;
+
+            function isMembersArabic() {
+                return !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+            }
+
+            function syncNewMemberQrUi() {
+                const isAr = isMembersArabic();
+                const genBtn = document.getElementById("generate-member-qr-btn");
+                const submitBtn = document.getElementById("add-member-submit-btn");
+                const hintEl = document.getElementById("member-qr-required-hint");
+                const placeholderEl = document.getElementById("member-qr-placeholder");
+
+                if (genBtn) {
+                    genBtn.textContent = generatedQrState
+                        ? (isAr ? "إعادة توليد QR Code للعميل" : "Regenerate Member QR Code")
+                        : (isAr ? "توليد QR Code للعميل" : "Generate Member QR Code");
+                }
+                if (placeholderEl && !generatedQrState) {
+                    placeholderEl.textContent = isAr
+                        ? "سيتم إنشاء QR Code للعميل هنا محتفظًا ببياناته وصورته"
+                        : "Member QR Code (with profile details & photo) will appear here";
+                }
+                if (submitBtn) {
+                    const ready = Boolean(generatedQrState);
+                    submitBtn.disabled = !ready;
+                    submitBtn.style.opacity = ready ? "" : "0.55";
+                    submitBtn.style.cursor = ready ? "" : "not-allowed";
+                }
+                if (hintEl) {
+                    if (generatedQrState) {
+                        hintEl.style.color = "var(--green-text)";
+                        hintEl.textContent = isAr
+                            ? "✓ تم توليد QR Code وحفظ بيانات العميل وصورته بنجاح — يمكنك الآن إتمام إضافة العضو."
+                            : "✓ QR Code generated with member details & photo — ready to add member.";
+                    } else {
+                        hintEl.style.color = "var(--yellow-text)";
+                        hintEl.textContent = isAr
+                            ? "خطوة إجبارية: يجب الضغط على زر «توليد QR Code للعميل» قبل إتمام إضافة العضو."
+                            : 'Required step: Click "Generate Member QR Code" before adding the member.';
+                    }
+                }
+            }
+
+            function resetNewMemberQr(keepPhoto = true) {
+                generatedQrState = null;
+                if (!keepPhoto) {
+                    pendingMemberPhotoDataUrl = "";
+                    const previewEl = document.getElementById("new-photo-preview");
+                    if (previewEl) {
+                        previewEl.style.padding = "";
+                        previewEl.style.overflow = "";
+                        previewEl.textContent = "+";
+                    }
+                    const photoInput = document.getElementById("new-photo");
+                    if (photoInput) photoInput.value = "";
+                }
+                const boxEl = document.getElementById("member-qr-box");
+                if (boxEl) {
+                    boxEl.innerHTML = `<span id="member-qr-placeholder" data-no-translate="true"></span>`;
+                }
+                syncNewMemberQrUi();
+            }
+
+            function resetNewMemberForm() {
+                const form = document.querySelector("#view-add-member form");
+                if (form) form.reset();
+                resetNewMemberQr(false);
+            }
+
+            async function generateNewMemberQr() {
+                const isAr = isMembersArabic();
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
+                const nameInput = document.getElementById("new-name");
+                const phoneInput = document.getElementById("new-phone");
+                const branchInput = document.getElementById("new-member-branch");
+                const hintEl = document.getElementById("member-qr-required-hint");
+                const genBtn = document.getElementById("generate-member-qr-btn");
+                const boxEl = document.getElementById("member-qr-box");
+
+                const name = String(nameInput?.value || "").trim();
+                const phone = String(phoneInput?.value || "").trim();
+                const branch = String(branchInput?.value || "Branch 1").trim();
+
+                if (!name || name.length < 2) {
+                    if (hintEl) {
+                        hintEl.style.color = "var(--red-text)";
+                        hintEl.textContent = isAr
+                            ? "أدخل اسم العضو بالكامل أولًا ثم اضغط على توليد QR Code للعميل."
+                            : "Enter the member's full name first before generating the QR code.";
+                    }
+                    nameInput?.focus();
+                    return;
+                }
+                if (!phone || phone.length < 5) {
+                    if (hintEl) {
+                        hintEl.style.color = "var(--red-text)";
+                        hintEl.textContent = isAr
+                            ? "أدخل رقم هاتف العضو أولًا ثم اضغط على توليد QR Code للعميل."
+                            : "Enter the member's phone number first before generating the QR code.";
+                    }
+                    phoneInput?.focus();
+                    return;
+                }
+                if (!window.GYMOS_QR) return;
+
+                if (genBtn) {
+                    genBtn.disabled = true;
+                    genBtn.textContent = isAr ? "جارٍ التوليد..." : "Generating...";
+                }
+
+                try {
+                    const qrToken = window.GYMOS_QR.generateUuid();
+                    const qrPayload = window.GYMOS_QR.buildQrPayload({
+                        qrToken,
+                        name,
+                        phone,
+                        branch,
+                        hasPhoto: Boolean(pendingMemberPhotoDataUrl)
+                    });
+                    const qrDataUrl = await window.GYMOS_QR.generateQrDataUrl(qrPayload);
+
+                    generatedQrState = {
+                        qrToken,
+                        qrPayload,
+                        qrDataUrl,
+                        photoDataUrl: pendingMemberPhotoDataUrl
+                    };
+
+                    if (boxEl) {
+                        const photoHtml = pendingMemberPhotoDataUrl
+                            ? `<img src="${esc(pendingMemberPhotoDataUrl)}" alt="${esc(name)}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:1px solid var(--border-color);flex-shrink:0;" />`
+                            : `<div class="member-initials" style="width:36px;height:36px;font-size:12px;flex-shrink:0;">${esc(window.GYM_I18N?.getInitials(name) || "M")}</div>`;
+                        boxEl.innerHTML = `
+                            <img src="${esc(qrDataUrl)}" alt="Member QR Code" style="width:176px;height:176px;border-radius:8px;background:#fff;padding:4px;border:1px solid var(--border-color);" />
+                            <div style="display:flex;align-items:center;gap:8px;width:100%;justify-content:center;padding-top:4px;border-top:1px solid var(--border-color);">
+                                ${photoHtml}
+                                <div style="text-align:start;min-width:0;">
+                                    <div style="font-weight:700;color:var(--text-dark);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(name)}</div>
+                                    <div style="font-size:11px;color:var(--text-muted);">${esc(phone)}</div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    syncNewMemberQrUi();
+                } catch (err) {
+                    console.error("Could not generate member QR code:", err);
+                    generatedQrState = null;
+                    if (hintEl) {
+                        hintEl.style.color = "var(--red-text)";
+                        hintEl.textContent = isAr
+                            ? "تعذّر توليد رمز QR. حاول مرة أخرى."
+                            : "Could not generate QR code. Please try again.";
+                    }
+                } finally {
+                    if (genBtn) genBtn.disabled = false;
+                }
+            }
+
             async function saveNewMember(e) {
                 e.preventDefault();
+                const isAr = isMembersArabic();
+                if (!generatedQrState || !generatedQrState.qrToken) {
+                    const hintEl = document.getElementById("member-qr-required-hint");
+                    if (hintEl) {
+                        hintEl.style.color = "var(--red-text)";
+                        hintEl.textContent = isAr
+                            ? "لا يمكن إتمام إضافة العضو قبل تفعيل زر «توليد QR Code للعميل»."
+                            : 'You must click "Generate Member QR Code" before saving the member.';
+                    }
+                    document.getElementById("generate-member-qr-btn")?.focus();
+                    return;
+                }
+
                 const emName = (document.getElementById("new-emergency-name").value || "").trim();
                 const emPhone = (document.getElementById("new-emergency-phone").value || "").trim();
+                const qrSnapshot = { ...generatedQrState };
+                const photoSnapshot = pendingMemberPhotoDataUrl || qrSnapshot.photoDataUrl || "";
                 const memberValues = {
                     name: document.getElementById("new-name").value.trim(),
                     phone: document.getElementById("new-phone").value.trim(),
@@ -964,7 +1196,9 @@
                     emergencyName: emName,
                     emergencyPhone: emPhone,
                     notes: (document.getElementById("new-notes").value || "").trim(),
+                    qrToken: qrSnapshot.qrToken
                 };
+
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
                     const newMember = {
                         ...memberValues,
@@ -975,36 +1209,56 @@
                         plan: "None",
                         status: "Expired",
                         lastVisit: "Never",
-                        subscriptions: []
+                        subscriptions: [],
+                        qrToken: qrSnapshot.qrToken,
+                        qrDataUrl: qrSnapshot.qrDataUrl,
+                        qrPayload: qrSnapshot.qrPayload,
+                        photoDataUrl: photoSnapshot
                     };
+                    if (window.GYMOS_QR) {
+                        window.GYMOS_QR.saveMemberArtifacts([qrSnapshot.qrToken, newMember.id], {
+                            qrToken: qrSnapshot.qrToken,
+                            qrDataUrl: qrSnapshot.qrDataUrl,
+                            qrPayload: qrSnapshot.qrPayload,
+                            photoDataUrl: photoSnapshot
+                        });
+                    }
                     MOCK_DATA.members.unshift(newMember);
                     window.GYM_DEMO.updateActiveWorkspace((ws) => {
                         ws.members.unshift(newMember);
                     });
                     renderDemoMembersPage();
                     renderMembersTable(MOCK_DATA.members);
-                    e.target.reset();
+                    resetNewMemberForm();
                     switchView("view-main");
                 } else {
                     const submit = e.submitter || e.target.querySelector('button[type="submit"]');
                     const previousText = submit?.textContent || "";
                     if (submit) {
                         submit.disabled = true;
-                        submit.textContent = window.GYM_I18N?.getLanguage() === "ar" ? "جارٍ الحفظ..." : "Saving...";
+                        submit.textContent = isAr ? "جارٍ الحفظ..." : "Saving...";
                     }
                     try {
-                        await window.GYMOS_LIVE_DATA.addMember(memberValues);
+                        const created = await window.GYMOS_LIVE_DATA.addMember(memberValues);
+                        if (window.GYMOS_QR) {
+                            window.GYMOS_QR.saveMemberArtifacts([created?.qrToken || qrSnapshot.qrToken, created?.id, created?.dbId], {
+                                qrToken: created?.qrToken || qrSnapshot.qrToken,
+                                qrDataUrl: qrSnapshot.qrDataUrl,
+                                qrPayload: qrSnapshot.qrPayload,
+                                photoDataUrl: photoSnapshot
+                            });
+                        }
                         await loadLiveMembersPage();
-                        e.target.reset();
+                        resetNewMemberForm();
                         switchView("view-main");
                     } catch (error) {
                         console.error("Could not save live gym member:", error);
-                        alert(window.GYM_I18N?.getLanguage() === "ar"
+                        alert(isAr
                             ? "لم نتمكن من حفظ العضو في قاعدة البيانات. تأكد من تسجيل الدخول ووجود فرع نشط."
                             : "Could not save the member to the database. Check that you are signed in and have an active branch.");
                     } finally {
                         if (submit) {
-                            submit.disabled = false;
+                            submit.disabled = !generatedQrState;
                             submit.textContent = previousText;
                         }
                     }
@@ -1064,6 +1318,30 @@
             }
 
             document.addEventListener("DOMContentLoaded", () => {
+                const photoInput = document.getElementById("new-photo");
+                if (photoInput) {
+                    photoInput.addEventListener("change", async (ev) => {
+                        const file = ev.target?.files?.[0];
+                        if (!file || !window.GYMOS_QR) return;
+                        try {
+                            pendingMemberPhotoDataUrl = await window.GYMOS_QR.compressPhotoFile(file);
+                            const previewEl = document.getElementById("new-photo-preview");
+                            window.GYMOS_QR.applyAvatarPhoto(previewEl, pendingMemberPhotoDataUrl, "+");
+                            if (generatedQrState) resetNewMemberQr(true);
+                        } catch (_err) {
+                            // Ignore invalid photo
+                        }
+                    });
+                }
+                ["new-name", "new-phone"].forEach((fieldId) => {
+                    const input = document.getElementById(fieldId);
+                    if (input) {
+                        input.addEventListener("input", () => {
+                            if (generatedQrState) resetNewMemberQr(true);
+                        });
+                    }
+                });
+                syncNewMemberQrUi();
                 populateLeadPlanOptions();
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
                     renderDemoMembersPage();
@@ -1073,6 +1351,7 @@
                 }
             });
             document.addEventListener("gym:languagechange", () => {
+                syncNewMemberQrUi();
                 populateLeadPlanOptions();
                 if (window.GYM_DEMO?.isDemoMode()) {
                     renderDemoMembersPage();
