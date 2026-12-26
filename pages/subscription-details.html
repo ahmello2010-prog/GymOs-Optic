@@ -75,8 +75,10 @@
                     <p>Omar Tarek · M-0412 · SUB-2381</p>
                 </div>
                 <div style="display: flex; gap: 10px">
-                    <button class="btn btn-outline" onclick="openModal('modal-freeze-sub')">Freeze</button>
+                    <button type="button" id="btn-freeze-sub" class="btn btn-outline" onclick="openModal('modal-freeze-sub')">Freeze</button>
                     <button
+                        type="button"
+                        id="btn-cancel-sub"
                         class="btn btn-outline"
                         style="color: var(--red-text); border-color: #f5c2c7"
                         onclick="openModal('modal-cancel-sub')">
@@ -116,6 +118,7 @@
                     </p>
                     <a
                         href="#"
+                        id="link-freeze-sub"
                         onclick="openModal('modal-freeze-sub'); return false;"
                         style="color: var(--primary-btn); font-weight: 700; font-size: 13px; text-decoration: none"
                         >Freeze this subscription</a
@@ -177,19 +180,19 @@
         <div id="modal-freeze-sub" class="modal-overlay">
             <div class="modal-box" style="text-align: center">
                 <div class="modal-icon" style="background: var(--yellow-bg); color: var(--yellow-text)">||</div>
-                <h2>Freeze this subscription?</h2>
-                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
+                <h2 id="freeze-sub-title">Freeze this subscription?</h2>
+                <p id="freeze-sub-desc" style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px">
                     The Standard Plan pauses and keeps its 30 remaining days. Omar can't check in while it's frozen.
                 </p>
-                <div class="form-group">
+                <div class="form-group" id="freeze-sub-date-group">
                     <label class="form-label">Freeze Until</label>
                     <input type="text" id="freeze-until-date" class="form-control" value="28 Dec 2026" />
                 </div>
                 <div style="display: flex; gap: 10px; margin-bottom: 12px">
-                    <button class="btn btn-outline" style="flex: 1" onclick="closeModal('modal-freeze-sub')">
+                    <button type="button" class="btn btn-outline" style="flex: 1" onclick="closeModal('modal-freeze-sub')">
                         Keep active
                     </button>
-                    <button class="btn btn-primary" style="flex: 1" onclick="applySubFreeze()">
+                    <button type="button" id="freeze-sub-confirm-btn" class="btn btn-primary" style="flex: 1" onclick="applySubFreeze()">
                         Freeze subscription
                     </button>
                 </div>
@@ -252,10 +255,14 @@
             let liveSubscription = null;
             async function applySubFreeze() {
                 if (liveSubscription && !(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                    const isAr = window.GYM_I18N?.getLanguage() === "ar";
+                    const nextStatus = liveSubscription.status === "frozen" ? "active" : "frozen";
                     try {
-                        await window.GYMOS_LIVE_DATA.updateSubscriptionStatus(liveSubscription.id, "frozen");
+                        await window.GYMOS_LIVE_DATA.updateSubscriptionStatus(liveSubscription.id, nextStatus);
                         window.location.reload();
-                    } catch (error) { alert("Could not freeze this subscription."); }
+                    } catch (error) {
+                        alert(error?.message || (isAr ? "تعذّر تحديث حالة الاشتراك." : "Could not update this subscription."));
+                    }
                     return;
                 }
                 const dateVal = document.getElementById("freeze-until-date").value;
@@ -268,10 +275,13 @@
 
             async function applySubCancel() {
                 if (liveSubscription && !(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                    const isAr = window.GYM_I18N?.getLanguage() === "ar";
                     try {
                         await window.GYMOS_LIVE_DATA.updateSubscriptionStatus(liveSubscription.id, "cancelled");
                         window.location.reload();
-                    } catch (error) { alert("Could not cancel this subscription."); }
+                    } catch (error) {
+                        alert(error?.message || (isAr ? "تعذّر إلغاء هذا الاشتراك." : "Could not cancel this subscription."));
+                    }
                     return;
                 }
                 document.getElementById("sub-header-badge").innerHTML = renderStatusBadge("Expired");
@@ -316,11 +326,48 @@
                     const days = Math.ceil((new Date(`${liveSubscription.ends_on}T00:00:00`) - new Date(new Date().toDateString())) / 86400000);
                     const daysText = document.getElementById("sub-days-text");
                     if (daysText) daysText.textContent = liveSubscription.status === "frozen" ? (isAr ? "الاشتراك مجمّد" : "Subscription is frozen") : days >= 0 ? (isAr ? `متبقي ${days} يومًا` : `${days} days remaining`) : (isAr ? "انتهى الاشتراك" : "Subscription ended");
+                    const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch]));
                     const body = main.querySelector(".table-container tbody");
                     const rows = operations.payments.filter((payment) => payment.subscription_id === liveSubscription.id);
-                    if (body) body.innerHTML = rows.length ? rows.map((payment) => `<tr><td>${window.GYMOS_LIVE_DATA.formatDate(String(payment.paid_at).slice(0, 10))}</td><td>${plan?.name || "—"}</td><td>${payment.method}</td><td><strong>${Number(payment.amount).toLocaleString()} EGP</strong></td><td>${renderStatusBadge(payment.status.charAt(0).toUpperCase() + payment.status.slice(1))}</td></tr>`).join("") : `<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--text-muted)">${isAr ? "لا توجد دفعات لهذا الاشتراك." : "No payments for this subscription."}</td></tr>`;
+                    if (body) body.innerHTML = rows.length ? rows.map((payment) => `<tr><td>${esc(window.GYMOS_LIVE_DATA.formatDate(String(payment.paid_at).slice(0, 10)))}</td><td data-no-translate="true">${esc(plan?.name || "—")}</td><td>${esc(payment.method)}</td><td><strong>${Number(payment.amount).toLocaleString()} EGP</strong></td><td>${renderStatusBadge(payment.status.charAt(0).toUpperCase() + payment.status.slice(1))}</td></tr>`).join("") : `<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--text-muted)">${isAr ? "لا توجد دفعات لهذا الاشتراك." : "No payments for this subscription."}</td></tr>`;
                     const cancelCopy = main.querySelector("#modal-cancel-sub p");
                     if (cancelCopy) cancelCopy.textContent = `${member?.name || "—"} · ${plan?.name || "—"} · ${liveSubscription.id}`;
+
+                    const isFrozen = liveSubscription.status === "frozen";
+                    const isCancelled = liveSubscription.status === "cancelled";
+                    const btnFreeze = document.getElementById("btn-freeze-sub");
+                    const linkFreeze = document.getElementById("link-freeze-sub");
+                    const btnCancel = document.getElementById("btn-cancel-sub");
+                    const freezeTitle = document.getElementById("freeze-sub-title");
+                    const freezeDesc = document.getElementById("freeze-sub-desc");
+                    const freezeDateGroup = document.getElementById("freeze-sub-date-group");
+                    const freezeConfirmBtn = document.getElementById("freeze-sub-confirm-btn");
+                    if (btnFreeze) {
+                        btnFreeze.style.display = isCancelled ? "none" : "";
+                        btnFreeze.setAttribute("data-no-translate", "true");
+                        btnFreeze.textContent = isFrozen ? (isAr ? "إلغاء التجميد" : "Unfreeze") : (isAr ? "تجميد" : "Freeze");
+                    }
+                    if (linkFreeze) {
+                        linkFreeze.style.display = isCancelled ? "none" : "";
+                        linkFreeze.setAttribute("data-no-translate", "true");
+                        linkFreeze.textContent = isFrozen ? (isAr ? "إلغاء تجميد هذا الاشتراك" : "Unfreeze this subscription") : (isAr ? "تجميد هذا الاشتراك" : "Freeze this subscription");
+                    }
+                    if (btnCancel) btnCancel.style.display = isCancelled ? "none" : "";
+                    if (freezeTitle) {
+                        freezeTitle.setAttribute("data-no-translate", "true");
+                        freezeTitle.textContent = isFrozen ? (isAr ? "إلغاء تجميد الاشتراك؟" : "Unfreeze this subscription?") : (isAr ? "تجميد هذا الاشتراك؟" : "Freeze this subscription?");
+                    }
+                    if (freezeDesc) {
+                        freezeDesc.setAttribute("data-no-translate", "true");
+                        freezeDesc.textContent = isFrozen
+                            ? (isAr ? "سيعود الاشتراك نشطًا فورًا ويمكن للعضو تسجيل الدخول من جديد." : "The subscription will become active again immediately so the member can check in.")
+                            : (isAr ? "سيتم إيقاف الاشتراك مؤقتًا ولن يتمكن العضو من تسجيل الدخول أثناء التجميد." : "The subscription will pause and the member cannot check in while frozen.");
+                    }
+                    if (freezeDateGroup) freezeDateGroup.style.display = isFrozen ? "none" : "";
+                    if (freezeConfirmBtn) {
+                        freezeConfirmBtn.setAttribute("data-no-translate", "true");
+                        freezeConfirmBtn.textContent = isFrozen ? (isAr ? "تأكيد إلغاء التجميد" : "Unfreeze subscription") : (isAr ? "تجميد الاشتراك" : "Freeze subscription");
+                    }
                 } catch (error) {
                     console.error("Could not load live subscription details.", error);
                     const main = document.querySelector("main.main-content");

@@ -683,6 +683,7 @@
                                 id="sal-base"
                                 class="form-control"
                                 value="0 EGP"
+                                oninput="recalcSalaryNet()"
                                 style="background: var(--bg-main)" />
                         </div>
                         <div class="form-group">
@@ -692,6 +693,7 @@
                                 id="sal-bonus"
                                 class="form-control"
                                 value="0 EGP"
+                                oninput="recalcSalaryNet()"
                                 style="background: var(--bg-main)" />
                         </div>
                     </div>
@@ -746,10 +748,22 @@
         <script src="../js/supabase-live-data.js"></script>
         <script src="../js/button-loading.js"></script>
         <script>
+            function localDateIsoReports(d = new Date()) {
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            }
+
             function parseFinAmount(val) {
                 if (typeof val === "number") return Number.isFinite(val) ? val : 0;
                 const num = Number(String(val || "0").replace(/[^0-9.-]/g, ""));
                 return Number.isFinite(num) ? num : 0;
+            }
+
+            function recalcSalaryNet() {
+                const base = parseFinAmount(document.getElementById("sal-base")?.value);
+                const bonus = parseFinAmount(document.getElementById("sal-bonus")?.value);
+                const net = Math.max(0, base + bonus);
+                const netEl = document.getElementById("sal-net");
+                if (netEl) netEl.textContent = `${net.toLocaleString()} EGP`;
             }
 
             function renderDemoReportsPage() {
@@ -1036,8 +1050,10 @@
                     renderDemoReportsPage();
                 } else {
                     try {
-                        const parsed = new Date(entry.date);
-                        await window.GYMOS_LIVE_DATA.addWithdrawal({ ...entry, withdrawnOn: Number.isNaN(parsed.getTime()) ? new Date().toISOString().slice(0, 10) : parsed.toISOString().slice(0, 10) });
+                        const rawDate = String(entry.date || "").trim();
+                        const parsed = new Date(rawDate);
+                        const isoDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : Number.isNaN(parsed.getTime()) ? localDateIsoReports() : localDateIsoReports(parsed);
+                        await window.GYMOS_LIVE_DATA.addWithdrawal({ ...entry, withdrawnOn: isoDate });
                         await loadLiveReports();
                     } catch (error) { console.error("Could not save withdrawal.", error); alert(window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر حفظ السحب." : "Could not save the withdrawal."); return; }
                 }
@@ -1079,13 +1095,14 @@
             document.addEventListener("DOMContentLoaded", () => {
                 renderDemoReportsPage();
                 if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
-                    const today = new Date().toISOString().slice(0, 10);
+                    const today = localDateIsoReports();
                     ["exp-date", "wd-date", "sal-date"].forEach((id) => { const input = document.getElementById(id); if (input) input.value = today; });
                     ["exp-amount", "wd-amount"].forEach((id) => { const input = document.getElementById(id); if (input) input.value = ""; });
-                    document.getElementById("sal-base").value = "0 EGP";
-                    document.getElementById("sal-bonus").value = "0 EGP";
+                    document.getElementById("sal-base").value = "0";
+                    document.getElementById("sal-bonus").value = "0";
                     document.getElementById("sal-base").readOnly = false;
                     document.getElementById("sal-bonus").readOnly = false;
+                    recalcSalaryNet();
                     window.GYMOS_LIVE_DATA.loadGymMemberships().then(({ context, memberships }) => {
                         const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
                         const accounts = memberships.map((item) => {
@@ -1226,14 +1243,15 @@
                         }
                     }
                     renderProfitChart(grouped);
+                    const esc = window.GYM_DEMO?.escapeHtml || ((value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]));
                     const profitBody = document.querySelector("#rep-profits tbody");
-                    if (profitBody) profitBody.innerHTML = grouped.size ? [...grouped.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([month, row]) => `<tr><td><strong>${month}</strong></td><td>${money(row.revenue)}</td><td>${money(row.expenses)}</td><td>${money(row.salaries)}</td><td>${money(row.withdrawals)}</td><td class="profit-val">${money(row.revenue - row.expenses - row.salaries - row.withdrawals)}</td></tr>`).join("") : emptyRow(6);
+                    if (profitBody) profitBody.innerHTML = grouped.size ? [...grouped.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([month, row]) => `<tr><td><strong>${esc(month)}</strong></td><td>${money(row.revenue)}</td><td>${money(row.expenses)}</td><td>${money(row.salaries)}</td><td>${money(row.withdrawals)}</td><td class="profit-val">${money(row.revenue - row.expenses - row.salaries - row.withdrawals)}</td></tr>`).join("") : emptyRow(6);
                     const expenseBody = document.getElementById("expenses-table-body");
-                    if (expenseBody) expenseBody.innerHTML = expenseRows.length ? expenseRows.map((item) => `<tr><td>${window.GYMOS_LIVE_DATA.formatDate(item.spent_on)}</td><td>${item.category}</td><td>${item.description || "—"}</td><td>${item.paid_by || context.gym.manager_name || "—"}</td><td><strong>${money(item.amount)}</strong></td><td>${item.method}</td></tr>`).join("") : emptyRow(6);
+                    if (expenseBody) expenseBody.innerHTML = expenseRows.length ? expenseRows.map((item) => `<tr><td>${esc(window.GYMOS_LIVE_DATA.formatDate(item.spent_on))}</td><td>${esc(item.category)}</td><td data-no-translate="true">${esc(item.description || "—")}</td><td data-no-translate="true">${esc(item.paid_by || context.gym.manager_name || "—")}</td><td><strong>${money(item.amount)}</strong></td><td>${esc(item.method)}</td></tr>`).join("") : emptyRow(6);
                     const withdrawalsBody = document.getElementById("withdrawals-table-body");
-                    if (withdrawalsBody) withdrawalsBody.innerHTML = withdrawals.length ? withdrawals.map((item) => `<tr><td>${window.GYMOS_LIVE_DATA.formatDate(item.withdrawn_on)}</td><td>${item.withdrawn_by}</td><td>${item.reason}</td><td>${item.approved_by || "—"}</td><td><strong>${money(item.amount)}</strong></td><td>—</td></tr>`).join("") : emptyRow(6);
+                    if (withdrawalsBody) withdrawalsBody.innerHTML = withdrawals.length ? withdrawals.map((item) => `<tr><td>${esc(window.GYMOS_LIVE_DATA.formatDate(item.withdrawn_on))}</td><td data-no-translate="true">${esc(item.withdrawn_by)}</td><td data-no-translate="true">${esc(item.reason)}</td><td data-no-translate="true">${esc(item.approved_by || "—")}</td><td><strong>${money(item.amount)}</strong></td><td>—</td></tr>`).join("") : emptyRow(6);
                     const salariesBody = document.getElementById("salaries-table-body");
-                    if (salariesBody) salariesBody.innerHTML = salaryRows.length ? salaryRows.map((item) => `<tr><td>${item.staff_name}</td><td>${item.staff_role}</td><td>${item.period_label}</td><td><strong>${money(item.amount)}</strong></td><td>${renderStatusBadge("Paid")}</td><td>${window.GYMOS_LIVE_DATA.formatDate(item.spent_on)}</td></tr>`).join("") : emptyRow(6);
+                    if (salariesBody) salariesBody.innerHTML = salaryRows.length ? salaryRows.map((item) => `<tr><td><strong data-no-translate="true">${esc(item.staff_name)}</strong></td><td>${esc(item.staff_role)}</td><td data-no-translate="true">${esc(item.period_label)}</td><td><strong>${money(item.amount)}</strong></td><td>${renderStatusBadge("Paid")}</td><td>${esc(window.GYMOS_LIVE_DATA.formatDate(item.spent_on))}</td></tr>`).join("") : emptyRow(6);
                 } catch (error) {
                     console.error("Could not load live reports.", error);
                     document.querySelectorAll(".rep-panel .stat-card .stat-value").forEach((value) => { value.textContent = "0"; });

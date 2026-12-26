@@ -466,7 +466,8 @@
                     document.getElementById("plan-freeze-input").value = plan.freezeDays;
                     document.getElementById("plan-note-input").value = plan.note || "";
                     document.getElementById("plan-active-check").checked = plan.status === "Active";
-                    selectedDuration = plan.duration;
+                    const normalizedDuration = String(plan.duration || "1 month").replace(/\b1 months\b/i, "1 month").replace(/\b([2-9]|\d{2,}) month\b/i, "$1 months");
+                    selectedDuration = normalizedDuration;
                 } else {
                     document.getElementById("plan-modal-title").textContent = "Add plan";
                     document.getElementById("plan-name-input").value = "";
@@ -477,7 +478,7 @@
                     selectedDuration = "1 month";
                 }
                 document.querySelectorAll(".pill-opt").forEach((opt) => {
-                    opt.classList.toggle("selected", opt.textContent.trim() === selectedDuration);
+                    opt.classList.toggle("selected", opt.textContent.trim().toLowerCase() === String(selectedDuration).trim().toLowerCase());
                 });
                 openModal("modal-plan");
             }
@@ -530,15 +531,42 @@
                 if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
                     try {
                         const { plans, subscriptions } = await window.GYMOS_LIVE_DATA.loadOperationalData();
-                        MOCK_DATA.plans = plans.map((plan) => ({ id: plan.id, name: plan.name, duration: `${Math.max(1, Math.round(plan.duration_days / 30))} month`, price: Number(plan.price), freezeDays: Number(plan.freeze_days || 0), note: plan.note || "", activeMembers: subscriptions.filter((sub) => sub.plan_id === plan.id && sub.status === "active").length, status: plan.is_active ? "Active" : "Hidden" }));
+                        MOCK_DATA.plans = plans.map((plan) => {
+                            const months = Math.max(1, Math.round(Number(plan.duration_days || 30) / 30));
+                            return {
+                                id: plan.id,
+                                name: plan.name,
+                                duration: months === 1 ? "1 month" : `${months} months`,
+                                price: Number(plan.price),
+                                freezeDays: Number(plan.freeze_days || 0),
+                                note: plan.note || "",
+                                activeMembers: subscriptions.filter((sub) => sub.plan_id === plan.id && sub.status === "active").length,
+                                status: plan.is_active ? "Active" : "Hidden"
+                            };
+                        });
+                        const isAr = window.GYM_I18N?.getLanguage() === "ar";
                         const now = new Date(); now.setHours(0, 0, 0, 0);
                         const liveRenewals = subscriptions.filter((sub) => sub.status !== "cancelled").map((sub) => ({ ...sub, days: Math.ceil((new Date(`${sub.ends_on}T00:00:00`) - now) / 86400000) }));
+                        const renewalCards = document.querySelectorAll("#tab-renewals .stat-card");
                         const renewalValues = document.querySelectorAll("#tab-renewals .stat-card .stat-value");
                         if (renewalValues[0]) renewalValues[0].textContent = String(liveRenewals.filter((sub) => sub.days >= 0 && sub.days <= 7).length);
                         if (renewalValues[1]) renewalValues[1].textContent = String(liveRenewals.filter((sub) => sub.days < 0).length);
                         if (renewalValues[2]) renewalValues[2].textContent = String(liveRenewals.filter((sub) => sub.status === "frozen").length);
+                        if (renewalCards[2]) {
+                            const lbl = renewalCards[2].querySelector(".stat-label");
+                            const sub = renewalCards[2].querySelector(".stat-sub");
+                            if (lbl) {
+                                lbl.setAttribute("data-no-translate", "true");
+                                lbl.textContent = isAr ? "الاشتراكات المجمدة" : "Frozen";
+                            }
+                            if (sub) {
+                                sub.setAttribute("data-no-translate", "true");
+                                sub.style.color = "var(--blue-text)";
+                                sub.textContent = isAr ? "اشتراكات متوقفة مؤقتًا" : "paused subscriptions";
+                            }
+                        }
                         const renewalBody = document.querySelector("#tab-renewals tbody");
-                        if (renewalBody) renewalBody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text-muted)">${liveRenewals.some((sub) => sub.days <= 14) ? (window.GYM_I18N?.getLanguage() === "ar" ? "افتح صفحة التجديدات لعرض التفاصيل." : "Open Renewals to view the matching subscriptions.") : (window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد اشتراكات قريبة من الانتهاء." : "No subscriptions are nearing renewal.")}</td></tr>`;
+                        if (renewalBody) renewalBody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text-muted)">${liveRenewals.some((sub) => sub.days <= 14) ? (isAr ? "افتح صفحة التجديدات لعرض التفاصيل." : "Open Renewals to view the matching subscriptions.") : (isAr ? "لا توجد اشتراكات قريبة من الانتهاء." : "No subscriptions are nearing renewal.")}</td></tr>`;
                     } catch (error) {
                         console.error("Could not load real plans.", error);
                         MOCK_DATA.plans = [];
@@ -547,6 +575,11 @@
                         if (renewalsBody) renewalsBody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text-muted)">${window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد اشتراكات مسجلة بعد." : "No subscriptions saved yet."}</td></tr>`;
                     }
                 }
+                syncPlanManagementPermissions();
+                renderPlansTable();
+            });
+            document.addEventListener("gym:membershiploaded", () => {
+                syncPlanManagementPermissions();
                 renderPlansTable();
             });
             document.addEventListener("gym:languagechange", renderPlansTable);

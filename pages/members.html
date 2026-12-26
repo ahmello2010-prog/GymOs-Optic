@@ -496,6 +496,7 @@
                             <label class="form-label">Branch</label>
                             <input
                                 type="text"
+                                id="new-member-branch"
                                 class="form-control"
                                 value="Branch 1"
                                 readonly
@@ -831,6 +832,31 @@
                         title.setAttribute("data-no-translate", "true");
                     }
 
+                    const branchInput = document.getElementById("new-member-branch");
+                    if (branchInput && context.branch?.name) branchInput.value = context.branch.name;
+                    const leadDateInput = document.getElementById("lead-date");
+                    if (leadDateInput && (!leadDateInput.value || leadDateInput.value === "28 Nov 2026")) {
+                        leadDateInput.value = new Date().toLocaleDateString(isAr ? "ar-EG" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
+                    }
+
+                    const formatRole = (rawRole) => {
+                        const r = String(rawRole || "").toLowerCase();
+                        if (r === "manager") return isAr ? "مدير" : "Manager";
+                        if (r === "reception" || r === "receptionist") return isAr ? "موظف الاستقبال" : "Receptionist";
+                        if (r === "accountant") return isAr ? "محاسب" : "Accountant";
+                        if (r === "trainer") return isAr ? "مدرب" : "Trainer";
+                        return rawRole || "—";
+                    };
+                    const parseLeadMeta = (notes) => {
+                        const text = String(notes || "");
+                        const planMatch = text.match(/Plan interest:\s*(.+)/i);
+                        const followMatch = text.match(/Follow up:\s*(.+)/i);
+                        return {
+                            plan: planMatch ? planMatch[1].trim() : "—",
+                            followup: followMatch ? followMatch[1].trim() : "—"
+                        };
+                    };
+
                     try {
                         const [{ memberships }, operational] = await Promise.all([
                             window.GYMOS_LIVE_DATA.loadGymMemberships(),
@@ -877,9 +903,14 @@
                                 subs[3].textContent = isAr ? "اشتراكات مجمدة" : "Frozen subscriptions";
                             }
                         });
-                        const staffRows = staff.map((item) => `<tr><td><strong data-no-translate="true">${esc(item.name)} · ${esc(item.staff_code || "—")}</strong></td><td>Staff account</td><td>${esc(item.role)}</td><td>${esc(item.branch)}</td><td>${window.GYMOS_LIVE_DATA.formatDate(String(item.created_at).slice(0, 10))}</td><td>${renderStatusBadge(item.status === "active" ? "Active" : item.status === "invited" ? "Invited" : "Suspended")}</td></tr>`).join("");
+                        const staffTypeLabel = isAr ? "حساب موظف" : "Staff account";
+                        const memberTypeLabel = isAr ? "عضو جيم" : "Gym member";
+                        const staffRows = staff.map((item) => {
+                            const branchLabel = item.branch === "All branches" ? (isAr ? "كل الفروع" : "All branches") : item.branch;
+                            return `<tr><td><strong data-no-translate="true">${esc(item.name)} · ${esc(item.staff_code || "—")}</strong></td><td data-no-translate="true">${esc(staffTypeLabel)}</td><td data-no-translate="true">${esc(formatRole(item.role))}</td><td data-no-translate="true">${esc(branchLabel)}</td><td data-no-translate="true">${window.GYMOS_LIVE_DATA.formatDate(String(item.created_at).slice(0, 10))}</td><td>${renderStatusBadge(item.status === "active" ? "Active" : item.status === "invited" ? "Invited" : "Suspended")}</td></tr>`;
+                        }).join("");
                         const allBody = document.querySelector("#tab-all tbody");
-                        if (allBody) allBody.innerHTML = [members.map((member) => `<tr onclick="window.location.href='member-profile.html?id=${encodeURIComponent(member.id)}'" style="cursor:pointer"><td><strong data-no-translate="true">${esc(member.name)}</strong></td><td>Gym member</td><td>${esc(member.plan)}</td><td>${esc(member.branch)}</td><td>${esc(member.joined)}</td><td>${renderStatusBadge(member.status)}</td></tr>`).join(""), staffRows].filter(Boolean).join("") || `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا يوجد أعضاء أو موظفون مسجلون بعد." : "No members or staff registered yet."}</td></tr>`;
+                        if (allBody) allBody.innerHTML = [members.map((member) => `<tr onclick="window.location.href='member-profile.html?id=${encodeURIComponent(member.id)}'" style="cursor:pointer"><td><strong data-no-translate="true">${esc(member.name)}</strong></td><td data-no-translate="true">${esc(memberTypeLabel)}</td><td>${esc(member.plan)}</td><td data-no-translate="true">${esc(member.branch)}</td><td data-no-translate="true">${esc(member.joined)}</td><td>${renderStatusBadge(member.status)}</td></tr>`).join(""), staffRows].filter(Boolean).join("") || `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا يوجد أعضاء أو موظفون مسجلون بعد." : "No members or staff registered yet."}</td></tr>`;
                         const staffBody = document.querySelector("#tab-staff tbody");
                         if (staffBody) staffBody.innerHTML = staffRows || `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا توجد حسابات موظفين مرتبطة بعد." : "No staff accounts are linked yet."}</td></tr>`;
                         const footer = document.querySelector("#tab-all .table-container > p");
@@ -895,7 +926,10 @@
                             [isAr ? "عملاء جدد" : "New Leads", isAr ? "تم التواصل" : "Contacted", isAr ? "تحولوا لأعضاء" : "Converted"].forEach((label, index) => { leadLabels[index].textContent = label; });
                         }
                         const leadsBody = document.getElementById("leads-table-body");
-                        if (leadsBody) leadsBody.innerHTML = leads.length ? leads.map((lead) => `<tr><td><strong data-no-translate="true">${esc(lead.full_name)}</strong><br><span data-no-translate="true">${esc(lead.phone)}</span></td><td>${esc(lead.source)}</td><td>—</td><td>${window.GYMOS_LIVE_DATA.formatDate(String(lead.created_at).slice(0, 10))}</td><td>—</td><td>${renderStatusBadge(lead.status === "converted" ? "Converted" : lead.status === "closed" ? "Lost" : lead.status === "contacted" ? "Follow up" : "Interested")}</td></tr>`).join("") : `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا توجد عملاء محتملون مسجلون بعد." : "No leads saved yet."}</td></tr>`;
+                        if (leadsBody) leadsBody.innerHTML = leads.length ? leads.map((lead) => {
+                            const meta = parseLeadMeta(lead.notes);
+                            return `<tr><td><strong data-no-translate="true">${esc(lead.full_name)}</strong><br><span style="font-size:12px;color:var(--text-muted)" data-no-translate="true">${esc(lead.phone)}</span></td><td>${esc(lead.source || "—")}</td><td data-no-translate="true">${esc(meta.plan)}</td><td data-no-translate="true">${window.GYMOS_LIVE_DATA.formatDate(String(lead.created_at).slice(0, 10))}</td><td data-no-translate="true">${esc(meta.followup)}</td><td>${renderStatusBadge(lead.status === "converted" ? "Converted" : lead.status === "closed" ? "Lost" : lead.status === "contacted" ? "Follow up" : "Interested")}</td><td><button type="button" class="btn btn-outline" onclick="switchView('view-add-member')">${isAr ? "فتح" : "Open"}</button></td></tr>`;
+                        }).join("") : `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا توجد عملاء محتملون مسجلون بعد." : "No leads saved yet."}</td></tr>`;
                     } catch (error) {
                         console.error("Could not load live staff and leads.", error);
                         ["#tab-all", "#tab-members"].forEach((selector) => {
@@ -906,7 +940,7 @@
                         const staffBody = document.querySelector("#tab-staff tbody");
                         if (staffBody) staffBody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا توجد حسابات موظفين مرتبطة بعد." : "No staff accounts are linked yet."}</td></tr>`;
                         const leadsBody = document.getElementById("leads-table-body");
-                        if (leadsBody) leadsBody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا توجد عملاء محتملون مسجلون بعد." : "No leads saved yet."}</td></tr>`;
+                        if (leadsBody) leadsBody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا توجد عملاء محتملون مسجلون بعد." : "No leads saved yet."}</td></tr>`;
                     }
                 } catch (error) {
                     console.error("Could not load live gym members:", error);
@@ -949,6 +983,8 @@
                     });
                     renderDemoMembersPage();
                     renderMembersTable(MOCK_DATA.members);
+                    e.target.reset();
+                    switchView("view-main");
                 } else {
                     const submit = e.submitter || e.target.querySelector('button[type="submit"]');
                     const previousText = submit?.textContent || "";
@@ -957,9 +993,8 @@
                         submit.textContent = window.GYM_I18N?.getLanguage() === "ar" ? "جارٍ الحفظ..." : "Saving...";
                     }
                     try {
-                        const member = await window.GYMOS_LIVE_DATA.addMember(memberValues);
-                        MOCK_DATA.members.unshift(member);
-                        renderMembersTable(MOCK_DATA.members);
+                        await window.GYMOS_LIVE_DATA.addMember(memberValues);
+                        await loadLiveMembersPage();
                         e.target.reset();
                         switchView("view-main");
                     } catch (error) {

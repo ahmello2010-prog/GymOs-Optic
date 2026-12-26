@@ -113,12 +113,16 @@
             context,
             memberships: (data || []).map((row) => {
                 const prof = profileById[row.id];
-                const fallbackName = row.user_id === context.user.id
-                    ? context.gym.manager_name || context.user.email
-                    : row.staff_code || row.user_id.slice(0, 8);
+                const isSelf = row.user_id === context.user.id;
+                const selfName = row.role === "owner"
+                    ? (context.gym.manager_name || context.user.user_metadata?.manager_name || context.user.email)
+                    : (context.user.user_metadata?.full_name || context.user.email);
+                const fallbackName = isSelf
+                    ? (selfName || row.staff_code || row.user_id.slice(0, 8))
+                    : (row.staff_code || row.user_id.slice(0, 8));
                 return {
                     ...row,
-                    email: prof?.email || (row.user_id === context.user.id ? context.user.email : ""),
+                    email: prof?.email || (isSelf ? context.user.email : ""),
                     name: prof?.full_name || fallbackName,
                     branch: row.branch_id ? (branchesById[row.branch_id] || "—") : "All branches"
                 };
@@ -324,10 +328,69 @@
         return data;
     }
 
+    function localDateIso() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
     async function deleteMember(memberId) {
         const context = await getContext();
-        const { error } = await context.client.from("members").delete().eq("gym_id", context.gym.id).eq("id", memberId);
+        const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+        if (!["owner", "manager"].includes(context.membership.role)) {
+            throw new Error(isAr ? "حذف الأعضاء متاح فقط لصاحب الجيم أو المدير." : "Only the gym owner or manager can delete members.");
+        }
+
+        // Detach historical payments first because gym_payments uses ON DELETE RESTRICT
+        // on member_id and subscription_id, while preserving financial revenue records.
+        const { data: subs, error: subsQueryError } = await context.client
+            .from("member_subscriptions")
+            .select("id")
+            .eq("gym_id", context.gym.id)
+            .eq("member_id", memberId);
+        if (subsQueryError) throw subsQueryError;
+
+        const subIds = (subs || []).map((sub) => sub.id).filter(Boolean);
+
+        const { error: detachMemberPayErr } = await context.client
+            .from("gym_payments")
+            .update({ member_id: null, subscription_id: null })
+            .eq("gym_id", context.gym.id)
+            .eq("member_id", memberId);
+        if (detachMemberPayErr) throw detachMemberPayErr;
+
+        if (subIds.length) {
+            const { error: detachSubPayErr } = await context.client
+                .from("gym_payments")
+                .update({ member_id: null, subscription_id: null })
+                .eq("gym_id", context.gym.id)
+                .in("subscription_id", subIds);
+            if (detachSubPayErr) throw detachSubPayErr;
+        }
+
+        const { error: attendanceDelErr } = await context.client
+            .from("gym_attendance")
+            .delete()
+            .eq("gym_id", context.gym.id)
+            .eq("member_id", memberId);
+        if (attendanceDelErr) throw attendanceDelErr;
+
+        const { error: subsDelErr } = await context.client
+            .from("member_subscriptions")
+            .delete()
+            .eq("gym_id", context.gym.id)
+            .eq("member_id", memberId);
+        if (subsDelErr) throw subsDelErr;
+
+        const { data: deletedRows, error } = await context.client
+            .from("members")
+            .delete()
+            .eq("gym_id", context.gym.id)
+            .eq("id", memberId)
+            .select("id");
         if (error) throw error;
+        if (!deletedRows || !deletedRows.length) {
+            throw new Error(isAr ? "لم يتم العثور على العضو أو لا تملك صلاحية حذفه." : "Member was not found or you do not have permission to delete them.");
+        }
     }
 
     async function loadOperationalData() {
@@ -374,7 +437,7 @@
     async function addExpense(values) {
         const context = await getContext();
         if (!context.branch) throw new Error("Add an active branch before recording expenses.");
-        const { data, error } = await context.client.from("gym_expenses").insert({ gym_id: context.gym.id, branch_id: context.branch.id, category: values.category, description: values.description || "", paid_by: values.paidBy || context.gym.manager_name || context.user.email || "", staff_name: values.staffName || "", staff_role: values.staffRole || "", period_label: values.periodLabel || "", amount: Number(values.amount), spent_on: values.spentOn || new Date().toISOString().slice(0, 10), method: values.method || "cash" }).select().single();
+        const { data, error } = await context.client.from("gym_expenses").insert({ gym_id: context.gym.id, branch_id: context.branch.id, category: values.category, description: values.description || "", paid_by: values.paidBy || context.gym.manager_name || context.user.email || "", staff_name: values.staffName || "", staff_role: values.staffRole || "", period_label: values.periodLabel || "", amount: Number(values.amount), spent_on: values.spentOn || localDateIso(), method: values.method || "cash" }).select().single();
         if (error) throw error;
         return data;
     }
@@ -382,7 +445,7 @@
     async function addWithdrawal(values) {
         const context = await getContext();
         if (!context.branch) throw new Error("Add an active branch before recording withdrawals.");
-        const { data, error } = await context.client.from("gym_withdrawals").insert({ gym_id: context.gym.id, branch_id: context.branch.id, withdrawn_by: values.by, reason: values.reason || "", approved_by: values.approvedBy || "", amount: Number(values.amount), withdrawn_on: values.withdrawnOn || new Date().toISOString().slice(0, 10) }).select().single();
+        const { data, error } = await context.client.from("gym_withdrawals").insert({ gym_id: context.gym.id, branch_id: context.branch.id, withdrawn_by: values.by, reason: values.reason || "", approved_by: values.approvedBy || "", amount: Number(values.amount), withdrawn_on: values.withdrawnOn || localDateIso() }).select().single();
         if (error) throw error;
         return data;
     }
@@ -410,7 +473,8 @@
             : context.client.from("gym_plans").insert(payload);
         const { data, error } = await query.select().single();
         if (error) throw error;
-        return { id: data.id, name: data.name, duration: `${Math.max(1, Math.round(data.duration_days / 30))} month`, price: Number(data.price), freezeDays: Number(data.freeze_days || 0), note: data.note || "", activeMembers: 0, status: data.is_active ? "Active" : "Hidden" };
+        const months = Math.max(1, Math.round(data.duration_days / 30));
+        return { id: data.id, name: data.name, duration: months === 1 ? "1 month" : `${months} months`, price: Number(data.price), freezeDays: Number(data.freeze_days || 0), note: data.note || "", activeMembers: 0, status: data.is_active ? "Active" : "Hidden" };
     }
 
     async function sellSubscription(values) {

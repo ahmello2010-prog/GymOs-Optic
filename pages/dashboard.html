@@ -734,8 +734,12 @@
                         .reduce((sum, payment) => sum + Number(payment.amount), 0);
                     const expenses = operational.expenses.reduce((sum, expense) => sum + Number(expense.amount), 0);
                     const withdrawalsTotal = operational.withdrawals.reduce((sum, item) => sum + Number(item.amount), 0);
-                    const todayIso = new Date().toISOString().slice(0, 10);
-                    const todayCheckins = operational.attendance.filter((row) => String(row.checked_in_at || "").slice(0, 10) === todayIso);
+                    const nowDateObj = new Date();
+                    const todayCheckins = operational.attendance.filter((row) => {
+                        const d = new Date(row.checked_in_at);
+                        if (Number.isNaN(d.getTime())) return false;
+                        return d.getFullYear() === nowDateObj.getFullYear() && d.getMonth() === nowDateObj.getMonth() && d.getDate() === nowDateObj.getDate();
+                    });
                     const membersById = Object.fromEntries(members.map((m) => [m.dbId, m]));
                     const plansById = Object.fromEntries(operational.plans.map((p) => [p.id, p]));
                     const emptyRow = (columns, text) => `<tr><td colspan="${columns}" style="text-align:center;color:var(--text-muted);padding:20px">${text}</td></tr>`;
@@ -799,7 +803,6 @@
                         if (title) { title.setAttribute("data-no-translate", "true"); title.textContent = isAr ? `أهلًا، ${displayName}` : `Welcome, ${displayName}`; }
                         if (subtitle) { subtitle.setAttribute("data-no-translate", "true"); subtitle.textContent = `${todayLabel} · ${branchLabel}`; }
                         const outstanding = operational.subscriptions.filter((s) => Number(s.balance_due) > 0 && s.status !== "cancelled");
-                        const newToday = members.filter((m) => m.joined && m.joined.includes(new Date().getFullYear().toString())).length;
                         const recStats = recView.querySelectorAll(".stat-card .stat-value");
                         const recSubs = recView.querySelectorAll(".stat-card .stat-sub");
                         if (recStats.length >= 3) {

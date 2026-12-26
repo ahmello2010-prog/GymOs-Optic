@@ -431,7 +431,11 @@
                 return new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
             }
 
+            let liveStaffDisplay = "";
             function getStaffDisplayName() {
+                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) && liveStaffDisplay) {
+                    return liveStaffDisplay;
+                }
                 if (window.GYM_ATTENDANCE_STORE) {
                     return window.GYM_ATTENDANCE_STORE.getCurrentStaffDisplay();
                 }
@@ -440,6 +444,10 @@
 
             async function renderCheckinPage() {
                 const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                const testBar = document.querySelector(".role-switcher");
+                if (testBar) {
+                    testBar.style.display = "none";
+                }
                 if (!isDemo) {
                     try {
                         const [operational, memberResult] = await Promise.all([
@@ -456,11 +464,15 @@
                             ? Object.groupBy(operational.subscriptions, (sub) => sub.member_id)
                             : operational.subscriptions.reduce((groups, sub) => ((groups[sub.member_id] ||= []).push(sub), groups), {});
                         const today = new Date(); today.setHours(0, 0, 0, 0);
+                        const mship = operational.context?.membership;
+                        const usr = operational.context?.user;
+                        liveStaffDisplay = mship?.staff_name || usr?.user_metadata?.full_name || usr?.email || "";
                         MOCK_DATA.members = memberResult.members.map((member) => {
                             const subs = membershipByMember[member.dbId] || [];
                             const active = subs.find((sub) => sub.status === "active" && new Date(`${sub.ends_on}T23:59:59`) >= today);
                             const frozen = subs.find((sub) => sub.status === "frozen");
-                            return { ...member, status: active ? "Active" : frozen ? "Frozen" : "Expired", plan: active ? operational.plans.find((plan) => plan.id === active.plan_id)?.name || "—" : "None" };
+                            const matchedSub = active || frozen;
+                            return { ...member, status: active ? "Active" : frozen ? "Frozen" : "Expired", plan: matchedSub ? operational.plans.find((plan) => plan.id === matchedSub.plan_id)?.name || "—" : "None" };
                         });
                         const memberById = Object.fromEntries(MOCK_DATA.members.map((member) => [member.dbId, member]));
                         liveCheckinRows = operational.attendance.filter((row) => {
@@ -487,10 +499,6 @@
                     if (headerSub) {
                         headerSub.setAttribute("data-no-translate", "true");
                         headerSub.textContent = `${window.GYM_DEMO.formatToday()} · ${ws.gymName}`;
-                    }
-                    const testBar = document.querySelector(".role-switcher");
-                    if (testBar) {
-                        testBar.style.display = "none";
                     }
                 }
 
@@ -533,13 +541,13 @@
                                   </tr>`
                               )
                               .join("")
-                        : window.GYM_DEMO
+                        : window.GYM_DEMO && window.GYM_DEMO.isDemoMode()
                           ? window.GYM_DEMO.getEmptyRowHtml(
                                 4,
                                 "No check-ins recorded today yet. Scan QR or search a registered member above to check them in.",
                                 "لا توجد عمليات تسجيل دخول اليوم بعد. امسح رمز QR أو ابحث عن عضو مسجل بالأعلى لتسجيل حضوره."
                             )
-                          : "";
+                          : `<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا توجد عمليات تسجيل دخول اليوم بعد." : "No check-ins recorded today yet."}</td></tr>`;
                 }
 
                 const footerP = document.getElementById("recent-checkins-footer");

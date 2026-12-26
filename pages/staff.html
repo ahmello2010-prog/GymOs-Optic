@@ -365,6 +365,7 @@
                             <div style="display: flex; gap: 8px; flex-wrap: wrap">
                                 <button
                                     type="button"
+                                    id="st-reset-pass-btn"
                                     class="btn btn-outline"
                                     style="font-size: 12px; padding: 6px 10px"
                                     onclick="focusPasswordReset()">
@@ -398,7 +399,7 @@
                     <div class="card">
                         <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px">
                             <span class="form-label" style="margin: 0">PAGES THIS ID CAN OPEN</span>
-                            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+                            <div id="perm-start-from-wrap" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
                                 <span style="font-size: 11px; color: var(--text-muted); font-weight: 600">START FROM</span>
                                 <span class="title-pill" onclick="applyStartPreset('Blank')">Blank</span>
                                 <span class="title-pill" onclick="applyStartPreset('Front desk')">Front desk</span>
@@ -406,6 +407,7 @@
                                 <span class="title-pill" onclick="applyStartPreset('Finance')">Finance</span>
                             </div>
                         </div>
+                        <div id="perm-live-note" style="display: none; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px; color: var(--text-muted); line-height: 1.5; margin-bottom: 12px" data-no-translate="true"></div>
                         <div id="permissions-switches">
                             <div class="toggle-row">
                                 <span>Members (registration)</span
@@ -540,15 +542,17 @@
                             </div>
                         </div>
 
-                        <span class="form-label" style="margin: 18px 0 8px">SENSITIVE ACTIONS</span>
-                        <div class="toggle-row">
-                            <span>Delete a member</span><input type="checkbox" class="toggle-switch" />
-                        </div>
-                        <div class="toggle-row">
-                            <span>Give a discount</span><input type="checkbox" class="toggle-switch" />
-                        </div>
-                        <div class="toggle-row">
-                            <span>Refund a payment</span><input type="checkbox" class="toggle-switch" />
+                        <div id="sensitive-actions-wrap">
+                            <span class="form-label" style="margin: 18px 0 8px">SENSITIVE ACTIONS</span>
+                            <div class="toggle-row">
+                                <span>Delete a member</span><input type="checkbox" class="toggle-switch" />
+                            </div>
+                            <div class="toggle-row">
+                                <span>Give a discount</span><input type="checkbox" class="toggle-switch" />
+                            </div>
+                            <div class="toggle-row">
+                                <span>Refund a payment</span><input type="checkbox" class="toggle-switch" />
+                            </div>
                         </div>
                     </div>
 
@@ -840,14 +844,16 @@
                     idHint.textContent = isAr
                         ? "معرّف الموظف المستخدم لتسجيل الدخول."
                         : "Staff ID used for signing in.";
-                    passInput.placeholder = isAr ? "اتركه فارغًا للإبقاء على كلمة المرور الحالية" : "Leave blank to keep current password";
-                    passHint.textContent = st.password
-                        ? isAr
-                            ? "كلمة المرور محفوظة بالفعل. اكتب كلمة جديدة فقط إذا أردت تغييرها."
-                            : "Password is saved. Enter a new password only if you want to change it."
-                        : isAr
-                          ? "يمكنك تعيين كلمة مرور جديدة لهذا المعرّف."
-                          : "You can assign a password for this Staff ID.";
+                    if (!liveStaffMode) {
+                        passInput.placeholder = isAr ? "اتركه فارغًا للإبقاء على كلمة المرور الحالية" : "Leave blank to keep current password";
+                        passHint.textContent = st.password
+                            ? isAr
+                                ? "كلمة المرور محفوظة بالفعل. اكتب كلمة جديدة فقط إذا أردت تغييرها."
+                                : "Password is saved. Enter a new password only if you want to change it."
+                            : isAr
+                              ? "يمكنك تعيين كلمة مرور جديدة لهذا المعرّف."
+                              : "You can assign a password for this Staff ID.";
+                    }
 
                     document.querySelectorAll(".perm-check").forEach((chk) => {
                         chk.checked = Array.isArray(st.access) && st.access.includes(chk.getAttribute("data-page"));
@@ -862,6 +868,9 @@
                     document.getElementById("st-name").readOnly = false;
                     document.getElementById("st-name").placeholder = isAr ? "أدخل اسم الموظف" : "Enter staff name";
                     document.getElementById("st-title").value = "Receptionist";
+                    document.querySelectorAll(".quick-titles .title-pill").forEach((pill) => {
+                        pill.classList.toggle("active", (pill.getAttribute("onclick") || "").includes("'Receptionist'"));
+                    });
                     idInput.value = liveStaffMode ? (isAr ? "تلقائي بعد الحفظ" : "Auto-generated") : newId;
                     idInput.readOnly = liveStaffMode;
                     idHint.textContent = liveStaffMode
@@ -879,6 +888,22 @@
 
                 const previewBtn = document.getElementById("preview-as-btn");
                 if (previewBtn) previewBtn.style.display = liveStaffMode ? "none" : "block";
+                const startFromWrap = document.getElementById("perm-start-from-wrap");
+                if (startFromWrap) startFromWrap.style.display = liveStaffMode ? "none" : "flex";
+                const sensitiveWrap = document.getElementById("sensitive-actions-wrap");
+                if (sensitiveWrap) sensitiveWrap.style.display = liveStaffMode ? "none" : "block";
+                const resetPassBtn = document.getElementById("st-reset-pass-btn");
+                if (resetPassBtn) resetPassBtn.style.display = liveStaffMode ? "none" : "inline-flex";
+                const permLiveNote = document.getElementById("perm-live-note");
+                if (permLiveNote) {
+                    permLiveNote.style.display = liveStaffMode ? "block" : "none";
+                    permLiveNote.textContent = isAr
+                        ? "في النظام الفعلي، يتم تحديد الصفحات المتاحة تلقائيًا حسب المسمى الوظيفي (المدير، موظف الاستقبال، المحاسب، المدرب) لضمان تطابق الصلاحيات مع قاعدة البيانات."
+                        : "In Live Mode, sidebar access and database permissions follow the selected role (Manager, Receptionist, Accountant, or Trainer) automatically.";
+                }
+                document.querySelectorAll(".perm-check").forEach((chk) => {
+                    chk.disabled = liveStaffMode;
+                });
                 syncEditorStaticCopy();
                 handleStaffIdInputChange();
                 updateLivePreview();
@@ -890,14 +915,23 @@
                 el.classList.add("active");
                 document.getElementById("st-title").value = presetRole;
 
-                const presets = {
-                    Receptionist: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"],
-                    Trainer: ["My classes", "Members", "Check-in"],
-                    Accountant: ["Reports", "Expenses", "Withdrawals", "Salaries"],
-                    Cleaner: [],
-                    Manager: ["Members", "Subscriptions", "Payments", "Check-in", "Attendance", "Renewals", "Reports"],
-                    Other: []
-                };
+                const presets = liveStaffMode
+                    ? {
+                          Receptionist: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"],
+                          Trainer: ["My classes", "Members", "Check-in"],
+                          Accountant: ["Reports", "Expenses", "Withdrawals", "Salaries"],
+                          Cleaner: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"],
+                          Manager: ["Members", "Subscriptions", "Payments", "Check-in", "Attendance", "Renewals", "Reports"],
+                          Other: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"]
+                      }
+                    : {
+                          Receptionist: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"],
+                          Trainer: ["My classes", "Members", "Check-in"],
+                          Accountant: ["Reports", "Expenses", "Withdrawals", "Salaries"],
+                          Cleaner: [],
+                          Manager: ["Members", "Subscriptions", "Payments", "Check-in", "Attendance", "Renewals", "Reports"],
+                          Other: []
+                      };
                 const allowed = presets[presetRole] || [];
                 document.querySelectorAll(".perm-check").forEach((chk) => {
                     chk.checked = allowed.includes(chk.getAttribute("data-page"));
@@ -906,6 +940,7 @@
             }
 
             function applyStartPreset(presetName) {
+                if (liveStaffMode) return;
                 const presets = {
                     Blank: [],
                     "Front desk": ["Members", "Payments", "Check-in", "Renewals"],
