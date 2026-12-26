@@ -519,8 +519,8 @@ if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
 }
 
 window.GYMOS_SESSION_CONFIG = window.GYMOS_SESSION_CONFIG || {
-    // Testing duration: 20 seconds (change to 120 * 60 * 1000 for 2 hours / 120 minutes)
-    durationMs: 20 * 1000,
+    // 2 hours (120 minutes) session duration
+    durationMs: 120 * 60 * 1000,
     getExpiresAtMs(checkedInAt) {
         const startMs = checkedInAt instanceof Date ? checkedInAt.getTime() : new Date(checkedInAt || 0).getTime();
         if (Number.isNaN(startMs) || startMs <= 0) return 0;

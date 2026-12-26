@@ -784,7 +784,7 @@
     }
 
     function getSessionDurationMs() {
-        return Number(window.GYMOS_SESSION_CONFIG?.durationMs) || 20 * 1000;
+        return Number(window.GYMOS_SESSION_CONFIG?.durationMs) || 120 * 60 * 1000;
     }
 
     function isAttendanceActive(row, nowMs = Date.now()) {

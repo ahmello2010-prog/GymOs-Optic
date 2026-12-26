@@ -376,21 +376,21 @@
             </div>
         </div>
 
-        <!-- النافذة 3: اشتراك منتهي (صورة 7) -->
+        <!-- النافذة 3: اشتراك منتهي / بدون باقة -->
         <div id="modal-expired" class="modal-overlay">
             <div class="modal-box" style="text-align: center">
                 <div class="modal-icon" style="background: var(--red-bg); color: var(--red-text)">!</div>
-                <h2>Subscription expired</h2>
+                <h2 id="expired-modal-title" data-no-translate="true">Subscription expired</h2>
                 <p id="expired-member-header" style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px" data-no-translate="true">—</p>
                 <div class="info-box">
                     <div style="display: flex; justify-content: space-between">
-                        <strong id="expired-plan-name" data-no-translate="true">—</strong><span class="badge badge-red">Expired</span>
+                        <strong id="expired-plan-name" data-no-translate="true">—</strong><span id="expired-badge" class="badge badge-red" data-no-translate="true">Expired</span>
                     </div>
                     <span id="expired-plan-details" style="font-size: 12px; color: var(--red-text)" data-no-translate="true">—</span>
                 </div>
-                <div id="expired-alert-box" class="alert-red" data-no-translate="true">Subscription inactive — renewal or exception required</div>
+                <div id="expired-alert-box" class="alert-red" data-no-translate="true">Subscription inactive — open member profile to subscribe or renew</div>
                 <div style="display: flex; gap: 10px; margin-bottom: 12px">
-                    <a id="expired-renew-link" href="payments.html" class="btn btn-primary" style="flex: 1">Renew now</a>
+                    <a id="expired-renew-link" href="member-profile.html" class="btn btn-primary" style="flex: 1" data-no-translate="true">Open profile &amp; renew</a>
                     <button
                         type="button"
                         class="btn btn-outline"
@@ -405,8 +405,8 @@
                     onclick="cancelPendingCheckin('modal-expired')">
                     Cancel
                 </button>
-                <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px">
-                    Renewals are recorded under Payments
+                <p id="expired-footnote" style="font-size: 12px; color: var(--text-muted); margin-top: 10px" data-no-translate="true">
+                    Opens the member's profile to subscribe or renew directly
                 </p>
             </div>
         </div>
@@ -720,7 +720,7 @@
                               .map((c) => {
                                   const expiresAtMs = window.GYMOS_SESSION_CONFIG.getExpiresAtMs(c.checkedInAt || c.date);
                                   const remainingMs = Math.max(0, expiresAtMs - nowMs);
-                                  const endingClass = remainingMs <= 5000 ? " is-ending" : "";
+                                  const endingClass = remainingMs <= 10 * 60 * 1000 ? " is-ending" : "";
                                   const timerLabel = window.GYMOS_SESSION_CONFIG.formatRemaining(remainingMs);
                                   return `<tr>
                                       <td><strong data-no-translate="true">${esc(c.memberName)}</strong><br><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">${esc(c.memberId)}</span></td>
@@ -778,7 +778,7 @@
                             return;
                         }
                         badge.textContent = window.GYMOS_SESSION_CONFIG.formatRemaining(remainingMs);
-                        badge.classList.toggle("is-ending", remainingMs <= 5000);
+                        badge.classList.toggle("is-ending", remainingMs <= 10 * 60 * 1000);
                     });
                     if (expiredFound) {
                         renderCheckinTableAndStats();
@@ -1600,8 +1600,8 @@
                 const isAr = isArabicUi();
                 const nowTime = getNowTimeLabel();
                 const profileHref = withModeHref(`member-profile.html?id=${encodeURIComponent(member.id)}`);
-                const paymentsHref = withModeHref("payments.html");
-                const planLabel = member.plan && member.plan !== "None" ? member.plan : isAr ? "بدون باقة" : "No plan";
+                const hasPlan = Boolean(member.plan && member.plan !== "None");
+                const planLabel = hasPlan ? member.plan : isAr ? "بدون باقة" : "No plan";
                 const allCheckins = getLiveCheckins();
                 const memberVisitCount = allCheckins.filter((c) => c.memberId === member.id).length;
 
@@ -1651,25 +1651,48 @@
                         : `Pending staff confirmation to add member to Attendance · ${method} · ${nowTime}`;
                 }
 
-                // 2. Expired modal
+                // 2. Expired / No active plan modal
+                const expTitle = document.getElementById("expired-modal-title");
+                if (expTitle) {
+                    expTitle.textContent = hasPlan
+                        ? (isAr ? "انتهى الاشتراك" : "Subscription expired")
+                        : (isAr ? "لا توجد باقة مفعّلة" : "No active subscription");
+                }
+                const expBadge = document.getElementById("expired-badge");
+                if (expBadge) {
+                    expBadge.textContent = hasPlan
+                        ? (isAr ? "منتهي" : "Expired")
+                        : (isAr ? "بدون باقة" : "No plan");
+                }
                 const expHeader = document.getElementById("expired-member-header");
                 if (expHeader) expHeader.textContent = `${member.name} · ${member.id}`;
                 const expPlan = document.getElementById("expired-plan-name");
                 if (expPlan) expPlan.textContent = planLabel;
                 const expDetails = document.getElementById("expired-plan-details");
                 if (expDetails) {
-                    expDetails.textContent = isAr
-                        ? `الحالة: منتهي الصلاحية · الهاتف: ${member.phone || "—"}`
-                        : `Status: Expired · Phone: ${member.phone || "—"}`;
+                    expDetails.textContent = hasPlan
+                        ? (isAr ? `الحالة: منتهي الصلاحية · الهاتف: ${member.phone || "—"}` : `Status: Expired · Phone: ${member.phone || "—"}`)
+                        : (isAr ? `غير مشترك في باقة حاليًا · الهاتف: ${member.phone || "—"}` : `No active plan yet · Phone: ${member.phone || "—"}`);
                 }
                 const expAlert = document.getElementById("expired-alert-box");
                 if (expAlert) {
-                    expAlert.textContent = isAr
-                        ? "الاشتراك غير نشط — يلزم التجديد أو موافقة استثنائية لتأكيد الدخول"
-                        : "Subscription inactive — renewal or exception approval required to check in";
+                    expAlert.textContent = hasPlan
+                        ? (isAr ? "الاشتراك غير نشط — افتح ملف العضو للتجديد أو اطلب موافقة استثنائية" : "Subscription inactive — open profile to renew or request an exception")
+                        : (isAr ? "العضو غير مشترك في باقة — افتح ملفه للاشتراك أو اطلب موافقة استثنائية" : "Member has no active plan — open profile to subscribe or request an exception");
                 }
                 const expRenew = document.getElementById("expired-renew-link");
-                if (expRenew) expRenew.href = paymentsHref;
+                if (expRenew) {
+                    expRenew.href = profileHref;
+                    expRenew.textContent = hasPlan
+                        ? (isAr ? "فتح ملف العضو / تجديد" : "Open profile & renew")
+                        : (isAr ? "فتح ملف العضو / اشتراك" : "Open profile & subscribe");
+                }
+                const expFoot = document.getElementById("expired-footnote");
+                if (expFoot) {
+                    expFoot.textContent = isAr
+                        ? "سيتم فتح ملف العضو للاشتراك في باقة أو تجديد اشتراكه من هناك."
+                        : "Opens the member's profile to subscribe or renew directly.";
+                }
 
                 // 3. Frozen modal
                 const frzHeader = document.getElementById("frozen-member-header");

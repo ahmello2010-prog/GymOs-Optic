@@ -173,7 +173,7 @@
                         if (isActive) {
                             const expiresAtMs = window.GYMOS_SESSION_CONFIG.getExpiresAtMs(r.checkedInAt);
                             const remainingMs = Math.max(0, expiresAtMs - nowMs);
-                            const endingClass = remainingMs <= 5000 ? " is-ending" : "";
+                            const endingClass = remainingMs <= 10 * 60 * 1000 ? " is-ending" : "";
                             const timerLabel = window.GYMOS_SESSION_CONFIG.formatRemaining(remainingMs);
                             sessionHtml = `
                                 <div class="session-cell" data-no-translate="true">
@@ -249,7 +249,7 @@
                             return;
                         }
                         badge.textContent = window.GYMOS_SESSION_CONFIG.formatRemaining(remainingMs);
-                        badge.classList.toggle("is-ending", remainingMs <= 5000);
+                        badge.classList.toggle("is-ending", remainingMs <= 10 * 60 * 1000);
                     });
                     if (expiredAny) {
                         refreshAttendanceView();
