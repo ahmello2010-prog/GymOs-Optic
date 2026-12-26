@@ -320,6 +320,7 @@ function buildRolesMapFromStaffList(list) {
             avatar: initials || "U",
             roleKey,
             access: Array.isArray(st.access) ? st.access.slice() : [],
+            sensitiveActions: Array.isArray(st.sensitiveActions) ? st.sensitiveActions.slice() : [],
             status: st.status || "Active"
         };
     });
@@ -468,6 +469,9 @@ window.GYM_PLANS_STORE = {
         const user = rolesMap && rolesMap[savedRoleId];
         if (!user) return savedRoleId === "OWN-01";
         if (user.id === "OWN-01" || user.roleKey === "owner") return true;
+        if (Array.isArray(user.access)) {
+            return user.access.includes("Subscriptions") || user.access.includes("Everything");
+        }
         const roleLower = String(user.role || "").toLowerCase();
         return roleLower.includes("manager") || roleLower.includes("مدير");
     }

@@ -449,7 +449,8 @@ function renderNotificationBell(currentUser, isOwner, isDemo, isAr, escapeHtml) 
     if (!mainEl) return;
 
     const existingBar = document.getElementById("gymos-bell-bar");
-    const canSeeNotifications = isOwner || currentUser?.roleKey === "manager";
+    const userAccess = Array.isArray(currentUser?.access) ? currentUser.access : [];
+    const canSeeNotifications = isOwner || currentUser?.roleKey === "manager" || userAccess.includes("Staff & access");
     if (!canSeeNotifications) {
         if (existingBar) existingBar.remove();
         return;
@@ -611,24 +612,37 @@ async function hydrateLiveSidebar(forceRefresh = false) {
         try {
             const context = await window.GYMOS_LIVE_DATA.getContext();
             const ownerName = context.gym.manager_name || context.user.user_metadata?.manager_name || context.user.email || "Owner";
-            const staffName = context.user.user_metadata?.full_name || context.user.email || context.membership.staff_code || "Staff";
             const membership = context.membership;
+            const staffName = membership.staff_name || context.user.user_metadata?.full_name || context.user.email || membership.staff_code || "Staff";
             const displayUserName = membership.role === "owner" ? ownerName : staffName;
             const roleId = membership.role === "owner" ? "OWN-01" : membership.staff_code || membership.user_id;
-            const roleAccess = {
+            const defaultRoleAccess = {
                 manager: ["Members", "Leads", "Subscriptions", "Payments", "Check-in", "Attendance", "Renewals", "Reports", "Expenses", "Withdrawals", "Salaries", "Staff & access"],
                 reception: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"],
                 accountant: ["Payments", "Reports", "Expenses", "Withdrawals", "Salaries"],
                 trainer: ["My classes", "Members", "Check-in"]
             };
+            const resolvedAccess = membership.role === "owner"
+                ? undefined
+                : (Array.isArray(membership.permissions)
+                    ? membership.permissions.slice()
+                    : (defaultRoleAccess[membership.role] || []));
+            const displayJobTitle = membership.role === "owner"
+                ? "Owner"
+                : (membership.job_title || (membership.role === "reception" ? "Receptionist" : membership.role));
+            const resolvedSensitiveActions = membership.role === "owner"
+                ? ["Delete a member", "Give a discount", "Refund a payment"]
+                : (Array.isArray(membership.sensitive_actions) ? membership.sensitive_actions.slice() : []);
+
             liveRoleProfile = {
                 id: roleId,
                 name: displayUserName,
-                role: membership.role === "reception" ? "Receptionist" : membership.role,
-                title: `${roleId} · ${membership.role}`,
+                role: displayJobTitle,
+                title: `${roleId} · ${displayJobTitle}`,
                 avatar: window.GYM_I18N?.getInitials(displayUserName) || "U",
                 roleKey: membership.role,
-                access: membership.role === "owner" ? undefined : (roleAccess[membership.role] || [])
+                access: resolvedAccess,
+                sensitiveActions: resolvedSensitiveActions
             };
             if (typeof MOCK_DATA !== "undefined") {
                 MOCK_DATA.roles = MOCK_DATA.roles || {};
@@ -652,7 +666,7 @@ async function hydrateLiveSidebar(forceRefresh = false) {
                     window.location.reload();
                 });
             }
-            document.dispatchEvent(new CustomEvent("gym:membershiploaded", { detail: { role: membership.role, roleId } }));
+            document.dispatchEvent(new CustomEvent("gym:membershiploaded", { detail: { role: membership.role, roleId, access: resolvedAccess, sensitiveActions: resolvedSensitiveActions } }));
         } catch (error) {
             console.error("Could not load the signed-in gym profile.", error);
             if (

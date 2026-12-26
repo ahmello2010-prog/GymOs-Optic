@@ -545,13 +545,13 @@
                         <div id="sensitive-actions-wrap">
                             <span class="form-label" style="margin: 18px 0 8px">SENSITIVE ACTIONS</span>
                             <div class="toggle-row">
-                                <span>Delete a member</span><input type="checkbox" class="toggle-switch" />
+                                <span>Delete a member</span><input type="checkbox" class="toggle-switch sensitive-check" data-action="Delete a member" />
                             </div>
                             <div class="toggle-row">
-                                <span>Give a discount</span><input type="checkbox" class="toggle-switch" />
+                                <span>Give a discount</span><input type="checkbox" class="toggle-switch sensitive-check" data-action="Give a discount" />
                             </div>
                             <div class="toggle-row">
-                                <span>Refund a payment</span><input type="checkbox" class="toggle-switch" />
+                                <span>Refund a payment</span><input type="checkbox" class="toggle-switch sensitive-check" data-action="Refund a payment" />
                             </div>
                         </div>
                     </div>
@@ -671,22 +671,21 @@
                 tbody.innerHTML = staffList
                     .map((st, idx) => {
                         const initials = window.GYM_I18N ? window.GYM_I18N.getInitials(st.name) : st.name.charAt(0);
-                        const accessText = liveStaffMode
-                            ? (st.branchName || (isAr ? "كل الفروع" : "All branches"))
-                            : st.id === "OWN-01"
-                                ? isAr
-                                    ? "كل الصفحات"
-                                    : "Everything"
-                                : Array.isArray(st.access) && st.access.length
-                                  ? st.access.join(", ")
-                                  : isAr
-                                    ? "لوحة التحكم والإعدادات (المظهر واللغة)"
-                                    : "Dashboard & Settings (Appearance & Language)";
-                        const isOwnerRow = st.id === "OWN-01" || st.id === "OWNER" || st.role === "owner";
+                        const isOwnerRow = st.id === "OWN-01" || st.id === "OWNER" || st.dbRole === "owner" || st.role === "owner";
+                        const permsLabel = isOwnerRow
+                            ? (isAr ? "كل الصفحات والصلاحيات" : "Everything")
+                            : Array.isArray(st.access) && st.access.length
+                              ? st.access.join(", ")
+                              : isAr
+                                ? "لوحة التحكم والإعدادات (المظهر واللغة)"
+                                : "Dashboard & Settings (Appearance & Language)";
+                        const branchBadge = liveStaffMode && st.branchName
+                            ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">${esc(st.branchName)}</div>`
+                            : "";
                         const actionLinks = isOwnerRow
                             ? ""
                             : `<div style="display:inline-flex; align-items:center; gap:12px;">
-                                   <a href="#" onclick="openStaffEditor('edit', ${idx}); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;" data-no-translate="true">${isAr ? (liveStaffMode ? "تعديل" : "تعديل الصلاحيات") : (liveStaffMode ? "Edit" : "Edit access")}</a>
+                                   <a href="#" onclick="openStaffEditor('edit', ${idx}); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;" data-no-translate="true">${isAr ? "تعديل الصلاحيات" : "Edit access"}</a>
                                    <a href="#" onclick="openDeleteStaffModal(${idx}); return false;" style="color:var(--red-text); font-weight:600; font-size:12.5px; text-decoration:none;" data-no-translate="true">${isAr ? "إزالة" : "Remove"}</a>
                                </div>`;
                         return `
@@ -699,7 +698,7 @@
               </div>
             </td>
             <td data-no-translate="true">${esc(formatStaffRoleLabel(st.role, isAr))}</td>
-            <td style="font-size:13px; color:var(--text-muted);" data-no-translate="true">${esc(accessText)}</td>
+            <td style="font-size:13px; color:var(--text-muted);" data-no-translate="true"><div>${esc(permsLabel)}</div>${branchBadge}</td>
             <td>${renderStatusBadge(st.status || "Active")}</td>
             <td style="text-align:right;">${actionLinks}</td>
           </tr>
@@ -832,7 +831,7 @@
                         ? `حدّد بالضبط الصفحات التي يمكن للمعرّف ${st.id} فتحها واستخدامها.`
                         : `Choose exactly what ID ${st.id} can open and do. Same screen for any staff member.`;
                     document.getElementById("st-name").value = st.name;
-                    document.getElementById("st-name").readOnly = liveStaffMode;
+                    document.getElementById("st-name").readOnly = false;
                     const normalizedTitle = st.role === "reception" ? "Receptionist" : st.role === "trainer" ? "Trainer" : st.role === "accountant" ? "Accountant" : st.role === "manager" ? "Manager" : st.role;
                     document.getElementById("st-title").value = normalizedTitle;
                     document.querySelectorAll(".quick-titles .title-pill").forEach((pill) => {
@@ -844,7 +843,16 @@
                     idHint.textContent = isAr
                         ? "معرّف الموظف المستخدم لتسجيل الدخول."
                         : "Staff ID used for signing in.";
-                    if (!liveStaffMode) {
+                    if (liveStaffMode) {
+                        const lastSigninEl = document.getElementById("st-last-signin");
+                        if (lastSigninEl) {
+                            lastSigninEl.textContent = st.createdAt && window.GYMOS_LIVE_DATA?.formatDate
+                                ? `${isAr ? "تاريخ الإضافة:" : "Added:"} ${window.GYMOS_LIVE_DATA.formatDate(String(st.createdAt).slice(0, 10))}`
+                                : (isAr ? "مفعّل على قاعدة البيانات" : "Active in database");
+                        }
+                        const badgeEl = document.getElementById("st-status-badge");
+                        if (badgeEl) badgeEl.innerHTML = renderStatusBadge(st.status || "Active");
+                    } else {
                         passInput.placeholder = isAr ? "اتركه فارغًا للإبقاء على كلمة المرور الحالية" : "Leave blank to keep current password";
                         passHint.textContent = st.password
                             ? isAr
@@ -858,11 +866,14 @@
                     document.querySelectorAll(".perm-check").forEach((chk) => {
                         chk.checked = Array.isArray(st.access) && st.access.includes(chk.getAttribute("data-page"));
                     });
+                    document.querySelectorAll(".sensitive-check").forEach((chk) => {
+                        chk.checked = Array.isArray(st.sensitiveActions) && st.sensitiveActions.includes(chk.getAttribute("data-action"));
+                    });
                 } else {
                     const newId = suggestNextStaffId();
                     document.getElementById("editor-heading").textContent = isAr ? "إضافة موظف جديد" : "Add staff";
                     document.getElementById("editor-subtitle").textContent = liveStaffMode
-                        ? (isAr ? "أدخل بيانات الموظف ودوره وفرعه ليتم توليد معرّف دخول خاص به تلقائيًا." : "Enter staff details, role, and branch to automatically generate their Staff ID.")
+                        ? (isAr ? "أدخل بيانات الموظف واختر المسمى الوظيفي والصلاحيات التي تناسبك لحفظها تلقائيًا في قاعدة البيانات." : "Enter staff details, choose any job title and permissions, and save automatically to the database.")
                         : (isAr ? "حدّد المعرّف وكلمة المرور وصفحات القائمة الجانبية الخاصة بالموظف." : "Set the Staff ID, password, and exact sidebar pages this account can open.");
                     document.getElementById("st-name").value = "";
                     document.getElementById("st-name").readOnly = false;
@@ -884,25 +895,28 @@
                     document.querySelectorAll(".perm-check").forEach((chk) => {
                         chk.checked = ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"].includes(chk.getAttribute("data-page"));
                     });
+                    document.querySelectorAll(".sensitive-check").forEach((chk) => {
+                        chk.checked = chk.getAttribute("data-action") === "Delete a member";
+                    });
                 }
 
                 const previewBtn = document.getElementById("preview-as-btn");
                 if (previewBtn) previewBtn.style.display = liveStaffMode ? "none" : "block";
                 const startFromWrap = document.getElementById("perm-start-from-wrap");
-                if (startFromWrap) startFromWrap.style.display = liveStaffMode ? "none" : "flex";
+                if (startFromWrap) startFromWrap.style.display = "flex";
                 const sensitiveWrap = document.getElementById("sensitive-actions-wrap");
-                if (sensitiveWrap) sensitiveWrap.style.display = liveStaffMode ? "none" : "block";
+                if (sensitiveWrap) sensitiveWrap.style.display = "block";
                 const resetPassBtn = document.getElementById("st-reset-pass-btn");
                 if (resetPassBtn) resetPassBtn.style.display = liveStaffMode ? "none" : "inline-flex";
                 const permLiveNote = document.getElementById("perm-live-note");
                 if (permLiveNote) {
                     permLiveNote.style.display = liveStaffMode ? "block" : "none";
                     permLiveNote.textContent = isAr
-                        ? "في النظام الفعلي، يتم تحديد الصفحات المتاحة تلقائيًا حسب المسمى الوظيفي (المدير، موظف الاستقبال، المحاسب، المدرب) لضمان تطابق الصلاحيات مع قاعدة البيانات."
-                        : "In Live Mode, sidebar access and database permissions follow the selected role (Manager, Receptionist, Accountant, or Trainer) automatically.";
+                        ? "صلاحيات هذا الموظف مرنة بالكامل: فعّل أو عطّل أي صفحة أو إجراء حساس لأي نوع وظيفي، وسيتم حفظها تلقائيًا في قاعدة البيانات."
+                        : "Permissions are completely flexible: switch on any pages and sensitive actions for any job title and they save automatically to the database.";
                 }
-                document.querySelectorAll(".perm-check").forEach((chk) => {
-                    chk.disabled = liveStaffMode;
+                document.querySelectorAll(".perm-check, .sensitive-check").forEach((chk) => {
+                    chk.disabled = false;
                 });
                 syncEditorStaticCopy();
                 handleStaffIdInputChange();
@@ -915,32 +929,34 @@
                 el.classList.add("active");
                 document.getElementById("st-title").value = presetRole;
 
-                const presets = liveStaffMode
-                    ? {
-                          Receptionist: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"],
-                          Trainer: ["My classes", "Members", "Check-in"],
-                          Accountant: ["Reports", "Expenses", "Withdrawals", "Salaries"],
-                          Cleaner: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"],
-                          Manager: ["Members", "Subscriptions", "Payments", "Check-in", "Attendance", "Renewals", "Reports"],
-                          Other: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"]
-                      }
-                    : {
-                          Receptionist: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"],
-                          Trainer: ["My classes", "Members", "Check-in"],
-                          Accountant: ["Reports", "Expenses", "Withdrawals", "Salaries"],
-                          Cleaner: [],
-                          Manager: ["Members", "Subscriptions", "Payments", "Check-in", "Attendance", "Renewals", "Reports"],
-                          Other: []
-                      };
+                const presets = {
+                    Receptionist: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"],
+                    Trainer: ["My classes", "Members", "Check-in"],
+                    Accountant: ["Reports", "Expenses", "Withdrawals", "Salaries"],
+                    Cleaner: [],
+                    Manager: ["Members", "Subscriptions", "Payments", "Check-in", "Attendance", "Renewals", "Reports"],
+                    Other: []
+                };
+                const sensitivePresets = {
+                    Receptionist: ["Delete a member"],
+                    Manager: ["Delete a member", "Give a discount", "Refund a payment"],
+                    Trainer: [],
+                    Accountant: [],
+                    Cleaner: [],
+                    Other: []
+                };
                 const allowed = presets[presetRole] || [];
+                const allowedSensitive = sensitivePresets[presetRole] || [];
                 document.querySelectorAll(".perm-check").forEach((chk) => {
                     chk.checked = allowed.includes(chk.getAttribute("data-page"));
+                });
+                document.querySelectorAll(".sensitive-check").forEach((chk) => {
+                    chk.checked = allowedSensitive.includes(chk.getAttribute("data-action"));
                 });
                 updateLivePreview();
             }
 
             function applyStartPreset(presetName) {
-                if (liveStaffMode) return;
                 const presets = {
                     Blank: [],
                     "Front desk": ["Members", "Payments", "Check-in", "Renewals"],
@@ -1028,30 +1044,51 @@
                 const isEdit = currentEditingIndex >= 0 && Boolean(staffList[currentEditingIndex]);
                 const existingStaff = isEdit ? staffList[currentEditingIndex] : null;
 
+                const selectedAccess = [];
+                document
+                    .querySelectorAll(".perm-check:checked")
+                    .forEach((chk) => selectedAccess.push(chk.getAttribute("data-page")));
+
+                const selectedSensitiveActions = [];
+                document
+                    .querySelectorAll(".sensitive-check:checked")
+                    .forEach((chk) => selectedSensitiveActions.push(chk.getAttribute("data-action")));
+
                 if (liveStaffMode) {
-                    const roleLower = roleVal.toLowerCase();
-                    const dbRole = roleLower.includes("manager")
-                        ? "manager"
-                        : roleLower.includes("account")
-                          ? "accountant"
-                          : roleLower.includes("train") || roleLower.includes("coach")
-                            ? "trainer"
-                            : "reception";
+                    if (!nameVal) {
+                        showStaffFormError(isAr ? "يرجى إدخال اسم الموظف." : "Please enter the staff member's full name.");
+                        document.getElementById("st-name").focus();
+                        return null;
+                    }
                     const branchId = document.getElementById("st-branch-select")?.value || null;
                     try {
                         if (isEdit && existingStaff?.membershipId) {
                             const statusVal = document.getElementById("st-status-select")?.value || "active";
                             await window.GYMOS_LIVE_DATA.updateStaffMembership(existingStaff.membershipId, {
-                                role: dbRole,
+                                name: nameVal,
+                                jobTitle: roleVal,
+                                permissions: selectedAccess,
+                                sensitiveActions: selectedSensitiveActions,
                                 branchId,
                                 status: statusVal
                             });
                             await reloadLiveStaffList();
+                            if (typeof window.hydrateLiveSidebar === "function") {
+                                window.hydrateLiveSidebar(true);
+                            }
+                            const banner = document.getElementById("staff-live-banner");
+                            if (banner) {
+                                const esc = window.GYM_DEMO?.escapeHtml || ((v) => String(v || ""));
+                                banner.style.display = "block";
+                                banner.innerHTML = isAr
+                                    ? `<strong>تم حفظ صلاحيات (${esc(nameVal)}) في قاعدة البيانات تلقائيًا.</strong>`
+                                    : `<strong>Saved permissions for (${esc(nameVal)}) to the database.</strong>`;
+                            }
                             switchView("view-staff-list");
                             return existingStaff;
                         } else {
                             const emailVal = document.getElementById("st-email")?.value.trim() || "";
-                            if (!nameVal || !emailVal || passVal.length < 6) {
+                            if (!emailVal || passVal.length < 6) {
                                 showStaffFormError(
                                     isAr
                                         ? "يرجى إدخال الاسم والبريد الإلكتروني وكلمة مرور من 6 أحرف على الأقل."
@@ -1063,7 +1100,9 @@
                                 name: nameVal,
                                 email: emailVal,
                                 password: passVal,
-                                role: dbRole,
+                                jobTitle: roleVal,
+                                permissions: selectedAccess,
+                                sensitiveActions: selectedSensitiveActions,
                                 branchId
                             });
                             await reloadLiveStaffList();
@@ -1072,8 +1111,8 @@
                                 const esc = window.GYM_DEMO?.escapeHtml || ((v) => String(v || ""));
                                 banner.style.display = "block";
                                 banner.innerHTML = isAr
-                                    ? `<strong>تم إضافة الموظف بنجاح!</strong> معرّف تسجيل الدخول الخاص به هو: <strong dir="ltr">${esc(created.staff_code)}</strong>${created.needsEmailConfirmation ? "<br><span style='font-size:12px;color:var(--text-muted)'>ملاحظة: إذا كان تأكيد البريد الإلكتروني مفعّلاً في Supabase، تأكد من تفعيل حساب الموظف من لوحة Supabase Authentication أو إرسال رابط التأكيد.</span>" : ""}`
-                                    : `<strong>Staff member added!</strong> Their login Staff ID is: <strong>${esc(created.staff_code)}</strong>${created.needsEmailConfirmation ? "<br><span style='font-size:12px;color:var(--text-muted)'>Note: If Email Confirmation is enabled in Supabase Auth, confirm their email or disable Confirm Email in Auth settings so they can sign in immediately.</span>" : ""}`;
+                                    ? `<strong>تم إضافة الموظف وحفظ صلاحياته في قاعدة البيانات بنجاح!</strong> معرّف تسجيل الدخول الخاص به هو: <strong dir="ltr">${esc(created.staff_code)}</strong>${created.needsEmailConfirmation ? "<br><span style='font-size:12px;color:var(--text-muted)'>ملاحظة: إذا كان تأكيد البريد الإلكتروني مفعّلاً في Supabase، تأكد من تفعيل حساب الموظف من لوحة Supabase Authentication أو إرسال رابط التأكيد.</span>" : ""}`
+                                    : `<strong>Staff member and permissions saved!</strong> Their login Staff ID is: <strong>${esc(created.staff_code)}</strong>${created.needsEmailConfirmation ? "<br><span style='font-size:12px;color:var(--text-muted)'>Note: If Email Confirmation is enabled in Supabase Auth, confirm their email or disable Confirm Email in Auth settings so they can sign in immediately.</span>" : ""}`;
                             }
                             switchView("view-staff-list");
                             return created;
@@ -1141,11 +1180,6 @@
                       ? "trainer"
                       : "reception";
 
-                const selectedAccess = [];
-                document
-                    .querySelectorAll(".perm-check:checked")
-                    .forEach((chk) => selectedAccess.push(chk.getAttribute("data-page")));
-
                 const staffObj = {
                     id: idVal,
                     name: nameVal,
@@ -1153,6 +1187,7 @@
                     roleKey,
                     password: finalPassword,
                     access: selectedAccess,
+                    sensitiveActions: selectedSensitiveActions,
                     accessLabel: selectedAccess.length ? selectedAccess.join(", ") : "No pages yet",
                     status: "Active"
                 };
@@ -1257,13 +1292,6 @@
             }
 
             async function reloadLiveStaffList() {
-                const roleAccessMap = {
-                    owner: ["Everything"],
-                    manager: ["Members", "Subscriptions", "Payments", "Check-in", "Attendance", "Renewals", "Reports"],
-                    reception: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"],
-                    accountant: ["Reports", "Expenses", "Withdrawals", "Salaries"],
-                    trainer: ["My classes", "Members", "Check-in"]
-                };
                 const { context, memberships } = await window.GYMOS_LIVE_DATA.loadGymMemberships();
                 liveContext = context;
                 liveBranches = context.branches || [];
@@ -1272,10 +1300,13 @@
                     id: item.staff_code || (item.role === "owner" ? "OWN-01" : item.user_id.slice(0, 8)),
                     name: item.role === "owner" ? context.gym.manager_name || context.user.email : item.name,
                     email: item.email || "",
-                    role: item.role,
+                    dbRole: item.role,
+                    role: item.role === "owner" ? "owner" : (item.jobTitle || item.job_title || item.role),
                     branchId: item.branch_id || "",
                     branchName: item.branch,
-                    access: roleAccessMap[item.role] || [],
+                    access: Array.isArray(item.permissions) ? item.permissions : [],
+                    sensitiveActions: Array.isArray(item.sensitiveActions) ? item.sensitiveActions : [],
+                    createdAt: item.created_at || "",
                     status: item.status === "suspended" ? "Suspended" : item.status === "invited" ? "Invited" : "Active"
                 }));
                 renderStaffTable();
@@ -1292,9 +1323,7 @@
                 liveStaffMode = !(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
                 if (liveStaffMode) {
                     const description = document.querySelector("#view-staff-list .page-header p");
-                    if (description) description.textContent = isArabicUI() ? "إدارة الموظفين والأدوار والفروع وحالة العمل في الجيم." : "Manage staff members, roles, branches, and work status for this gym.";
-                    const accessHeading = document.querySelector("#view-staff-list thead th:nth-child(4)");
-                    if (accessHeading) accessHeading.textContent = isArabicUI() ? "الفرع" : "Branch";
+                    if (description) description.textContent = isArabicUI() ? "لا توجد صلاحيات ثابتة — حدّد صفحات وإجراءات كل موظف حسب رغبتك وسيتم حفظها تلقائيًا في قاعدة البيانات." : "There are no fixed roles. Customize any staff member's pages and actions and save automatically to the database.";
                     reloadLiveStaffList().catch((error) => {
                         console.error("Could not load real staff memberships.", error);
                         const body = document.getElementById("staff-table-body");

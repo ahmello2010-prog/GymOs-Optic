@@ -635,10 +635,19 @@
             function resolveDashboardViewId(roleId) {
                 if (viewMap[roleId]) return viewMap[roleId];
                 const roleInfo = MOCK_DATA && MOCK_DATA.roles && MOCK_DATA.roles[roleId];
-                if (roleInfo && roleInfo.roleKey) {
+                if (roleInfo) {
                     if (roleInfo.roleKey === "owner" || roleInfo.roleKey === "manager") return "view-owner";
                     if (roleInfo.roleKey === "accountant") return "view-accountant";
                     if (roleInfo.roleKey === "trainer") return "view-trainer";
+                    if (roleInfo.roleKey === "reception") return "view-reception";
+                    const acc = Array.isArray(roleInfo.access) ? roleInfo.access : [];
+                    if (acc.includes("Staff & access") || acc.includes("Everything")) return "view-owner";
+                    if (acc.some((p) => ["Expenses", "Withdrawals", "Salaries", "Reports"].includes(p)) && !acc.includes("Members") && !acc.includes("Check-in")) {
+                        return "view-accountant";
+                    }
+                    if ((acc.includes("My classes") || acc.includes("Classes & trainers")) && !acc.includes("Payments") && !acc.includes("Subscriptions")) {
+                        return "view-trainer";
+                    }
                     return "view-reception";
                 }
                 return "view-owner";

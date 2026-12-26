@@ -1004,15 +1004,18 @@
 
                 const deleteBtn = document.getElementById("btn-delete-member");
                 if (deleteBtn) {
-                    if (isDemo) {
-                        deleteBtn.style.display = "";
-                    } else {
-                        const savedRoleId = localStorage.getItem("gym_user_role") || "OWN-01";
-                        const profile = (typeof MOCK_DATA !== "undefined" && MOCK_DATA.roles?.[savedRoleId]) || null;
-                        const roleKey = profile?.roleKey || (savedRoleId === "OWN-01" ? "owner" : "");
-                        const canDelete = roleKey === "owner" || roleKey === "manager" || roleKey === "reception";
-                        deleteBtn.style.display = canDelete ? "" : "none";
-                    }
+                    const roleStorageKey = isDemo ? window.GYM_DEMO.storageKey("gym_user_role") : "gym_user_role";
+                    const savedRoleId = localStorage.getItem(roleStorageKey) || "OWN-01";
+                    const rolesMap = isDemo ? window.GYM_DEMO.getDemoRolesMap() : (typeof MOCK_DATA !== "undefined" ? MOCK_DATA.roles : {});
+                    const profile = rolesMap?.[savedRoleId] || null;
+                    const roleKey = profile?.roleKey || (savedRoleId === "OWN-01" ? "owner" : "");
+                    const isOwner = savedRoleId === "OWN-01" || roleKey === "owner";
+                    const canDelete = isOwner
+                        ? true
+                        : Array.isArray(profile?.sensitiveActions)
+                          ? profile.sensitiveActions.includes("Delete a member")
+                          : (roleKey === "manager" || roleKey === "reception");
+                    deleteBtn.style.display = canDelete ? "" : "none";
                 }
             }
 

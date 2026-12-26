@@ -225,6 +225,7 @@
                 avatar: initials || "O",
                 roleKey,
                 access: Array.isArray(st.access) ? st.access.slice() : [],
+                sensitiveActions: Array.isArray(st.sensitiveActions) ? st.sensitiveActions.slice() : [],
                 status: st.status || "Active"
             };
         });

@@ -2,6 +2,254 @@
 (function initializeGymOsLiveData() {
     const client = () => window.GYMOS_SUPABASE_CLIENT;
 
+    const STAFF_ACL_PLAN_NAME = "__gymos_staff_acl__";
+    const DEFAULT_ROLE_PERMISSIONS = {
+        owner: ["Everything"],
+        manager: ["Members", "Leads", "Subscriptions", "Payments", "Check-in", "Attendance", "Renewals", "Reports", "Expenses", "Withdrawals", "Salaries", "Staff & access"],
+        reception: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"],
+        accountant: ["Payments", "Reports", "Expenses", "Withdrawals", "Salaries"],
+        trainer: ["My classes", "Members", "Check-in"]
+    };
+    const DEFAULT_ROLE_SENSITIVE_ACTIONS = {
+        owner: ["Delete a member", "Give a discount", "Refund a payment"],
+        manager: ["Delete a member", "Give a discount", "Refund a payment"],
+        reception: ["Delete a member"],
+        accountant: [],
+        trainer: []
+    };
+
+    let membershipPermColumnsSupported = null;
+    let workingHoursColumnSupported = null;
+
+    function isMissingColumnError(error) {
+        const msg = String(error?.message || "");
+        return error?.code === "42703" || error?.code === "PGRST204" || /column .* does not exist|schema cache/i.test(msg);
+    }
+
+    function normalizePermArray(val) {
+        if (!Array.isArray(val)) return [];
+        return Array.from(new Set(val.map((item) => String(item || "").trim()).filter(Boolean)));
+    }
+
+    function formatDefaultJobTitle(role) {
+        const clean = String(role || "").trim().toLowerCase();
+        if (clean === "owner") return "Owner";
+        if (clean === "manager") return "Manager";
+        if (clean === "reception") return "Receptionist";
+        if (clean === "accountant") return "Accountant";
+        if (clean === "trainer") return "Trainer";
+        return String(role || "Staff").trim() || "Staff";
+    }
+
+    function inferLegacyDbRole(jobTitle, permissions) {
+        const title = String(jobTitle || "").trim().toLowerCase();
+        const perms = normalizePermArray(permissions);
+        const hasAny = (list) => list.some((p) => perms.includes(p));
+        const hasFinance = hasAny(["Expenses", "Withdrawals", "Salaries"]);
+        const hasOps = hasAny(["Members", "Leads", "Subscriptions", "Payments", "Check-in", "Renewals"]);
+        const needsManagerRls =
+            hasAny(["Staff & access", "Attendance", "Settings"]) ||
+            (hasFinance && hasOps) ||
+            title.includes("manager") ||
+            title.includes("مدير");
+
+        if (needsManagerRls) return "manager";
+        if (hasFinance || title.includes("account") || title.includes("محاسب")) return "accountant";
+        if (hasAny(["My classes", "Classes & trainers"]) && !hasAny(["Payments", "Subscriptions", "Renewals"])) return "trainer";
+        if (title.includes("train") || title.includes("coach") || title.includes("مدرب")) {
+            return hasAny(["Payments", "Subscriptions", "Renewals"]) ? "manager" : "trainer";
+        }
+        return "reception";
+    }
+
+    function resolveDesiredDbRole(jobTitle, permissions, allowCustomRole) {
+        const title = String(jobTitle || "").trim().toLowerCase();
+        if (title === "manager" || title === "مدير") return "manager";
+        if (title === "receptionist" || title === "reception" || title === "موظف الاستقبال") return "reception";
+        if (title === "accountant" || title === "محاسب" || title === "المحاسب") return "accountant";
+        if (title === "trainer" || title === "مدرب" || title === "المدرب") return "trainer";
+        if (allowCustomRole) return "custom";
+        return inferLegacyDbRole(jobTitle, permissions);
+    }
+
+    function hasMembershipPermission(membership, requiredPerms) {
+        if (!membership) return false;
+        if (membership.role === "owner") return true;
+        const required = Array.isArray(requiredPerms) ? requiredPerms : [requiredPerms];
+        const perms = Array.isArray(membership.permissions)
+            ? membership.permissions
+            : (DEFAULT_ROLE_PERMISSIONS[membership.role] || []);
+        if (perms.includes("Everything")) return true;
+        return required.some((perm) => perms.includes(perm));
+    }
+
+    function hasMembershipSensitiveAction(membership, requiredAction) {
+        if (!membership) return false;
+        if (membership.role === "owner") return true;
+        const actions = Array.isArray(membership.sensitive_actions)
+            ? membership.sensitive_actions
+            : (Array.isArray(membership.sensitiveActions)
+                ? membership.sensitiveActions
+                : (DEFAULT_ROLE_SENSITIVE_ACTIONS[membership.role] || []));
+        return actions.includes(requiredAction);
+    }
+
+    async function loadFallbackStaffAclMap(supabase, gymId) {
+        if (workingHoursColumnSupported !== false) {
+            try {
+                const { data, error } = await supabase
+                    .from("gyms")
+                    .select("working_hours")
+                    .eq("id", gymId)
+                    .maybeSingle();
+                if (!error) {
+                    workingHoursColumnSupported = true;
+                    const wh = data?.working_hours;
+                    if (wh && typeof wh === "object" && wh.__staffAclByMembershipId && typeof wh.__staffAclByMembershipId === "object") {
+                        return { source: "gyms_wh", workingHours: wh, map: wh.__staffAclByMembershipId };
+                    }
+                } else if (isMissingColumnError(error)) {
+                    workingHoursColumnSupported = false;
+                }
+            } catch (_ignored) {
+                // Continue to gym_plans fallback
+            }
+        }
+
+        try {
+            const { data: planRow, error: planErr } = await supabase
+                .from("gym_plans")
+                .select("id, note")
+                .eq("gym_id", gymId)
+                .eq("name", STAFF_ACL_PLAN_NAME)
+                .order("created_at", { ascending: true })
+                .limit(1)
+                .maybeSingle();
+            if (!planErr && planRow) {
+                let parsed = {};
+                try {
+                    parsed = JSON.parse(planRow.note || "{}");
+                } catch (_ignored) {
+                    parsed = {};
+                }
+                const map = parsed?.aclByMembershipId && typeof parsed.aclByMembershipId === "object"
+                    ? parsed.aclByMembershipId
+                    : {};
+                return { source: "gym_plans", planId: planRow.id, workingHours: null, map };
+            }
+        } catch (_ignored) {
+            // Ignore
+        }
+        return { source: "none", planId: null, workingHours: null, map: {} };
+    }
+
+    async function saveFallbackStaffAclEntry(context, membershipId, entry) {
+        const current = await loadFallbackStaffAclMap(context.client, context.gym.id);
+        const nextMap = { ...(current.map || {}) };
+        if (entry === null) {
+            delete nextMap[membershipId];
+        } else {
+            nextMap[membershipId] = entry;
+        }
+
+        if (workingHoursColumnSupported !== false && context.membership?.role === "owner") {
+            const baseWh = current.workingHours && typeof current.workingHours === "object" ? { ...current.workingHours } : {};
+            baseWh.__staffAclByMembershipId = nextMap;
+            const { error: whErr } = await context.client
+                .from("gyms")
+                .update({ working_hours: baseWh })
+                .eq("id", context.gym.id);
+            if (!whErr) {
+                workingHoursColumnSupported = true;
+                return;
+            }
+            if (isMissingColumnError(whErr)) {
+                workingHoursColumnSupported = false;
+            }
+        }
+
+        const serialized = JSON.stringify({ aclByMembershipId: nextMap });
+        if (current.planId) {
+            await context.client
+                .from("gym_plans")
+                .update({ note: serialized, is_active: false })
+                .eq("id", current.planId)
+                .eq("gym_id", context.gym.id);
+        } else {
+            await context.client
+                .from("gym_plans")
+                .insert({
+                    gym_id: context.gym.id,
+                    name: STAFF_ACL_PLAN_NAME,
+                    duration_days: 1,
+                    price: 0,
+                    freeze_days: 0,
+                    note: serialized,
+                    is_active: false
+                });
+        }
+    }
+
+    function applyFlexibleMembershipFields(row, aclMap) {
+        const acl = aclMap && row?.id ? aclMap[row.id] : null;
+        const hasNativePerms = row?.permissions_configured === true;
+        const hasAcl = Boolean(acl && acl.permissionsConfigured);
+        const permissionsConfigured = Boolean(hasNativePerms || hasAcl || row?.role === "owner");
+        const permissions = row?.role === "owner"
+            ? ["Everything"]
+            : hasNativePerms
+              ? normalizePermArray(row.permissions)
+              : hasAcl
+                ? normalizePermArray(acl.permissions)
+                : (DEFAULT_ROLE_PERMISSIONS[row?.role] || []).slice();
+        const sensitiveActions = row?.role === "owner"
+            ? DEFAULT_ROLE_SENSITIVE_ACTIONS.owner.slice()
+            : hasNativePerms
+              ? normalizePermArray(row.sensitive_actions)
+              : hasAcl
+                ? normalizePermArray(acl.sensitiveActions)
+                : (DEFAULT_ROLE_SENSITIVE_ACTIONS[row?.role] || []).slice();
+        const jobTitle = String(
+            row?.job_title ||
+            acl?.jobTitle ||
+            formatDefaultJobTitle(row?.role)
+        ).trim();
+        const staffName = String(row?.staff_name || acl?.staffName || "").trim();
+        return {
+            ...row,
+            staff_name: staffName || row?.staff_name || null,
+            job_title: jobTitle,
+            permissions,
+            sensitive_actions: sensitiveActions,
+            permissions_configured: permissionsConfigured
+        };
+    }
+
+    async function enrichMembershipPermissionRow(supabase, gymId, row) {
+        if (!row) return row;
+        let enriched = { ...row };
+        if (membershipPermColumnsSupported !== false) {
+            const { data: extRow, error: extErr } = await supabase
+                .from("gym_memberships")
+                .select("id, staff_name, job_title, permissions, sensitive_actions, permissions_configured")
+                .eq("id", row.id)
+                .maybeSingle();
+            if (!extErr && extRow) {
+                membershipPermColumnsSupported = true;
+                enriched = { ...enriched, ...extRow };
+            } else if (extErr && isMissingColumnError(extErr)) {
+                membershipPermColumnsSupported = false;
+            }
+        }
+        if (enriched.permissions_configured !== true) {
+            const aclStore = await loadFallbackStaffAclMap(supabase, gymId);
+            enriched = applyFlexibleMembershipFields(enriched, aclStore.map);
+        } else {
+            enriched = applyFlexibleMembershipFields(enriched, null);
+        }
+        return enriched;
+    }
+
     async function getContext() {
         const supabase = client();
         if (!supabase) throw new Error("Supabase client is unavailable.");
@@ -15,18 +263,19 @@
 
         const { data: memberships, error: membershipError } = await supabase
             .from("gym_memberships")
-            .select("gym_id, branch_id, role, staff_code")
+            .select("id, gym_id, branch_id, role, staff_code")
             .eq("user_id", authData.user.id)
             .eq("status", "active")
             .limit(1);
         if (membershipError) throw membershipError;
-        const membership = memberships?.[0];
-        if (!membership) throw new Error("This account does not have an active gym workspace.");
+        const rawMembership = memberships?.[0];
+        if (!rawMembership) throw new Error("This account does not have an active gym workspace.");
 
-        const gymId = membership.gym_id;
+        const gymId = rawMembership.gym_id;
         localStorage.setItem("gym_active_id", gymId);
 
-        const [{ data: gym, error: gymError }, { data: branches, error: branchesError }] = await Promise.all([
+        const [membership, { data: gym, error: gymError }, { data: branches, error: branchesError }] = await Promise.all([
+            enrichMembershipPermissionRow(supabase, gymId, rawMembership),
             supabase.from("gyms").select("id, name, gym_code, created_by, manager_name, phone, contact_numbers").eq("id", gymId).single(),
             supabase.from("branches").select("id, name, address, is_active").eq("gym_id", gymId).eq("is_active", true).order("created_at")
         ]);
@@ -149,7 +398,7 @@
         const role = context?.membership?.role || "staff";
         const actorName = role === "owner"
             ? (context?.gym?.manager_name || context?.user?.user_metadata?.manager_name || context?.user?.email || "Owner")
-            : (context?.user?.user_metadata?.full_name || context?.user?.email || context?.membership?.staff_code || "Staff");
+            : (context?.membership?.staff_name || context?.user?.user_metadata?.full_name || context?.user?.email || context?.membership?.staff_code || "Staff");
         const actorCode = role === "owner"
             ? "OWN-01"
             : (context?.membership?.staff_code || context?.user?.id?.slice(0, 8) || "STAFF");
@@ -259,9 +508,15 @@
         }
     }
 
+    function canManageNotifications(context) {
+        const m = context?.membership;
+        if (!m) return false;
+        return m.role === "owner" || m.role === "manager" || hasMembershipPermission(m, ["Staff & access"]);
+    }
+
     async function loadNotifications() {
         const context = await getContext();
-        if (!["owner", "manager"].includes(context.membership.role)) {
+        if (!canManageNotifications(context)) {
             return { context, notifications: [] };
         }
         const { data, error } = await context.client
@@ -292,7 +547,7 @@
 
     async function markNotificationRead(notificationId, sourceHint) {
         const context = await getContext();
-        if (!["owner", "manager"].includes(context.membership.role) || !notificationId) return;
+        if (!canManageNotifications(context) || !notificationId) return;
         if (sourceHint !== "leads_fallback") {
             const { error } = await context.client
                 .from("gym_notifications")
@@ -315,7 +570,7 @@
 
     async function markAllNotificationsRead() {
         const context = await getContext();
-        if (!["owner", "manager"].includes(context.membership.role)) return;
+        if (!canManageNotifications(context)) return;
         const { error } = await context.client
             .from("gym_notifications")
             .update({ is_read: true })
@@ -358,6 +613,26 @@
             .order("created_at");
         if (error) throw error;
 
+        let extById = {};
+        if (membershipPermColumnsSupported !== false) {
+            try {
+                const { data: extRows, error: extErr } = await context.client
+                    .from("gym_memberships")
+                    .select("id, staff_name, job_title, permissions, sensitive_actions, permissions_configured")
+                    .eq("gym_id", context.gym.id);
+                if (!extErr && Array.isArray(extRows)) {
+                    membershipPermColumnsSupported = true;
+                    extById = Object.fromEntries(extRows.map((item) => [item.id, item]));
+                } else if (extErr && isMissingColumnError(extErr)) {
+                    membershipPermColumnsSupported = false;
+                }
+            } catch (_ignored) {
+                // Optional migration 013 may not be applied yet
+            }
+        }
+
+        const aclStore = await loadFallbackStaffAclMap(context.client, context.gym.id);
+
         let profileById = {};
         try {
             const { data: profiles, error: profErr } = await context.client.rpc("get_gym_staff_profiles", { p_gym_id: context.gym.id });
@@ -365,25 +640,30 @@
                 profileById = Object.fromEntries(profiles.map((p) => [p.membership_id, p]));
             }
         } catch (_ignored) {
-            // Optional RPC 008 may not be applied yet
+            // Optional RPC 008/013 may not be applied yet
         }
 
         const branchesById = Object.fromEntries(context.branches.map((branch) => [branch.id, branch.name]));
         return {
             context,
             memberships: (data || []).map((row) => {
+                const merged = applyFlexibleMembershipFields({ ...row, ...(extById[row.id] || {}) }, aclStore.map);
                 const prof = profileById[row.id];
                 const isSelf = row.user_id === context.user.id;
                 const selfName = row.role === "owner"
                     ? (context.gym.manager_name || context.user.user_metadata?.manager_name || context.user.email)
-                    : (context.user.user_metadata?.full_name || context.user.email);
+                    : (merged.staff_name || context.user.user_metadata?.full_name || context.user.email);
                 const fallbackName = isSelf
                     ? (selfName || row.staff_code || row.user_id.slice(0, 8))
-                    : (row.staff_code || row.user_id.slice(0, 8));
+                    : (merged.staff_name || row.staff_code || row.user_id.slice(0, 8));
                 return {
-                    ...row,
+                    ...merged,
                     email: prof?.email || (isSelf ? context.user.email : ""),
-                    name: prof?.full_name || fallbackName,
+                    name: merged.staff_name || prof?.full_name || fallbackName,
+                    jobTitle: merged.job_title,
+                    permissions: merged.permissions,
+                    sensitiveActions: merged.sensitive_actions,
+                    permissionsConfigured: merged.permissions_configured,
                     branch: row.branch_id ? (branchesById[row.branch_id] || "—") : "All branches"
                 };
             })
@@ -401,12 +681,17 @@
         const email = String(values.email || "").trim().toLowerCase();
         const password = String(values.password || "");
         const fullName = String(values.name || "").trim();
-        const role = ["manager", "reception", "accountant", "trainer"].includes(values.role) ? values.role : "reception";
+        const jobTitle = String(values.jobTitle || values.role || "Staff").trim() || "Staff";
+        const permissions = normalizePermArray(values.permissions);
+        const sensitiveActions = normalizePermArray(values.sensitiveActions);
         const branchId = values.branchId || context.branch?.id || null;
 
         if (!fullName || !email || password.length < 6) {
             throw new Error("Name, valid email, and password (6+ characters) are required.");
         }
+
+        const legacyRole = resolveDesiredDbRole(jobTitle, permissions, false);
+        const nativeRole = resolveDesiredDbRole(jobTitle, permissions, true);
 
         // Use an isolated non-persisting client so the owner's session is never overwritten.
         const tempClient = sdk.createClient(config.url, config.publishableKey, {
@@ -416,7 +701,7 @@
         const { data: signUpData, error: signUpError } = await tempClient.auth.signUp({
             email,
             password,
-            options: { data: { full_name: fullName, staff_role: role } }
+            options: { data: { full_name: fullName, staff_role: jobTitle } }
         });
 
         if (signUpError) throw signUpError;
@@ -427,52 +712,187 @@
             throw new Error("This email is already registered. Use a different email address.");
         }
 
-        const payload = {
-            gym_id: context.gym.id,
-            user_id: signUpData.user.id,
-            branch_id: branchId || null,
-            role,
-            status: "active"
-        };
+        let membership = null;
+        let savedNatively = false;
 
-        const { data: membership, error: memberErr } = await context.client
-            .from("gym_memberships")
-            .insert(payload)
-            .select("id, gym_id, user_id, branch_id, staff_code, role, status, created_at")
-            .single();
-        if (memberErr) throw memberErr;
+        if (membershipPermColumnsSupported !== false) {
+            const fullPayload = {
+                gym_id: context.gym.id,
+                user_id: signUpData.user.id,
+                branch_id: branchId || null,
+                role: nativeRole,
+                staff_name: fullName,
+                job_title: jobTitle,
+                permissions,
+                sensitive_actions: sensitiveActions,
+                permissions_configured: true,
+                status: "active"
+            };
+            const { data: extCreated, error: extErr } = await context.client
+                .from("gym_memberships")
+                .insert(fullPayload)
+                .select("id, gym_id, user_id, branch_id, staff_code, role, status, created_at, staff_name, job_title, permissions, sensitive_actions, permissions_configured")
+                .single();
+            if (!extErr && extCreated) {
+                membershipPermColumnsSupported = true;
+                membership = extCreated;
+                savedNatively = true;
+            } else if (extErr && !isMissingColumnError(extErr) && extErr.code !== "23514") {
+                throw extErr;
+            } else if (extErr && isMissingColumnError(extErr)) {
+                membershipPermColumnsSupported = false;
+            }
+        }
 
-        // Best-effort save staff_name if migration 008 was applied
-        try {
-            await context.client.from("gym_memberships").update({ staff_name: fullName }).eq("id", membership.id);
-        } catch (_ignored) {
-            // Optional column
+        if (!membership) {
+            const basePayload = {
+                gym_id: context.gym.id,
+                user_id: signUpData.user.id,
+                branch_id: branchId || null,
+                role: legacyRole,
+                status: "active"
+            };
+            const { data: baseCreated, error: baseErr } = await context.client
+                .from("gym_memberships")
+                .insert(basePayload)
+                .select("id, gym_id, user_id, branch_id, staff_code, role, status, created_at")
+                .single();
+            if (baseErr) throw baseErr;
+            membership = baseCreated;
+
+            // Best-effort save staff_name if migration 008 was applied
+            try {
+                await context.client.from("gym_memberships").update({ staff_name: fullName }).eq("id", membership.id);
+            } catch (_ignored) {
+                // Optional column
+            }
+        }
+
+        if (!savedNatively) {
+            await saveFallbackStaffAclEntry(context, membership.id, {
+                staffName: fullName,
+                jobTitle,
+                permissions,
+                sensitiveActions,
+                permissionsConfigured: true
+            });
         }
 
         return {
             ...membership,
             name: fullName,
             email,
+            jobTitle,
+            permissions,
+            sensitiveActions,
+            permissionsConfigured: true,
             needsEmailConfirmation: !signUpData.session
         };
     }
 
     async function updateStaffMembership(membershipId, values) {
         const context = await getContext();
-        const patch = {};
-        if (values.role && ["manager", "reception", "accountant", "trainer"].includes(values.role)) patch.role = values.role;
-        if ("branchId" in values) patch.branch_id = values.branchId || null;
-        if (values.status && ["invited", "active", "suspended"].includes(values.status)) patch.status = values.status;
+        const hasPermsUpdate = Array.isArray(values.permissions);
+        const hasSensitiveUpdate = Array.isArray(values.sensitiveActions);
+        const nextPermissions = hasPermsUpdate ? normalizePermArray(values.permissions) : undefined;
+        const nextSensitive = hasSensitiveUpdate ? normalizePermArray(values.sensitiveActions) : undefined;
+        const nextJobTitle = values.jobTitle !== undefined ? String(values.jobTitle || "").trim() || "Staff" : undefined;
+        const nextName = values.name !== undefined ? String(values.name || "").trim() : undefined;
 
-        const { data, error } = await context.client
-            .from("gym_memberships")
-            .update(patch)
-            .eq("id", membershipId)
-            .eq("gym_id", context.gym.id)
-            .select("id, gym_id, user_id, branch_id, staff_code, role, status, created_at")
-            .single();
-        if (error) throw error;
-        return data;
+        const basePatch = {};
+        if ("branchId" in values) basePatch.branch_id = values.branchId || null;
+        if (values.status && ["invited", "active", "suspended"].includes(values.status)) basePatch.status = values.status;
+
+        const effectiveRoleSource = nextJobTitle !== undefined ? nextJobTitle : values.role;
+        const legacyRole = effectiveRoleSource
+            ? resolveDesiredDbRole(effectiveRoleSource, nextPermissions || [], false)
+            : (values.role && ["manager", "reception", "accountant", "trainer"].includes(values.role) ? values.role : undefined);
+        const nativeRole = effectiveRoleSource
+            ? resolveDesiredDbRole(effectiveRoleSource, nextPermissions || [], true)
+            : legacyRole;
+
+        let updatedRow = null;
+        let savedNatively = false;
+
+        if (membershipPermColumnsSupported !== false) {
+            const extPatch = { ...basePatch };
+            if (nativeRole) extPatch.role = nativeRole;
+            if (nextName !== undefined && nextName) extPatch.staff_name = nextName;
+            if (nextJobTitle !== undefined) extPatch.job_title = nextJobTitle;
+            if (hasPermsUpdate) {
+                extPatch.permissions = nextPermissions;
+                extPatch.permissions_configured = true;
+            }
+            if (hasSensitiveUpdate) {
+                extPatch.sensitive_actions = nextSensitive;
+                extPatch.permissions_configured = true;
+            }
+
+            if (Object.keys(extPatch).length) {
+                const { data: extData, error: extErr } = await context.client
+                    .from("gym_memberships")
+                    .update(extPatch)
+                    .eq("id", membershipId)
+                    .eq("gym_id", context.gym.id)
+                    .select("id, gym_id, user_id, branch_id, staff_code, role, status, created_at, staff_name, job_title, permissions, sensitive_actions, permissions_configured")
+                    .single();
+                if (!extErr && extData) {
+                    membershipPermColumnsSupported = true;
+                    updatedRow = extData;
+                    savedNatively = true;
+                } else if (extErr && !isMissingColumnError(extErr) && extErr.code !== "23514") {
+                    throw extErr;
+                } else if (extErr && isMissingColumnError(extErr)) {
+                    membershipPermColumnsSupported = false;
+                }
+            }
+        }
+
+        if (!updatedRow) {
+            const fallbackPatch = { ...basePatch };
+            if (legacyRole) fallbackPatch.role = legacyRole;
+            if (Object.keys(fallbackPatch).length) {
+                const { data: baseData, error: baseErr } = await context.client
+                    .from("gym_memberships")
+                    .update(fallbackPatch)
+                    .eq("id", membershipId)
+                    .eq("gym_id", context.gym.id)
+                    .select("id, gym_id, user_id, branch_id, staff_code, role, status, created_at")
+                    .single();
+                if (baseErr) throw baseErr;
+                updatedRow = baseData;
+            } else {
+                const { data: currentRow, error: readErr } = await context.client
+                    .from("gym_memberships")
+                    .select("id, gym_id, user_id, branch_id, staff_code, role, status, created_at")
+                    .eq("id", membershipId)
+                    .eq("gym_id", context.gym.id)
+                    .single();
+                if (readErr) throw readErr;
+                updatedRow = currentRow;
+            }
+
+            if (nextName) {
+                try {
+                    await context.client.from("gym_memberships").update({ staff_name: nextName }).eq("id", membershipId).eq("gym_id", context.gym.id);
+                } catch (_ignored) {
+                    // Optional 008 column
+                }
+            }
+        }
+
+        if (!savedNatively && (nextJobTitle !== undefined || hasPermsUpdate || hasSensitiveUpdate || nextName)) {
+            const existingAcl = (await loadFallbackStaffAclMap(context.client, context.gym.id)).map[membershipId] || {};
+            await saveFallbackStaffAclEntry(context, membershipId, {
+                staffName: nextName || existingAcl.staffName || "",
+                jobTitle: nextJobTitle !== undefined ? nextJobTitle : (existingAcl.jobTitle || formatDefaultJobTitle(updatedRow.role)),
+                permissions: hasPermsUpdate ? nextPermissions : normalizePermArray(existingAcl.permissions),
+                sensitiveActions: hasSensitiveUpdate ? nextSensitive : normalizePermArray(existingAcl.sensitiveActions),
+                permissionsConfigured: true
+            });
+        }
+
+        return updatedRow;
     }
 
     async function removeStaffMembership(membershipId) {
@@ -483,6 +903,11 @@
             .eq("id", membershipId)
             .eq("gym_id", context.gym.id);
         if (error) throw error;
+        try {
+            await saveFallbackStaffAclEntry(context, membershipId, null);
+        } catch (_ignored) {
+            // Cleanup is best-effort
+        }
     }
 
     async function createBranch(values) {
@@ -630,7 +1055,8 @@
         const context = await getContext();
         const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
         const { role, actorName, actorCode } = getActorDisplay(context);
-        if (!["owner", "manager", "reception"].includes(role)) {
+        const allowedToDelete = role === "owner" || (hasMembershipPermission(context.membership, ["Members"]) && hasMembershipSensitiveAction(context.membership, "Delete a member"));
+        if (!allowedToDelete) {
             throw new Error(isAr ? "ليس لديك صلاحية حذف الأعضاء." : "You do not have permission to delete members.");
         }
 
@@ -732,26 +1158,34 @@
         const context = await getContext();
         const gymId = context.gym.id;
         const tables = ["gym_plans", "member_subscriptions", "gym_payments", "gym_attendance", "gym_expenses", "gym_leads", "gym_withdrawals"];
-        const allowedRoles = {
-            gym_plans: ["owner", "manager", "reception", "accountant", "trainer"],
-            member_subscriptions: ["owner", "manager", "reception", "accountant"],
-            gym_payments: ["owner", "manager", "reception", "accountant"],
-            gym_attendance: ["owner", "manager", "reception", "trainer"],
-            gym_expenses: ["owner", "manager", "accountant"],
-            gym_leads: ["owner", "manager", "reception"],
-            gym_withdrawals: ["owner", "manager", "accountant"]
+        const tableRequiredPerms = {
+            gym_plans: null,
+            member_subscriptions: ["Members", "Subscriptions", "Payments", "Check-in", "Attendance", "Renewals", "Reports", "My classes", "Classes & trainers"],
+            gym_payments: ["Payments", "Subscriptions", "Renewals", "Reports", "Members"],
+            gym_attendance: ["Check-in", "Attendance", "Members", "My classes", "Classes & trainers", "Reports"],
+            gym_expenses: ["Expenses", "Salaries", "Reports"],
+            gym_leads: ["Leads", "Members", "Reports"],
+            gym_withdrawals: ["Withdrawals", "Reports"]
         };
-        const role = context.membership.role;
         const results = await Promise.all(tables.map((table) => {
-            if (!allowedRoles[table].includes(role)) return Promise.resolve({ data: [], error: null });
+            const reqPerms = tableRequiredPerms[table];
+            if (reqPerms && !hasMembershipPermission(context.membership, reqPerms)) {
+                return Promise.resolve({ data: [], error: null });
+            }
             let query = context.client.from(table).select("*").eq("gym_id", gymId);
             if (table !== "gym_plans" && context.branch) query = query.eq("branch_id", context.branch.id);
-            return query.order("created_at", { ascending: false });
+            return query.order("created_at", { ascending: false }).then((res) => {
+                if (res.error && (res.error.code === "42501" || /permission denied|row-level security/i.test(String(res.error.message || "")))) {
+                    return { data: [], error: null };
+                }
+                return res;
+            });
         }));
         const failed = results.find((result) => result.error);
         if (failed) throw failed.error;
+        const cleanPlans = (results[0].data || []).filter((plan) => plan.name !== STAFF_ACL_PLAN_NAME);
         const cleanLeads = (results[5].data || []).filter((lead) => lead.source !== NOTIF_LEAD_SOURCE);
-        return { context, plans: results[0].data || [], subscriptions: results[1].data || [], payments: results[2].data || [], attendance: results[3].data || [], expenses: results[4].data || [], leads: cleanLeads, withdrawals: results[6].data || [] };
+        return { context, plans: cleanPlans, subscriptions: results[1].data || [], payments: results[2].data || [], attendance: results[3].data || [], expenses: results[4].data || [], leads: cleanLeads, withdrawals: results[6].data || [] };
     }
 
     const LOCAL_CHECKOUT_STORAGE_KEY = "gymos_checked_out_attendance_ids_v1";
