@@ -91,10 +91,167 @@
 
     async function loadGymMemberships() {
         const context = await getContext();
-        const { data, error } = await context.client.from("gym_memberships").select("id, gym_id, user_id, branch_id, staff_code, role, status, created_at").eq("gym_id", context.gym.id).order("created_at");
+        const { data, error } = await context.client
+            .from("gym_memberships")
+            .select("id, gym_id, user_id, branch_id, staff_code, role, status, created_at")
+            .eq("gym_id", context.gym.id)
+            .order("created_at");
         if (error) throw error;
+
+        let profileById = {};
+        try {
+            const { data: profiles, error: profErr } = await context.client.rpc("get_gym_staff_profiles", { p_gym_id: context.gym.id });
+            if (!profErr && Array.isArray(profiles)) {
+                profileById = Object.fromEntries(profiles.map((p) => [p.membership_id, p]));
+            }
+        } catch (_ignored) {
+            // Optional RPC 008 may not be applied yet
+        }
+
         const branchesById = Object.fromEntries(context.branches.map((branch) => [branch.id, branch.name]));
-        return { context, memberships: (data || []).map((row) => ({ ...row, name: row.user_id === context.user.id ? context.gym.manager_name || context.user.email : row.staff_code || row.user_id.slice(0, 8), branch: branchesById[row.branch_id] || "—" })) };
+        return {
+            context,
+            memberships: (data || []).map((row) => {
+                const prof = profileById[row.id];
+                const fallbackName = row.user_id === context.user.id
+                    ? context.gym.manager_name || context.user.email
+                    : row.staff_code || row.user_id.slice(0, 8);
+                return {
+                    ...row,
+                    email: prof?.email || (row.user_id === context.user.id ? context.user.email : ""),
+                    name: prof?.full_name || fallbackName,
+                    branch: row.branch_id ? (branchesById[row.branch_id] || "—") : "All branches"
+                };
+            })
+        };
+    }
+
+    async function addStaffMember(values) {
+        const context = await getContext();
+        const config = window.GYMOS_SUPABASE_CONFIG;
+        const sdk = window.supabase;
+        if (!config?.url || !config?.publishableKey || !sdk?.createClient) {
+            throw new Error("Supabase configuration is missing.");
+        }
+
+        const email = String(values.email || "").trim().toLowerCase();
+        const password = String(values.password || "");
+        const fullName = String(values.name || "").trim();
+        const role = ["manager", "reception", "accountant", "trainer"].includes(values.role) ? values.role : "reception";
+        const branchId = values.branchId || context.branch?.id || null;
+
+        if (!fullName || !email || password.length < 6) {
+            throw new Error("Name, valid email, and password (6+ characters) are required.");
+        }
+
+        // Use an isolated non-persisting client so the owner's session is never overwritten.
+        const tempClient = sdk.createClient(config.url, config.publishableKey, {
+            auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+        });
+
+        const { data: signUpData, error: signUpError } = await tempClient.auth.signUp({
+            email,
+            password,
+            options: { data: { full_name: fullName, staff_role: role } }
+        });
+
+        if (signUpError) throw signUpError;
+        if (!signUpData?.user?.id) {
+            throw new Error("Could not create the staff authentication account.");
+        }
+        if (Array.isArray(signUpData.user.identities) && signUpData.user.identities.length === 0) {
+            throw new Error("This email is already registered. Use a different email address.");
+        }
+
+        const payload = {
+            gym_id: context.gym.id,
+            user_id: signUpData.user.id,
+            branch_id: branchId || null,
+            role,
+            status: "active"
+        };
+
+        const { data: membership, error: memberErr } = await context.client
+            .from("gym_memberships")
+            .insert(payload)
+            .select("id, gym_id, user_id, branch_id, staff_code, role, status, created_at")
+            .single();
+        if (memberErr) throw memberErr;
+
+        // Best-effort save staff_name if migration 008 was applied
+        try {
+            await context.client.from("gym_memberships").update({ staff_name: fullName }).eq("id", membership.id);
+        } catch (_ignored) {
+            // Optional column
+        }
+
+        return {
+            ...membership,
+            name: fullName,
+            email,
+            needsEmailConfirmation: !signUpData.session
+        };
+    }
+
+    async function updateStaffMembership(membershipId, values) {
+        const context = await getContext();
+        const patch = {};
+        if (values.role && ["manager", "reception", "accountant", "trainer"].includes(values.role)) patch.role = values.role;
+        if ("branchId" in values) patch.branch_id = values.branchId || null;
+        if (values.status && ["invited", "active", "suspended"].includes(values.status)) patch.status = values.status;
+
+        const { data, error } = await context.client
+            .from("gym_memberships")
+            .update(patch)
+            .eq("id", membershipId)
+            .eq("gym_id", context.gym.id)
+            .select("id, gym_id, user_id, branch_id, staff_code, role, status, created_at")
+            .single();
+        if (error) throw error;
+        return data;
+    }
+
+    async function removeStaffMembership(membershipId) {
+        const context = await getContext();
+        const { error } = await context.client
+            .from("gym_memberships")
+            .delete()
+            .eq("id", membershipId)
+            .eq("gym_id", context.gym.id);
+        if (error) throw error;
+    }
+
+    async function createBranch(values) {
+        const context = await getContext();
+        const { data, error } = await context.client
+            .from("branches")
+            .insert({
+                gym_id: context.gym.id,
+                name: String(values.name || "").trim(),
+                address: String(values.address || "").trim() || null,
+                is_active: true
+            })
+            .select("id, name, address, is_active")
+            .single();
+        if (error) throw error;
+        return data;
+    }
+
+    async function updateBranch(branchId, values) {
+        const context = await getContext();
+        const patch = {};
+        if (values.name !== undefined) patch.name = String(values.name).trim();
+        if (values.address !== undefined) patch.address = String(values.address).trim() || null;
+        if (values.isActive !== undefined) patch.is_active = Boolean(values.isActive);
+        const { data, error } = await context.client
+            .from("branches")
+            .update(patch)
+            .eq("id", branchId)
+            .eq("gym_id", context.gym.id)
+            .select("id, name, address, is_active")
+            .single();
+        if (error) throw error;
+        return data;
     }
 
     async function addMember(values) {
@@ -141,6 +298,29 @@
             contact_numbers: Array.isArray(values.contactNumbers) ? values.contactNumbers : []
         }).eq("id", context.gym.id).select("id, name, gym_code, manager_name, phone, contact_numbers").single();
         if (error) throw error;
+
+        if (values.branchAddress !== undefined && context.branch?.id) {
+            await context.client
+                .from("branches")
+                .update({ address: String(values.branchAddress || "").trim() || null })
+                .eq("id", context.branch.id)
+                .eq("gym_id", context.gym.id);
+        }
+
+        // Best-effort save extended single-gym settings if migration 008 was applied
+        const extPatch = {};
+        if (values.currency) extPatch.currency = String(values.currency);
+        if (values.timezone) extPatch.timezone = String(values.timezone);
+        if (values.receiptFooter !== undefined) extPatch.receipt_footer = String(values.receiptFooter || "");
+        if (values.logoUrl !== undefined) extPatch.logo_url = values.logoUrl || null;
+        if (values.workingHours) extPatch.working_hours = values.workingHours;
+        if (Object.keys(extPatch).length) {
+            try {
+                await context.client.from("gyms").update(extPatch).eq("id", context.gym.id);
+            } catch (_ignored) {
+                // Optional 008 columns
+            }
+        }
         return data;
     }
 
@@ -284,7 +464,7 @@
         return data;
     }
 
-    const methods = { getContext, loadMembers, loadGymMemberships, addMember, addLead, updateGym, updateMember, deleteMember, loadOperationalData, checkIn, addPayment, addExpense, addWithdrawal, savePlan, sellSubscription, recordExistingSubscriptionPayment, deleteCurrentGymAccount, updateSubscriptionStatus, formatDate };
+    const methods = { getContext, loadMembers, loadGymMemberships, addStaffMember, updateStaffMembership, removeStaffMembership, createBranch, updateBranch, addMember, addLead, updateGym, updateMember, deleteMember, loadOperationalData, checkIn, addPayment, addExpense, addWithdrawal, savePlan, sellSubscription, recordExistingSubscriptionPayment, deleteCurrentGymAccount, updateSubscriptionStatus, formatDate };
     const trackedMethods = {};
     Object.entries(methods).forEach(([name, method]) => {
         if (name === "formatDate") {

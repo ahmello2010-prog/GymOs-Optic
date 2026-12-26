@@ -2119,13 +2119,18 @@
                             name: document.getElementById("gym-name").value,
                             managerName: document.getElementById("gym-owner").value.split(" · ")[0],
                             phone: document.getElementById("gym-phone").value,
-                            contactNumbers: document.getElementById("gym-phone").value.split("·").map((value) => value.trim()).filter(Boolean)
+                            contactNumbers: document.getElementById("gym-phone").value.split("·").map((value) => value.trim()).filter(Boolean),
+                            branchAddress: document.getElementById("gym-address")?.value,
+                            currency: document.getElementById("gym-currency")?.value,
+                            timezone: document.getElementById("gym-timezone")?.value,
+                            receiptFooter: document.getElementById("receipt-footer")?.value
                         });
                         document.getElementById("gym-name").value = updated.name;
                         document.getElementById("gym-owner").value = `${updated.manager_name || ""} · ${document.getElementById("gym-owner").value.split(" · ").at(-1)}`;
                         const liveValues = { gymName: updated.name, gymPhone: (updated.contact_numbers || []).join(" · ") };
                         for (const [key, value] of Object.entries(liveValues)) savedData[key] = value;
                         localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(savedData));
+                        await loadLiveGymSettings();
                     } catch (error) {
                         console.error("Could not save gym profile.", error);
                         const isAr = window.GYM_I18N?.getLanguage() === "ar";
@@ -2156,8 +2161,26 @@
 
                     const grid = document.getElementById("branch-grid");
                     if (grid) {
+                        const isAr = window.GYM_I18N?.getLanguage() === "ar";
                         const esc = window.GYM_DEMO?.escapeHtml || ((value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]));
-                        grid.innerHTML = context.branches.length ? context.branches.map((branch) => `<article class="branch-card"><div class="branch-card-heading"><h3 data-no-translate="true">${esc(branch.name)}</h3><span class="open-badge">${window.GYM_I18N?.getLanguage() === "ar" ? "نشط" : "Active"}</span></div><p data-no-translate="true">${esc(branch.address || "—")}</p></article>`).join("") : `<p>${window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد فروع نشطة." : "No active branches."}</p>`;
+                        grid.innerHTML = context.branches.length
+                            ? context.branches.map((branch) => `
+                                <article class="branch-card" data-branch-id="${esc(branch.id)}">
+                                    <div class="branch-card-heading">
+                                        <h3 data-no-translate="true">${esc(branch.name)}</h3>
+                                        <div class="branch-card-actions">
+                                            <span class="open-badge">${isAr ? "نشط" : "Active"}</span>
+                                            <button class="text-button" type="button" onclick="toggleBranchEdit(this)">${isAr ? "تعديل" : "Edit"}</button>
+                                        </div>
+                                    </div>
+                                    <p data-no-translate="true">${esc(branch.address || "—")}</p>
+                                    <div class="branch-edit-note" hidden style="margin-top:10px; display:grid; gap:8px;">
+                                        <input type="text" class="form-control branch-edit-name" value="${esc(branch.name)}" placeholder="${isAr ? "اسم الفرع" : "Branch name"}" data-no-translate="true" />
+                                        <input type="text" class="form-control branch-edit-address" value="${esc(branch.address || "")}" placeholder="${isAr ? "عنوان الفرع" : "Branch address"}" data-no-translate="true" />
+                                        <button type="button" class="btn btn-primary" onclick="saveLiveBranchEdit(this, '${esc(branch.id)}')">${isAr ? "حفظ الفرع" : "Save branch"}</button>
+                                    </div>
+                                </article>`).join("")
+                            : `<p>${isAr ? "لا توجد فروع نشطة." : "No active branches."}</p>`;
                     }
                 } catch (error) {
                     console.error("Could not load live gym settings.", error);
@@ -2290,7 +2313,23 @@
                 updateAppearanceOptions();
             }
 
-            function addBranch() {
+            async function addBranch() {
+                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) && window.GYMOS_LIVE_DATA) {
+                    const isAr = window.GYM_I18N?.getLanguage() === "ar";
+                    const nextNum = document.querySelectorAll(".branch-card").length + 1;
+                    try {
+                        await window.GYMOS_LIVE_DATA.createBranch({
+                            name: isAr ? `الفرع ${nextNum}` : `Branch ${nextNum}`,
+                            address: ""
+                        });
+                        await loadLiveGymSettings();
+                        if (typeof window.hydrateLiveSidebar === "function") await window.hydrateLiveSidebar();
+                        showSaveToast();
+                    } catch (err) {
+                        alert(err?.message || (isAr ? "تعذّر إضافة الفرع." : "Could not add branch."));
+                    }
+                    return;
+                }
                 const branchNumber = document.querySelectorAll(".branch-card").length + 1;
                 const branchCard = document.createElement("article");
                 branchCard.className = "branch-card";
@@ -2307,9 +2346,31 @@
                 document.getElementById("branch-grid").appendChild(branchCard);
             }
 
+            async function saveLiveBranchEdit(button, branchId) {
+                const card = button.closest(".branch-card");
+                const name = card?.querySelector(".branch-edit-name")?.value.trim();
+                const address = card?.querySelector(".branch-edit-address")?.value.trim() || "";
+                const isAr = window.GYM_I18N?.getLanguage() === "ar";
+                if (!name) return;
+                try {
+                    await window.GYMOS_LIVE_DATA.updateBranch(branchId, { name, address });
+                    await loadLiveGymSettings();
+                    if (typeof window.hydrateLiveSidebar === "function") await window.hydrateLiveSidebar();
+                    showSaveToast();
+                } catch (err) {
+                    alert(err?.message || (isAr ? "تعذّر حفظ بيانات الفرع." : "Could not update branch."));
+                }
+            }
+
             function toggleBranchEdit(button) {
                 const note = button.closest(".branch-card").querySelector(".branch-edit-note");
-                if (note) note.hidden = !note.hidden;
+                if (note) {
+                    const willShow = note.hidden;
+                    note.hidden = !willShow;
+                    if (note.classList.contains("branch-edit-note") && note.querySelector("input")) {
+                        note.style.display = willShow ? "grid" : "none";
+                    }
+                }
             }
 
             function toggleMethodEdit(button) {

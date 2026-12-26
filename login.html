@@ -501,14 +501,31 @@
                     return;
                 }
 
-                // Staff IDs will be authenticated through a protected backend flow in a later step.
                 if (loginType === "staff") {
-                    showLoginError(
-                        "staff-login-error",
-                        isAr
-                            ? "دخول الموظفين بالمعرّف سيُفعّل بعد تجهيز تسجيل الدخول الآمن لهم."
-                            : "Staff ID sign-in will be enabled after secure employee authentication is set up."
-                    );
+                    const staffId = document.getElementById("staff-id").value.trim().toUpperCase();
+                    const password = document.getElementById("staff-pass").value;
+                    const client = window.GYMOS_SUPABASE_CLIENT;
+                    if (!client) {
+                        showLoginError("staff-login-error", isAr ? "تعذّر الاتصال بـ Supabase." : "Supabase is not available.");
+                        return;
+                    }
+                    try {
+                        const { data: staffEmail, error: rpcError } = await client.rpc("get_staff_email_by_code", { p_staff_code: staffId });
+                        if (rpcError || !staffEmail) {
+                            showLoginError("staff-login-error", isAr ? "معرّف الموظف غير موجود أو غير نشط." : "Staff ID was not found or is inactive.");
+                            return;
+                        }
+                        const { data, error } = await client.auth.signInWithPassword({ email: staffEmail, password });
+                        if (error || !data.user) {
+                            showLoginError("staff-login-error", isAr ? "كلمة المرور غير صحيحة." : "Incorrect password.");
+                            return;
+                        }
+                        localStorage.setItem("gym_user_role", staffId);
+                        window.location.href = "pages/dashboard.html";
+                    } catch (error) {
+                        showLoginError("staff-login-error", isAr ? "حدث خطأ أثناء تسجيل الدخول. حاول مرة أخرى." : "An error occurred during sign in. Try again.");
+                        console.error("Staff sign-in failed:", error);
+                    }
                     return;
                 }
 

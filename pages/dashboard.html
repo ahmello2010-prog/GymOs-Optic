@@ -715,67 +715,213 @@
                         window.GYMOS_LIVE_DATA.loadMembers(),
                         window.GYMOS_LIVE_DATA.loadOperationalData()
                     ]);
-                    const ownerView = document.getElementById("view-owner");
-                    if (!ownerView) return;
 
-                    const manager = context.gym?.manager_name || context.user.email || (isAr ? "المالك" : "Owner");
-                    const header = ownerView.querySelector(".page-header");
-                    const title = header?.querySelector("h1");
-                    const subtitle = header?.querySelector("p");
-                    if (title) {
-                        title.setAttribute("data-no-translate", "true");
-                        title.textContent = isAr ? `أهلًا، ${manager}` : `Welcome, ${manager}`;
-                    }
-                    if (subtitle) {
-                        subtitle.setAttribute("data-no-translate", "true");
-                        const today = new Date().toLocaleDateString(isAr ? "ar-EG" : "en-GB", {
-                            weekday: "long", day: "numeric", month: "long", year: "numeric"
-                        });
-                        subtitle.textContent = `${today} · ${context.gym?.name || ""}`;
-                    }
+                    const role = context.membership.role || "owner";
+                    const roleId = role === "owner" ? "OWN-01" : (context.membership.staff_code || context.membership.user_id);
+                    const esc = window.GYM_DEMO.escapeHtml;
+                    const todayLabel = new Date().toLocaleDateString(isAr ? "ar-EG" : "en-GB", {
+                        weekday: "long", day: "numeric", month: "long", year: "numeric"
+                    });
+                    const branchLabel = context.branch?.name || context.gym?.name || "";
+                    const displayName = role === "owner"
+                        ? (context.gym?.manager_name || context.user.user_metadata?.manager_name || context.user.email || (isAr ? "المالك" : "Owner"))
+                        : (context.user.user_metadata?.full_name || context.user.email || roleId);
 
-                    const stats = ownerView.querySelectorAll(".stat-card .stat-value");
-                    const revenue = operational.payments.filter((payment) => payment.status === "paid" || payment.status === "partial").reduce((sum, payment) => sum + Number(payment.amount), 0);
+                    changeDashboardRole(roleId);
+
+                    const revenue = operational.payments
+                        .filter((payment) => payment.status === "paid" || payment.status === "partial")
+                        .reduce((sum, payment) => sum + Number(payment.amount), 0);
                     const expenses = operational.expenses.reduce((sum, expense) => sum + Number(expense.amount), 0);
-                    if (stats.length >= 4) {
-                        stats[0].textContent = String(members.length);
-                        stats[1].textContent = `${revenue.toLocaleString()} EGP`;
-                        stats[2].textContent = `${expenses.toLocaleString()} EGP`;
-                        stats[3].textContent = `${(revenue - expenses).toLocaleString()} EGP`;
-                    }
-                    const statSubs = ownerView.querySelectorAll(".stat-card .stat-sub");
-                    if (statSubs.length >= 4) {
-                        statSubs[0].textContent = isAr ? "أعضاء مسجلون في الجيم" : "Members registered in this gym";
-                        statSubs[1].textContent = isAr ? `${operational.payments.length} دفعة مسجلة` : `${operational.payments.length} payments recorded`;
-                        statSubs[2].textContent = isAr ? `${operational.expenses.length} مصروف مسجل` : `${operational.expenses.length} expenses recorded`;
-                        statSubs[3].textContent = isAr ? "الإيرادات ناقص المصروفات" : "Revenue minus expenses";
+                    const withdrawalsTotal = operational.withdrawals.reduce((sum, item) => sum + Number(item.amount), 0);
+                    const todayIso = new Date().toISOString().slice(0, 10);
+                    const todayCheckins = operational.attendance.filter((row) => String(row.checked_in_at || "").slice(0, 10) === todayIso);
+                    const membersById = Object.fromEntries(members.map((m) => [m.dbId, m]));
+                    const plansById = Object.fromEntries(operational.plans.map((p) => [p.id, p]));
+                    const emptyRow = (columns, text) => `<tr><td colspan="${columns}" style="text-align:center;color:var(--text-muted);padding:20px">${text}</td></tr>`;
+
+                    // 1) Owner / Manager view
+                    const ownerView = document.getElementById("view-owner");
+                    if (ownerView) {
+                        const title = ownerView.querySelector(".page-header h1");
+                        const subtitle = ownerView.querySelector(".page-header p");
+                        if (title) {
+                            title.setAttribute("data-no-translate", "true");
+                            title.textContent = isAr ? `أهلًا، ${displayName}` : `Welcome, ${displayName}`;
+                        }
+                        if (subtitle) {
+                            subtitle.setAttribute("data-no-translate", "true");
+                            subtitle.textContent = `${todayLabel} · ${context.gym?.name || ""} (${branchLabel})`;
+                        }
+
+                        const stats = ownerView.querySelectorAll(".stat-card .stat-value");
+                        if (stats.length >= 4) {
+                            stats[0].textContent = String(members.length);
+                            stats[1].textContent = `${revenue.toLocaleString()} EGP`;
+                            stats[2].textContent = `${expenses.toLocaleString()} EGP`;
+                            stats[3].textContent = `${(revenue - expenses).toLocaleString()} EGP`;
+                        }
+                        const statSubs = ownerView.querySelectorAll(".stat-card .stat-sub");
+                        if (statSubs.length >= 4) {
+                            statSubs[0].textContent = isAr ? `الفرع: ${branchLabel}` : `Branch: ${branchLabel}`;
+                            statSubs[1].textContent = isAr ? `${operational.payments.length} دفعة مسجلة` : `${operational.payments.length} payments recorded`;
+                            statSubs[2].textContent = isAr ? `${operational.expenses.length} مصروف مسجل` : `${operational.expenses.length} expenses recorded`;
+                            statSubs[3].textContent = isAr ? "الإيرادات ناقص المصروفات" : "Revenue minus expenses";
+                        }
+
+                        const tables = ownerView.querySelectorAll("table");
+                        if (tables[0]) {
+                            const body = tables[0].querySelector("tbody") || tables[0].createTBody();
+                            const label = new Date().toLocaleDateString(isAr ? "ar-EG" : "en-US", { month: "short", year: "numeric" });
+                            body.innerHTML = revenue || expenses
+                                ? `<tr><td><strong>${label}</strong></td><td><strong>${revenue.toLocaleString()} EGP</strong></td><td><strong>${expenses.toLocaleString()} EGP</strong></td></tr>`
+                                : emptyRow(3, isAr ? "لا توجد بيانات مالية بعد." : "No financial records yet.");
+                        }
+                        const approvalBadge = ownerView.querySelector(".badge.badge-yellow");
+                        if (approvalBadge) approvalBadge.textContent = isAr ? "0 طلب" : "0 requests";
+                        if (tables[1]) {
+                            const body = tables[1].querySelector("tbody") || tables[1].createTBody();
+                            body.innerHTML = emptyRow(2, isAr ? "لا توجد طلبات معلقة." : "No pending requests.");
+                        }
+                        if (tables[2]) {
+                            const body = tables[2].querySelector("tbody") || tables[2].createTBody();
+                            body.innerHTML = members.length
+                                ? members.slice(0, 5).map((member) => `<tr><td>${esc(member.name)}</td><td>${esc(member.joined)}</td></tr>`).join("")
+                                : emptyRow(2, isAr ? "لا يوجد أعضاء مسجلون بعد." : "No members registered yet.");
+                        }
+                        if (tables[3]) {
+                            const body = tables[3].querySelector("tbody") || tables[3].createTBody();
+                            body.innerHTML = todayCheckins.length
+                                ? `<tr><td><strong>${esc(roleId)}</strong></td><td style="color:var(--text-muted)">${todayCheckins.length} ${isAr ? "تسجيل حضور اليوم" : "check-ins today"}</td></tr>`
+                                : emptyRow(2, isAr ? "لا يوجد نشاط مسجل لليوم بعد." : "No activity recorded today yet.");
+                        }
                     }
 
-                    const tables = ownerView.querySelectorAll("table");
-                    const emptyRow = (columns, text) => `<tr><td colspan="${columns}" style="text-align:center;color:var(--text-muted);padding:20px">${text}</td></tr>`;
-                    if (tables[0]) {
-                        const body = tables[0].querySelector("tbody") || tables[0].createTBody();
-                        const label = new Date().toLocaleDateString(isAr ? "ar-EG" : "en-US", { month: "short", year: "numeric" });
-                        body.innerHTML = revenue || expenses ? `<tr><td><strong>${label}</strong></td><td><strong>${revenue.toLocaleString()} EGP</strong></td><td><strong>${expenses.toLocaleString()} EGP</strong></td></tr>` : emptyRow(3, isAr ? "لا توجد بيانات مالية بعد." : "No financial records yet.");
+                    // 2) Reception view
+                    const recView = document.getElementById("view-reception");
+                    if (recView) {
+                        const title = recView.querySelector(".page-header h1");
+                        const subtitle = recView.querySelector(".page-header p");
+                        if (title) { title.setAttribute("data-no-translate", "true"); title.textContent = isAr ? `أهلًا، ${displayName}` : `Welcome, ${displayName}`; }
+                        if (subtitle) { subtitle.setAttribute("data-no-translate", "true"); subtitle.textContent = `${todayLabel} · ${branchLabel}`; }
+                        const outstanding = operational.subscriptions.filter((s) => Number(s.balance_due) > 0 && s.status !== "cancelled");
+                        const newToday = members.filter((m) => m.joined && m.joined.includes(new Date().getFullYear().toString())).length;
+                        const recStats = recView.querySelectorAll(".stat-card .stat-value");
+                        const recSubs = recView.querySelectorAll(".stat-card .stat-sub");
+                        if (recStats.length >= 3) {
+                            recStats[0].textContent = String(todayCheckins.length);
+                            recStats[1].textContent = String(outstanding.length);
+                            recStats[2].textContent = String(members.length);
+                        }
+                        if (recSubs.length >= 3) {
+                            recSubs[0].textContent = isAr ? "حضور اليوم" : "Recorded today";
+                            recSubs[1].textContent = isAr ? "اشتراكات بمبالغ متبقية" : "With balance due";
+                            recSubs[2].textContent = isAr ? "إجمالي أعضاء الفرع" : "Total branch members";
+                        }
+                        const recTables = recView.querySelectorAll("table");
+                        if (recTables[0]) {
+                            const body = recTables[0].querySelector("tbody") || recTables[0].createTBody();
+                            body.innerHTML = todayCheckins.length
+                                ? todayCheckins.slice(0, 6).map((c) => {
+                                    const m = membersById[c.member_id];
+                                    const t = new Date(c.checked_in_at).toLocaleTimeString(isAr ? "ar-EG" : "en-US", { hour: "numeric", minute: "2-digit" });
+                                    const badge = c.is_exception ? `<span class="badge badge-yellow">${isAr ? "استثناء" : "Exception"}</span>` : `<span class="badge badge-green">${isAr ? "مسموح" : "Granted"}</span>`;
+                                    return `<tr><td>${esc(m?.name || "—")}</td><td>${esc(t)}</td><td>${badge}</td></tr>`;
+                                }).join("")
+                                : emptyRow(3, isAr ? "لا توجد عمليات حضور اليوم بعد." : "No check-ins today yet.");
+                        }
+                        const nowDate = new Date(); nowDate.setHours(0, 0, 0, 0);
+                        const expiring = operational.subscriptions.filter((s) => {
+                            if (s.status !== "active") return false;
+                            const diff = Math.ceil((new Date(`${s.ends_on}T00:00:00`) - nowDate) / 86400000);
+                            return diff >= -7 && diff <= 14;
+                        });
+                        if (recTables[2]) {
+                            const body = recTables[2].querySelector("tbody") || recTables[2].createTBody();
+                            body.innerHTML = expiring.length
+                                ? expiring.slice(0, 5).map((s) => {
+                                    const m = membersById[s.member_id];
+                                    const p = plansById[s.plan_id];
+                                    return `<tr><td><strong>${esc(m?.name || "—")}</strong><br><span style="font-size:12px;color:var(--text-muted)">${esc(p?.name || "—")} · ${esc(s.ends_on)}</span></td><td style="text-align:right"><a href="renewals.html" class="btn btn-outline">${isAr ? "تجديد" : "Renew"}</a></td></tr>`;
+                                }).join("")
+                                : emptyRow(2, isAr ? "لا توجد اشتراكات قريبة من الانتهاء." : "No subscriptions expiring soon.");
+                        }
                     }
-                    const approvalBadge = ownerView.querySelector(".badge.badge-yellow");
-                    if (approvalBadge) approvalBadge.textContent = isAr ? "0 طلب" : "0 requests";
-                    if (tables[1]) {
-                        const body = tables[1].querySelector("tbody") || tables[1].createTBody();
-                        body.innerHTML = emptyRow(2, isAr ? "لا توجد طلبات معلقة." : "No pending requests.");
+
+                    // 3) Accountant view
+                    const accView = document.getElementById("view-accountant");
+                    if (accView) {
+                        const title = accView.querySelector(".page-header h1");
+                        const subtitle = accView.querySelector(".page-header p");
+                        if (title) { title.setAttribute("data-no-translate", "true"); title.textContent = isAr ? `أهلًا، ${displayName}` : `Welcome, ${displayName}`; }
+                        if (subtitle) { subtitle.setAttribute("data-no-translate", "true"); subtitle.textContent = `${todayLabel} · ${branchLabel}`; }
+                        const accStats = accView.querySelectorAll(".stat-card .stat-value");
+                        if (accStats.length >= 4) {
+                            accStats[0].textContent = `${revenue.toLocaleString()}`;
+                            accStats[1].textContent = `${expenses.toLocaleString()}`;
+                            accStats[2].textContent = "0";
+                            accStats[3].textContent = `${withdrawalsTotal.toLocaleString()}`;
+                        }
+                        const accTables = accView.querySelectorAll("table");
+                        if (accTables[0]) {
+                            const body = accTables[0].querySelector("tbody") || accTables[0].createTBody();
+                            body.innerHTML = operational.expenses.length
+                                ? operational.expenses.slice(0, 5).map((e) => `<tr><td><strong>${esc(e.category)}</strong><br><span style="font-size:12px;color:var(--text-muted)">${esc(e.description || e.spent_on)} · ${Number(e.amount).toLocaleString()} EGP</span></td><td style="text-align:right"><a href="expenses.html" class="btn btn-outline">${isAr ? "عرض" : "View"}</a></td></tr>`).join("")
+                                : emptyRow(2, isAr ? "لا توجد مصروفات مسجلة بعد." : "No expenses recorded yet.");
+                        }
                     }
-                    if (tables[2]) {
-                        const body = tables[2].querySelector("tbody") || tables[2].createTBody();
-                        body.innerHTML = members.length ? members.slice(0, 5).map((member) => `<tr><td>${window.GYM_DEMO.escapeHtml(member.name)}</td><td>${window.GYM_DEMO.escapeHtml(member.joined)}</td></tr>`).join("") : emptyRow(2, isAr ? "لا يوجد أعضاء مسجلون بعد." : "No members registered yet.");
+
+                    // 4) Trainer view
+                    const trView = document.getElementById("view-trainer");
+                    if (trView) {
+                        const title = trView.querySelector(".page-header h1");
+                        const subtitle = trView.querySelector(".page-header p");
+                        if (title) { title.setAttribute("data-no-translate", "true"); title.textContent = isAr ? `أهلًا، ${displayName}` : `Welcome, ${displayName}`; }
+                        if (subtitle) { subtitle.setAttribute("data-no-translate", "true"); subtitle.textContent = `${todayLabel} · ${branchLabel}`; }
+                        const trStats = trView.querySelectorAll(".stat-card .stat-value");
+                        const trSubs = trView.querySelectorAll(".stat-card .stat-sub");
+                        if (trStats.length >= 3) {
+                            trStats[0].textContent = "0";
+                            trStats[1].textContent = String(members.length);
+                            trStats[2].textContent = String(todayCheckins.length);
+                        }
+                        if (trSubs.length >= 3) {
+                            trSubs[0].textContent = isAr ? "حصص اليوم" : "Scheduled today";
+                            trSubs[1].textContent = isAr ? `أعضاء ${branchLabel}` : `${branchLabel} members`;
+                            trSubs[2].textContent = isAr ? "حضور اليوم" : "Today";
+                        }
+                        const trTables = trView.querySelectorAll("table");
+                        if (trTables[0]) {
+                            const body = trTables[0].querySelector("tbody") || trTables[0].createTBody();
+                            body.innerHTML = emptyRow(2, isAr ? "لا توجد حصص مجدولة لليوم بعد." : "No classes scheduled for today yet.");
+                        }
                     }
 
                     const roleSwitcher = document.querySelector(".role-switcher");
                     if (roleSwitcher) roleSwitcher.style.display = "none";
+
+                    // Wire single-gym landing page card in Live Mode
                     const websiteCard = document.querySelector(".gym-website-card");
-                    if (websiteCard) websiteCard.style.display = "none";
-                    MOCK_DATA.roles["OWN-01"] = {
-                        id: "OWN-01", name: manager, title: "Owner", avatar: window.GYM_I18N.getInitials(manager), roleKey: "owner"
-                    };
+                    if (websiteCard) {
+                        websiteCard.style.display = role === "owner" ? "flex" : "none";
+                        const openBtn = document.getElementById("gym-website-open");
+                        const copyBtn = document.getElementById("gym-website-copy");
+                        const landingUrl = new URL("../Gyms/galaxy-gym-landing/index.html", window.location.href).href;
+                        if (openBtn) {
+                            openBtn.onclick = () => { window.location.href = landingUrl; };
+                        }
+                        if (copyBtn) {
+                            copyBtn.onclick = async () => {
+                                try {
+                                    await navigator.clipboard.writeText(landingUrl);
+                                    copyBtn.textContent = isAr ? "تم النسخ" : "Copied";
+                                    setTimeout(() => { copyBtn.textContent = isAr ? "نسخ الرابط" : "Copy link"; }, 2000);
+                                } catch (_err) {
+                                    // Ignore clipboard restrictions
+                                }
+                            };
+                        }
+                    }
                 } catch (error) {
                     console.error("Could not load live gym dashboard:", error);
                     const ownerView = document.getElementById("view-owner");
@@ -1025,8 +1171,12 @@
                 }
                 const roleSwitcher = document.querySelector(".role-switcher");
                 if (roleSwitcher) roleSwitcher.style.display = "none";
-                changeDashboardRole("OWN-01");
+                changeDashboardRole(getSavedDashboardRole());
                 applyLiveDashboard();
+            });
+            document.addEventListener("gym:membershiploaded", (event) => {
+                if (window.GYM_DEMO?.isDemoMode()) return;
+                if (event.detail?.roleId) changeDashboardRole(event.detail.roleId);
             });
             document.addEventListener("gym:languagechange", () => {
                 if (window.GYM_DEMO?.isDemoMode()) applyDemoDashboard();
