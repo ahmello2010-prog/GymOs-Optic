@@ -196,6 +196,25 @@
                     </div>
                 </div>
 
+                <div class="card table-container" id="owner-notifications-card" style="margin-bottom: 24px">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px">
+                        <div style="display: flex; align-items: center; gap: 8px">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 17px; height: 17px; color: var(--primary-btn)" aria-hidden="true">
+                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                            </svg>
+                            <strong id="owner-notifications-heading" data-no-translate="true">إشعارات نشاط الموظفين</strong>
+                            <span class="badge badge-yellow" id="owner-notifications-badge" data-no-translate="true">0</span>
+                        </div>
+                        <button type="button" class="btn btn-outline" id="owner-notifications-markall" style="font-size: 12px; padding: 6px 12px; display: none" data-no-translate="true">
+                            تحديد الكل كمقروء
+                        </button>
+                    </div>
+                    <table id="owner-notifications-table">
+                        <tbody></tbody>
+                    </table>
+                </div>
+
                 <div class="card table-container" style="margin-bottom: 24px">
                     <div style="margin-bottom: 14px">
                         <strong>ACTIVITY BY STAFF ID TODAY</strong>
@@ -711,9 +730,10 @@
                         await window.hydrateLiveSidebar();
                     }
 
-                    const [{ context, members }, operational] = await Promise.all([
+                    const [{ context, members }, operational, notifResult] = await Promise.all([
                         window.GYMOS_LIVE_DATA.loadMembers(),
-                        window.GYMOS_LIVE_DATA.loadOperationalData()
+                        window.GYMOS_LIVE_DATA.loadOperationalData(),
+                        window.GYMOS_LIVE_DATA.loadNotifications().catch(() => ({ notifications: [] }))
                     ]);
 
                     const role = context.membership.role || "owner";
@@ -787,8 +807,11 @@
                             const body = tables[1].querySelector("tbody") || tables[1].createTBody();
                             body.innerHTML = emptyRow(2, isAr ? "لا توجد طلبات معلقة." : "No pending requests.");
                         }
-                        if (tables[2]) {
-                            const body = tables[2].querySelector("tbody") || tables[2].createTBody();
+                        const notificationsTable = document.getElementById("owner-notifications-table");
+                        const liveNotifications = notifResult?.notifications || [];
+                        renderOwnerNotificationsCard(liveNotifications, isAr, false);
+                        if (tables[3]) {
+                            const body = tables[3].querySelector("tbody") || tables[3].createTBody();
                             body.innerHTML = todayCheckins.length
                                 ? `<tr><td><strong>${esc(roleId)}</strong></td><td style="color:var(--text-muted)">${todayCheckins.length} ${isAr ? "تسجيل حضور اليوم" : "check-ins today"}</td></tr>`
                                 : emptyRow(2, isAr ? "لا يوجد نشاط مسجل لليوم بعد." : "No activity recorded today yet.");
@@ -1047,9 +1070,13 @@
                         )}</tbody>`;
                     }
 
+                    // Notifications card
+                    const demoNotifs = window.GYM_DEMO.getDemoNotifications ? window.GYM_DEMO.getDemoNotifications() : [];
+                    renderOwnerNotificationsCard(demoNotifs, isAr, true);
+
                     // Staff activity table
-                    if (ownerTables[2]) {
-                        ownerTables[2].innerHTML = `<tbody>${window.GYM_DEMO.getEmptyRowHtml(
+                    if (ownerTables[3]) {
+                        ownerTables[3].innerHTML = `<tbody>${window.GYM_DEMO.getEmptyRowHtml(
                             2,
                             "No staff activity recorded today yet.",
                             "لا يوجد نشاط للموظفين مسجل اليوم بعد."
@@ -1168,6 +1195,82 @@
                 return false;
             }
 
+            function formatDashNotifTime(isoString, isAr) {
+                if (!isoString) return "";
+                const d = new Date(isoString);
+                if (Number.isNaN(d.getTime())) return "";
+                return d.toLocaleString(isAr ? "ar-EG" : "en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+            }
+
+            function renderOwnerNotificationsCard(notifications, isAr, isDemo) {
+                const headingEl = document.getElementById("owner-notifications-heading");
+                const badgeEl = document.getElementById("owner-notifications-badge");
+                const markAllBtn = document.getElementById("owner-notifications-markall");
+                const tableEl = document.getElementById("owner-notifications-table");
+                if (!tableEl) return;
+
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v ?? "");
+                const list = Array.isArray(notifications) ? notifications : [];
+                const unreadCount = list.filter((n) => !n.isRead).length;
+
+                if (headingEl) {
+                    headingEl.textContent = isAr ? "إشعارات نشاط الموظفين" : "Staff Activity Notifications";
+                }
+                if (badgeEl) {
+                    badgeEl.textContent = isAr
+                        ? `${unreadCount} غير مقروء`
+                        : `${unreadCount} unread`;
+                }
+                if (markAllBtn) {
+                    markAllBtn.textContent = isAr ? "تحديد الكل كمقروء" : "Mark all read";
+                    markAllBtn.style.display = unreadCount > 0 ? "inline-flex" : "none";
+                    markAllBtn.onclick = async () => {
+                        if (isDemo && window.GYM_DEMO) {
+                            window.GYM_DEMO.markAllDemoNotificationsRead();
+                        } else if (window.GYMOS_LIVE_DATA) {
+                            await window.GYMOS_LIVE_DATA.markAllNotificationsRead();
+                        }
+                    };
+                }
+
+                const tbody = tableEl.querySelector("tbody") || tableEl.createTBody();
+                if (!list.length) {
+                    tbody.innerHTML = `<tr><td colspan="2" style="text-align:center; padding:22px; color:var(--text-muted); font-size:13px;" data-no-translate="true">${
+                        isAr ? "لا توجد إشعارات من الموظفين حتى الآن." : "No staff activity notifications yet."
+                    }</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = list.slice(0, 15).map((item) => {
+                    const msg = isAr ? (item.messageAr || item.messageEn || item.titleAr) : (item.messageEn || item.messageAr || item.titleEn);
+                    const timeStr = formatDashNotifTime(item.createdAt, isAr);
+                    const statusAction = item.isRead
+                        ? `<span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">${isAr ? "مقروء" : "Read"}</span>`
+                        : `<button type="button" class="btn btn-outline owner-notif-read-btn" data-notif-id="${esc(item.id)}" data-notif-source="${esc(item._source || "")}" style="font-size:12px; padding:4px 10px;" data-no-translate="true">${isAr ? "تحديد كمقروء" : "Mark read"}</button>`;
+                    return `
+                        <tr style="${item.isRead ? "" : "background:rgba(184,122,30,0.06);"}" data-no-translate="true">
+                            <td>
+                                <strong style="${item.isRead ? "font-weight:500;" : ""}">${esc(msg)}</strong><br />
+                                <span style="font-size:12px; color:var(--text-muted)">${esc(timeStr)}</span>
+                            </td>
+                            <td style="text-align:end; white-space:nowrap;">${statusAction}</td>
+                        </tr>
+                    `;
+                }).join("");
+
+                tbody.querySelectorAll(".owner-notif-read-btn").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        const id = btn.getAttribute("data-notif-id");
+                        const source = btn.getAttribute("data-notif-source");
+                        if (isDemo && window.GYM_DEMO) {
+                            window.GYM_DEMO.markDemoNotificationRead(id);
+                        } else if (window.GYMOS_LIVE_DATA) {
+                            await window.GYMOS_LIVE_DATA.markNotificationRead(id, source);
+                        }
+                    });
+                });
+            }
+
             document.addEventListener("DOMContentLoaded", () => {
                 if (window.GYM_DEMO?.isDemoMode()) {
                     applyDemoDashboard();
@@ -1180,6 +1283,16 @@
             document.addEventListener("gym:membershiploaded", (event) => {
                 if (window.GYM_DEMO?.isDemoMode()) return;
                 if (event.detail?.roleId) changeDashboardRole(event.detail.roleId);
+            });
+            document.addEventListener("gym:notificationsupdated", async () => {
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                if (isDemo && window.GYM_DEMO) {
+                    renderOwnerNotificationsCard(window.GYM_DEMO.getDemoNotifications(), isAr, true);
+                } else if (window.GYMOS_LIVE_DATA) {
+                    const res = await window.GYMOS_LIVE_DATA.loadNotifications().catch(() => ({ notifications: [] }));
+                    renderOwnerNotificationsCard(res?.notifications || [], isAr, false);
+                }
             });
             document.addEventListener("gym:languagechange", () => {
                 if (window.GYM_DEMO?.isDemoMode()) applyDemoDashboard();

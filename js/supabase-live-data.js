@@ -74,6 +74,200 @@
         };
     }
 
+    const ARCHIVED_MEMBER_PREFIX = "[ARCHIVED_BY_STAFF]";
+    const NOTIF_LEAD_SOURCE = "__gymos_notif__";
+
+    function isArchivedMemberRow(row) {
+        return row?.status === "inactive" && String(row?.notes || "").startsWith(ARCHIVED_MEMBER_PREFIX);
+    }
+
+    function getActorDisplay(context) {
+        const role = context?.membership?.role || "staff";
+        const actorName = role === "owner"
+            ? (context?.gym?.manager_name || context?.user?.user_metadata?.manager_name || context?.user?.email || "Owner")
+            : (context?.user?.user_metadata?.full_name || context?.user?.email || context?.membership?.staff_code || "Staff");
+        const actorCode = role === "owner"
+            ? "OWN-01"
+            : (context?.membership?.staff_code || context?.user?.id?.slice(0, 8) || "STAFF");
+        return { role, actorName, actorCode };
+    }
+
+    function isMissingNotificationsTableError(error) {
+        const msg = String(error?.message || "");
+        return error?.code === "42P01" || error?.code === "PGRST205" || /gym_notifications/i.test(msg);
+    }
+
+    function mapNotificationRow(row) {
+        return {
+            id: row.id,
+            actorName: row.actor_name || "",
+            actorCode: row.actor_code || "",
+            actorRole: row.actor_role || "",
+            actionType: row.action_type || "activity",
+            targetName: row.target_name || "",
+            titleAr: row.title_ar || "",
+            titleEn: row.title_en || "",
+            messageAr: row.message_ar || "",
+            messageEn: row.message_en || "",
+            isRead: Boolean(row.is_read),
+            createdAt: row.created_at,
+            _source: "table"
+        };
+    }
+
+    function mapFallbackLeadNotification(row) {
+        let meta = {};
+        try {
+            meta = JSON.parse(row.notes || "{}");
+        } catch (_ignored) {
+            meta = {};
+        }
+        return {
+            id: row.id,
+            actorName: meta.actor_name || "",
+            actorCode: meta.actor_code || "",
+            actorRole: meta.actor_role || "",
+            actionType: meta.action_type || "activity",
+            targetName: meta.target_name || "",
+            titleAr: meta.title_ar || row.full_name || "إشعار موظف",
+            titleEn: meta.title_en || row.full_name || "Staff Notification",
+            messageAr: meta.message_ar || row.full_name || "",
+            messageEn: meta.message_en || row.full_name || "",
+            isRead: row.phone === "read",
+            createdAt: row.created_at,
+            _source: "leads_fallback"
+        };
+    }
+
+    async function createStaffNotification(context, payload) {
+        if (!context?.client || !context?.gym?.id) return;
+        const { role, actorName, actorCode } = getActorDisplay(context);
+        const branchId = context.branch?.id || context.membership?.branch_id || null;
+        try {
+            const { error } = await context.client
+                .from("gym_notifications")
+                .insert({
+                    gym_id: context.gym.id,
+                    branch_id: branchId,
+                    actor_user_id: context.user.id,
+                    actor_name: actorName,
+                    actor_code: actorCode,
+                    actor_role: role,
+                    action_type: String(payload.actionType || "activity"),
+                    target_name: String(payload.targetName || ""),
+                    title_ar: String(payload.titleAr || ""),
+                    title_en: String(payload.titleEn || ""),
+                    message_ar: String(payload.messageAr || ""),
+                    message_en: String(payload.messageEn || ""),
+                    is_read: false
+                });
+            if (!error) return;
+            if (!isMissingNotificationsTableError(error)) return;
+
+            if (branchId) {
+                const rawTitle = String(payload.titleAr || payload.titleEn || "إشعار نشاط").trim();
+                const safeTitle = rawTitle.length >= 2 ? rawTitle.slice(0, 150) : "Staff activity";
+                await context.client
+                    .from("gym_leads")
+                    .insert({
+                        gym_id: context.gym.id,
+                        branch_id: branchId,
+                        full_name: safeTitle,
+                        phone: "unread",
+                        source: NOTIF_LEAD_SOURCE,
+                        status: "closed",
+                        notes: JSON.stringify({
+                            actor_user_id: context.user.id,
+                            actor_name: actorName,
+                            actor_code: actorCode,
+                            actor_role: role,
+                            action_type: String(payload.actionType || "activity"),
+                            target_name: String(payload.targetName || ""),
+                            title_ar: String(payload.titleAr || ""),
+                            title_en: String(payload.titleEn || ""),
+                            message_ar: String(payload.messageAr || ""),
+                            message_en: String(payload.messageEn || "")
+                        })
+                    });
+            }
+        } catch (_ignored) {
+            // Best-effort logging so operational actions never break.
+        }
+    }
+
+    async function loadNotifications() {
+        const context = await getContext();
+        if (!["owner", "manager"].includes(context.membership.role)) {
+            return { context, notifications: [] };
+        }
+        const { data, error } = await context.client
+            .from("gym_notifications")
+            .select("*")
+            .eq("gym_id", context.gym.id)
+            .order("created_at", { ascending: false })
+            .limit(50);
+
+        if (!error) {
+            return { context, notifications: (data || []).map(mapNotificationRow) };
+        }
+
+        if (isMissingNotificationsTableError(error)) {
+            const { data: fallbackRows, error: fbErr } = await context.client
+                .from("gym_leads")
+                .select("id, full_name, phone, source, notes, created_at")
+                .eq("gym_id", context.gym.id)
+                .eq("source", NOTIF_LEAD_SOURCE)
+                .order("created_at", { ascending: false })
+                .limit(50);
+            if (!fbErr) {
+                return { context, notifications: (fallbackRows || []).map(mapFallbackLeadNotification) };
+            }
+        }
+        return { context, notifications: [] };
+    }
+
+    async function markNotificationRead(notificationId, sourceHint) {
+        const context = await getContext();
+        if (!["owner", "manager"].includes(context.membership.role) || !notificationId) return;
+        if (sourceHint !== "leads_fallback") {
+            const { error } = await context.client
+                .from("gym_notifications")
+                .update({ is_read: true })
+                .eq("id", notificationId)
+                .eq("gym_id", context.gym.id);
+            if (!error || !isMissingNotificationsTableError(error)) {
+                document.dispatchEvent(new CustomEvent("gym:notificationsupdated"));
+                return;
+            }
+        }
+        await context.client
+            .from("gym_leads")
+            .update({ phone: "read" })
+            .eq("id", notificationId)
+            .eq("gym_id", context.gym.id)
+            .eq("source", NOTIF_LEAD_SOURCE);
+        document.dispatchEvent(new CustomEvent("gym:notificationsupdated"));
+    }
+
+    async function markAllNotificationsRead() {
+        const context = await getContext();
+        if (!["owner", "manager"].includes(context.membership.role)) return;
+        const { error } = await context.client
+            .from("gym_notifications")
+            .update({ is_read: true })
+            .eq("gym_id", context.gym.id)
+            .eq("is_read", false);
+        if (error && isMissingNotificationsTableError(error)) {
+            await context.client
+                .from("gym_leads")
+                .update({ phone: "read" })
+                .eq("gym_id", context.gym.id)
+                .eq("source", NOTIF_LEAD_SOURCE)
+                .eq("phone", "unread");
+        }
+        document.dispatchEvent(new CustomEvent("gym:notificationsupdated"));
+    }
+
     async function loadMembers() {
         const context = await getContext();
         if (!context.branch) throw new Error("This gym does not have an active branch yet.");
@@ -86,7 +280,8 @@
         if (error) throw error;
 
         const branchNames = Object.fromEntries(context.branches.map((branch) => [branch.id, branch.name]));
-        return { context, members: (data || []).map((row) => mapMember(row, branchNames)) };
+        const visibleRows = (data || []).filter((row) => !isArchivedMemberRow(row));
+        return { context, members: visibleRows.map((row) => mapMember(row, branchNames)) };
     }
 
     async function loadGymMemberships() {
@@ -281,6 +476,18 @@
             .single();
         if (error) throw error;
 
+        const { role, actorName, actorCode } = getActorDisplay(context);
+        if (role !== "owner") {
+            await createStaffNotification(context, {
+                actionType: "member_added",
+                targetName: `${data.full_name} (${data.member_code})`,
+                titleAr: "إضافة عضو جديد",
+                titleEn: "New member added",
+                messageAr: `الموظف ${actorName} (${actorCode}) قام بإضافة العضو ${data.full_name} (${data.member_code})`,
+                messageEn: `Staff ${actorName} (${actorCode}) added member ${data.full_name} (${data.member_code})`
+            });
+        }
+
         const branchNames = Object.fromEntries(context.branches.map((branch) => [branch.id, branch.name]));
         return mapMember(data, branchNames);
     }
@@ -336,9 +543,21 @@
     async function deleteMember(memberId) {
         const context = await getContext();
         const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
-        if (!["owner", "manager"].includes(context.membership.role)) {
-            throw new Error(isAr ? "حذف الأعضاء متاح فقط لصاحب الجيم أو المدير." : "Only the gym owner or manager can delete members.");
+        const { role, actorName, actorCode } = getActorDisplay(context);
+        if (!["owner", "manager", "reception"].includes(role)) {
+            throw new Error(isAr ? "ليس لديك صلاحية حذف الأعضاء." : "You do not have permission to delete members.");
         }
+
+        const { data: targetMember } = await context.client
+            .from("members")
+            .select("id, full_name, member_code, notes")
+            .eq("gym_id", context.gym.id)
+            .eq("id", memberId)
+            .maybeSingle();
+
+        const memberName = targetMember?.full_name || (isAr ? "عضو" : "Member");
+        const memberCode = targetMember?.member_code || "";
+        const targetLabel = memberCode ? `${memberName} (${memberCode})` : memberName;
 
         // Detach historical payments first because gym_payments uses ON DELETE RESTRICT
         // on member_id and subscription_id, while preserving financial revenue records.
@@ -381,15 +600,45 @@
             .eq("member_id", memberId);
         if (subsDelErr) throw subsDelErr;
 
+        let deletedOk = false;
         const { data: deletedRows, error } = await context.client
             .from("members")
             .delete()
             .eq("gym_id", context.gym.id)
             .eq("id", memberId)
             .select("id");
-        if (error) throw error;
-        if (!deletedRows || !deletedRows.length) {
+
+        if (!error && deletedRows && deletedRows.length) {
+            deletedOk = true;
+        } else if (role === "reception") {
+            // Pre-migration fallback when 010_reception_delete_and_notifications.sql hasn't been applied yet
+            const prevNotes = String(targetMember?.notes || "").replace(ARCHIVED_MEMBER_PREFIX, "").trim();
+            const archivedNotes = prevNotes ? `${ARCHIVED_MEMBER_PREFIX} ${prevNotes}` : ARCHIVED_MEMBER_PREFIX;
+            const { data: archivedRows, error: archiveErr } = await context.client
+                .from("members")
+                .update({ status: "inactive", notes: archivedNotes })
+                .eq("gym_id", context.gym.id)
+                .eq("id", memberId)
+                .select("id");
+            if (archiveErr) throw archiveErr;
+            if (archivedRows && archivedRows.length) deletedOk = true;
+        } else if (error) {
+            throw error;
+        }
+
+        if (!deletedOk) {
             throw new Error(isAr ? "لم يتم العثور على العضو أو لا تملك صلاحية حذفه." : "Member was not found or you do not have permission to delete them.");
+        }
+
+        if (role !== "owner") {
+            await createStaffNotification(context, {
+                actionType: "member_deleted",
+                targetName: targetLabel,
+                titleAr: "حذف عضو",
+                titleEn: "Member deleted",
+                messageAr: `الموظف ${actorName} (${actorCode}) قام بحذف العضو ${targetLabel}`,
+                messageEn: `Staff ${actorName} (${actorCode}) deleted member ${targetLabel}`
+            });
         }
     }
 
@@ -415,7 +664,8 @@
         }));
         const failed = results.find((result) => result.error);
         if (failed) throw failed.error;
-        return { context, plans: results[0].data || [], subscriptions: results[1].data || [], payments: results[2].data || [], attendance: results[3].data || [], expenses: results[4].data || [], leads: results[5].data || [], withdrawals: results[6].data || [] };
+        const cleanLeads = (results[5].data || []).filter((lead) => lead.source !== NOTIF_LEAD_SOURCE);
+        return { context, plans: results[0].data || [], subscriptions: results[1].data || [], payments: results[2].data || [], attendance: results[3].data || [], expenses: results[4].data || [], leads: cleanLeads, withdrawals: results[6].data || [] };
     }
 
     async function checkIn(memberId, options = {}) {
@@ -423,6 +673,24 @@
         if (!context.branch) throw new Error("Add an active branch before recording attendance.");
         const { data, error } = await context.client.from("gym_attendance").insert({ gym_id: context.gym.id, branch_id: context.branch.id, member_id: memberId, method: options.method === "QR" ? "qr" : "manual", is_exception: Boolean(options.isException), exception_reason: options.reason || "", exception_note: options.note || "" }).select().single();
         if (error) throw error;
+        const { role, actorName, actorCode } = getActorDisplay(context);
+        if (role !== "owner" && options.isException) {
+            const { data: targetMember } = await context.client
+                .from("members")
+                .select("full_name, member_code")
+                .eq("gym_id", context.gym.id)
+                .eq("id", memberId)
+                .maybeSingle();
+            const targetLabel = targetMember ? `${targetMember.full_name} (${targetMember.member_code})` : String(memberId);
+            await createStaffNotification(context, {
+                actionType: "exception_checkin",
+                targetName: targetLabel,
+                titleAr: "تسجيل حضور استثنائي",
+                titleEn: "Exception check-in",
+                messageAr: `الموظف ${actorName} (${actorCode}) سجّل دخولًا استثنائيًا للعضو ${targetLabel}`,
+                messageEn: `Staff ${actorName} (${actorCode}) logged an exception check-in for ${targetLabel}`
+            });
+        }
         return data;
     }
 
@@ -525,10 +793,30 @@
         if (!["active", "frozen", "cancelled"].includes(status)) throw new Error("Unsupported subscription status.");
         const { data, error } = await context.client.from("member_subscriptions").update({ status }).eq("id", subscriptionId).eq("gym_id", context.gym.id).select().single();
         if (error) throw error;
+        const { role, actorName, actorCode } = getActorDisplay(context);
+        if (role !== "owner" && data?.member_id) {
+            const { data: targetMember } = await context.client
+                .from("members")
+                .select("full_name, member_code")
+                .eq("gym_id", context.gym.id)
+                .eq("id", data.member_id)
+                .maybeSingle();
+            const targetLabel = targetMember ? `${targetMember.full_name} (${targetMember.member_code})` : String(data.member_id);
+            const actionLabelMapAr = { frozen: "تجميد اشتراك", active: "فك تجميد اشتراك", cancelled: "إلغاء اشتراك" };
+            const actionLabelMapEn = { frozen: "froze subscription for", active: "unfroze subscription for", cancelled: "cancelled subscription for" };
+            await createStaffNotification(context, {
+                actionType: `subscription_${status}`,
+                targetName: targetLabel,
+                titleAr: actionLabelMapAr[status] || "تحديث اشتراك",
+                titleEn: status === "frozen" ? "Subscription frozen" : status === "cancelled" ? "Subscription cancelled" : "Subscription reactivated",
+                messageAr: `الموظف ${actorName} (${actorCode}) قام بـ${actionLabelMapAr[status] || "تحديث اشتراك"} العضو ${targetLabel}`,
+                messageEn: `Staff ${actorName} (${actorCode}) ${actionLabelMapEn[status] || "updated subscription for"} ${targetLabel}`
+            });
+        }
         return data;
     }
 
-    const methods = { getContext, loadMembers, loadGymMemberships, addStaffMember, updateStaffMembership, removeStaffMembership, createBranch, updateBranch, addMember, addLead, updateGym, updateMember, deleteMember, loadOperationalData, checkIn, addPayment, addExpense, addWithdrawal, savePlan, sellSubscription, recordExistingSubscriptionPayment, deleteCurrentGymAccount, updateSubscriptionStatus, formatDate };
+    const methods = { getContext, loadMembers, loadGymMemberships, addStaffMember, updateStaffMembership, removeStaffMembership, createBranch, updateBranch, addMember, addLead, updateGym, updateMember, deleteMember, loadOperationalData, loadNotifications, markNotificationRead, markAllNotificationsRead, checkIn, addPayment, addExpense, addWithdrawal, savePlan, sellSubscription, recordExistingSubscriptionPayment, deleteCurrentGymAccount, updateSubscriptionStatus, formatDate };
     const trackedMethods = {};
     Object.entries(methods).forEach(([name, method]) => {
         if (name === "formatDate") {

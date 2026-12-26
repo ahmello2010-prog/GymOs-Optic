@@ -985,7 +985,7 @@
                         const savedRoleId = localStorage.getItem("gym_user_role") || "OWN-01";
                         const profile = (typeof MOCK_DATA !== "undefined" && MOCK_DATA.roles?.[savedRoleId]) || null;
                         const roleKey = profile?.roleKey || (savedRoleId === "OWN-01" ? "owner" : "");
-                        const canDelete = roleKey === "owner" || roleKey === "manager";
+                        const canDelete = roleKey === "owner" || roleKey === "manager" || roleKey === "reception";
                         deleteBtn.style.display = canDelete ? "" : "none";
                     }
                 }
@@ -1298,8 +1298,28 @@
                     closeModal("modal-freeze-member");
                     return;
                 }
-                currentMember.status = currentMember.status === "Frozen" ? "Active" : "Frozen";
+                const wasFrozen = currentMember.status === "Frozen";
+                currentMember.status = wasFrozen ? "Active" : "Frozen";
                 syncCurrentMemberToDemo();
+                if (window.GYM_DEMO && typeof window.GYM_DEMO.pushDemoNotification === "function") {
+                    const rolesMap = window.GYM_DEMO.getDemoRolesMap();
+                    const roleId = localStorage.getItem(window.GYM_DEMO.storageKey("gym_user_role")) || "OWN-01";
+                    const actor = rolesMap[roleId] || { name: roleId, id: roleId, roleKey: "staff" };
+                    if (actor.roleKey !== "owner") {
+                        const targetLabel = `${currentMember.name} (${currentMember.id})`;
+                        window.GYM_DEMO.pushDemoNotification({
+                            actorName: actor.name,
+                            actorCode: actor.id,
+                            actorRole: actor.roleKey,
+                            actionType: wasFrozen ? "subscription_active" : "subscription_frozen",
+                            targetName: targetLabel,
+                            titleAr: wasFrozen ? "فك تجميد اشتراك" : "تجميد اشتراك",
+                            titleEn: wasFrozen ? "Subscription reactivated" : "Subscription frozen",
+                            messageAr: `الموظف ${actor.name} (${actor.id}) قام بـ${wasFrozen ? "فك تجميد اشتراك" : "تجميد اشتراك"} العضو ${targetLabel}`,
+                            messageEn: `Staff ${actor.name} (${actor.id}) ${wasFrozen ? "unfroze" : "froze"} membership for ${targetLabel}`
+                        });
+                    }
+                }
                 loadMemberProfile();
                 closeModal("modal-freeze-member");
                 switchView("view-profile");
@@ -1309,9 +1329,26 @@
                 if (!currentMember) return;
                 e.preventDefault();
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    const rolesMap = window.GYM_DEMO.getDemoRolesMap();
+                    const roleId = localStorage.getItem(window.GYM_DEMO.storageKey("gym_user_role")) || "OWN-01";
+                    const actor = rolesMap[roleId] || { name: roleId, id: roleId, roleKey: "staff" };
+                    const targetLabel = `${currentMember.name} (${currentMember.id})`;
                     window.GYM_DEMO.updateActiveWorkspace((ws) => {
                         ws.members = ws.members.filter((m) => m.id !== currentMember.id);
                     });
+                    if (actor.roleKey !== "owner" && typeof window.GYM_DEMO.pushDemoNotification === "function") {
+                        window.GYM_DEMO.pushDemoNotification({
+                            actorName: actor.name,
+                            actorCode: actor.id,
+                            actorRole: actor.roleKey,
+                            actionType: "member_deleted",
+                            targetName: targetLabel,
+                            titleAr: "حذف عضو",
+                            titleEn: "Member deleted",
+                            messageAr: `الموظف ${actor.name} (${actor.id}) قام بحذف العضو ${targetLabel}`,
+                            messageEn: `Staff ${actor.name} (${actor.id}) deleted member ${targetLabel}`
+                        });
+                    }
                     window.location.href = window.GYM_DEMO.withMode("members.html");
                     return;
                 }

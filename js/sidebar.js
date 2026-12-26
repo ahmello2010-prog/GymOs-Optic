@@ -186,7 +186,345 @@ function renderSidebar() {
     ensureSignOutDialog(isAr);
     if (isDemo || liveSidebarHydrated) {
         enforceStaffPageAccess(currentUser, isOwner, userAccess, currentPage, currentSearch, isAr, withMode, escapeHtml);
+        renderNotificationBell(currentUser, isOwner, isDemo, isAr, escapeHtml);
     }
+}
+
+let cachedNotificationsList = [];
+let bellOutsideClickBound = false;
+
+function formatNotificationTime(isoString, isAr) {
+    if (!isoString) return "";
+    const d = new Date(isoString);
+    if (Number.isNaN(d.getTime())) return "";
+    const diffMin = Math.floor((Date.now() - d.getTime()) / 60000);
+    if (diffMin < 1) return isAr ? "الآن" : "Just now";
+    if (diffMin < 60) return isAr ? `منذ ${diffMin} د` : `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return isAr ? `منذ ${diffHr} س` : `${diffHr}h ago`;
+    return d.toLocaleDateString(isAr ? "ar-EG" : "en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+}
+
+function ensureBellStyles() {
+    if (document.getElementById("gymos-bell-styles")) return;
+    const style = document.createElement("style");
+    style.id = "gymos-bell-styles";
+    style.textContent = `
+        .gymos-bell-bar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            margin-bottom: 12px;
+            position: relative;
+            z-index: 40;
+        }
+        .gymos-bell-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        .gymos-bell-btn {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background: var(--card-bg);
+            color: var(--text-dark);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+            transition: border-color 0.2s, transform 0.15s, background 0.2s;
+        }
+        .gymos-bell-btn:hover {
+            border-color: var(--primary-btn);
+            transform: translateY(-1px);
+        }
+        .gymos-bell-btn svg {
+            width: 19px;
+            height: 19px;
+        }
+        .gymos-bell-badge {
+            position: absolute;
+            top: -4px;
+            inset-inline-end: -4px;
+            min-width: 19px;
+            height: 19px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: var(--red-text);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 19px;
+            text-align: center;
+            border: 2px solid var(--bg-main);
+        }
+        .gymos-bell-badge[hidden] {
+            display: none;
+        }
+        .gymos-bell-popover {
+            position: absolute;
+            top: calc(100% + 10px);
+            inset-inline-end: 0;
+            width: min(370px, calc(100vw - 40px));
+            max-height: 430px;
+            display: flex;
+            flex-direction: column;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            box-shadow: 0 18px 46px rgba(0, 0, 0, 0.18);
+            overflow: hidden;
+            z-index: 950;
+        }
+        .gymos-bell-popover[hidden] {
+            display: none;
+        }
+        .gymos-bell-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 13px 16px;
+            border-bottom: 1px solid var(--border-color);
+            background: var(--bg-subtle);
+        }
+        .gymos-bell-head strong {
+            font-size: 13px;
+            color: var(--text-dark);
+        }
+        .gymos-bell-markall {
+            background: none;
+            border: none;
+            padding: 0;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary-btn);
+            cursor: pointer;
+        }
+        .gymos-bell-markall:hover {
+            text-decoration: underline;
+        }
+        .gymos-bell-list {
+            overflow-y: auto;
+            max-height: 350px;
+        }
+        .gymos-bell-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .gymos-bell-item:last-child {
+            border-bottom: none;
+        }
+        .gymos-bell-item:hover {
+            background: var(--bg-subtle);
+        }
+        .gymos-bell-item.unread {
+            background: rgba(184, 122, 30, 0.08);
+        }
+        .gymos-bell-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-top: 6px;
+            flex-shrink: 0;
+            background: var(--primary-btn);
+        }
+        .gymos-bell-item:not(.unread) .gymos-bell-dot {
+            background: transparent;
+            border: 1px solid var(--border-color);
+        }
+        .gymos-bell-msg {
+            font-size: 13px;
+            color: var(--text-dark);
+            line-height: 1.5;
+        }
+        .gymos-bell-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        .gymos-bell-empty {
+            padding: 28px 18px;
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+async function fetchActiveNotifications(isDemo) {
+    if (isDemo && window.GYM_DEMO) {
+        return window.GYM_DEMO.getDemoNotifications();
+    }
+    if (window.GYMOS_LIVE_DATA && typeof window.GYMOS_LIVE_DATA.loadNotifications === "function") {
+        const res = await window.GYMOS_LIVE_DATA.loadNotifications();
+        return res?.notifications || [];
+    }
+    return [];
+}
+
+function renderBellListContent(isAr, escapeHtml) {
+    const badgeEl = document.getElementById("gymos-bell-badge");
+    const listEl = document.getElementById("gymos-bell-list");
+    const markAllBtn = document.getElementById("gymos-bell-markall");
+    const titleEl = document.getElementById("gymos-bell-title");
+    if (!listEl) return;
+
+    const unreadCount = cachedNotificationsList.filter((item) => !item.isRead).length;
+    if (badgeEl) {
+        badgeEl.textContent = unreadCount > 99 ? "99+" : String(unreadCount);
+        badgeEl.hidden = unreadCount === 0;
+    }
+    if (titleEl) {
+        titleEl.textContent = isAr
+            ? `إشعارات الموظفين${unreadCount ? ` (${unreadCount})` : ""}`
+            : `Staff Notifications${unreadCount ? ` (${unreadCount})` : ""}`;
+    }
+    if (markAllBtn) {
+        markAllBtn.textContent = isAr ? "تحديد الكل كمقروء" : "Mark all read";
+        markAllBtn.style.display = unreadCount > 0 ? "inline" : "none";
+    }
+
+    if (!cachedNotificationsList.length) {
+        listEl.innerHTML = `<div class="gymos-bell-empty" data-no-translate="true">${
+            isAr ? "لا توجد إشعارات جديدة من الموظفين حاليًا." : "No staff activity notifications yet."
+        }</div>`;
+        return;
+    }
+
+    listEl.innerHTML = cachedNotificationsList
+        .map((item) => {
+            const text = isAr ? (item.messageAr || item.messageEn || item.titleAr) : (item.messageEn || item.messageAr || item.titleEn);
+            const timeLabel = formatNotificationTime(item.createdAt, isAr);
+            return `
+                <div class="gymos-bell-item ${item.isRead ? "" : "unread"}" data-notif-id="${escapeHtml(item.id)}" data-notif-source="${escapeHtml(item._source || "")}" data-no-translate="true">
+                    <span class="gymos-bell-dot"></span>
+                    <div style="min-width:0; flex:1;">
+                        <div class="gymos-bell-msg">${escapeHtml(text)}</div>
+                        <div class="gymos-bell-meta">${escapeHtml(timeLabel)}</div>
+                    </div>
+                </div>
+            `;
+        })
+        .join("");
+
+    listEl.querySelectorAll(".gymos-bell-item.unread").forEach((el) => {
+        el.addEventListener("click", async () => {
+            const id = el.getAttribute("data-notif-id");
+            const source = el.getAttribute("data-notif-source");
+            const item = cachedNotificationsList.find((n) => n.id === id);
+            if (item) item.isRead = true;
+            renderBellListContent(isAr, escapeHtml);
+            const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+            if (isDemo && window.GYM_DEMO) {
+                window.GYM_DEMO.markDemoNotificationRead(id);
+            } else if (window.GYMOS_LIVE_DATA) {
+                await window.GYMOS_LIVE_DATA.markNotificationRead(id, source);
+            }
+        });
+    });
+}
+
+async function refreshNotificationBell(isDemo, isAr, escapeHtml) {
+    try {
+        cachedNotificationsList = await fetchActiveNotifications(isDemo);
+    } catch (_err) {
+        cachedNotificationsList = [];
+    }
+    renderBellListContent(isAr, escapeHtml);
+}
+
+function renderNotificationBell(currentUser, isOwner, isDemo, isAr, escapeHtml) {
+    const mainEl = document.querySelector("main.main-content");
+    if (!mainEl) return;
+
+    const existingBar = document.getElementById("gymos-bell-bar");
+    const canSeeNotifications = isOwner || currentUser?.roleKey === "manager";
+    if (!canSeeNotifications) {
+        if (existingBar) existingBar.remove();
+        return;
+    }
+
+    ensureBellStyles();
+
+    let bar = existingBar;
+    if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "gymos-bell-bar";
+        bar.className = "gymos-bell-bar";
+        bar.setAttribute("data-no-translate", "true");
+        bar.innerHTML = `
+            <div class="gymos-bell-wrap">
+                <button type="button" class="gymos-bell-btn" id="gymos-bell-btn" aria-label="${isAr ? "الإشعارات" : "Notifications"}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                    </svg>
+                    <span class="gymos-bell-badge" id="gymos-bell-badge" hidden>0</span>
+                </button>
+                <div class="gymos-bell-popover" id="gymos-bell-popover" hidden dir="${isAr ? "rtl" : "ltr"}">
+                    <div class="gymos-bell-head">
+                        <strong id="gymos-bell-title">${isAr ? "إشعارات الموظفين" : "Staff Notifications"}</strong>
+                        <button type="button" class="gymos-bell-markall" id="gymos-bell-markall">${isAr ? "تحديد الكل كمقروء" : "Mark all read"}</button>
+                    </div>
+                    <div class="gymos-bell-list" id="gymos-bell-list"></div>
+                </div>
+            </div>
+        `;
+        mainEl.prepend(bar);
+
+        const bellBtn = bar.querySelector("#gymos-bell-btn");
+        const popover = bar.querySelector("#gymos-bell-popover");
+        const markAllBtn = bar.querySelector("#gymos-bell-markall");
+
+        bellBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const nowOpening = popover.hidden;
+            popover.hidden = !nowOpening;
+            if (nowOpening) {
+                const demoNow = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                const arNow = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                refreshNotificationBell(demoNow, arNow, escapeHtml);
+            }
+        });
+
+        popover.addEventListener("click", (e) => e.stopPropagation());
+
+        markAllBtn.addEventListener("click", async () => {
+            cachedNotificationsList.forEach((n) => { n.isRead = true; });
+            const demoNow = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+            const arNow = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+            renderBellListContent(arNow, escapeHtml);
+            if (demoNow && window.GYM_DEMO) {
+                window.GYM_DEMO.markAllDemoNotificationsRead();
+            } else if (window.GYMOS_LIVE_DATA) {
+                await window.GYMOS_LIVE_DATA.markAllNotificationsRead();
+            }
+        });
+
+        if (!bellOutsideClickBound) {
+            bellOutsideClickBound = true;
+            document.addEventListener("click", () => {
+                const pop = document.getElementById("gymos-bell-popover");
+                if (pop && !pop.hidden) pop.hidden = true;
+            });
+        }
+    } else {
+        const popover = bar.querySelector("#gymos-bell-popover");
+        if (popover) popover.setAttribute("dir", isAr ? "rtl" : "ltr");
+    }
+
+    refreshNotificationBell(isDemo, isAr, escapeHtml);
 }
 
 function ensureSignOutDialog(isAr) {
@@ -377,3 +715,11 @@ document.addEventListener("DOMContentLoaded", () => {
     hydrateLiveSidebar();
 });
 document.addEventListener("gym:languagechange", renderSidebar);
+document.addEventListener("gym:notificationsupdated", () => {
+    const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+    const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+    const escapeHtml = (val) => (window.GYM_DEMO ? window.GYM_DEMO.escapeHtml(val) : String(val ?? ""));
+    if (document.getElementById("gymos-bell-bar")) {
+        refreshNotificationBell(isDemo, isAr, escapeHtml);
+    }
+});

@@ -143,6 +143,7 @@
             withdrawals: [],
             salaries: [],
             approvals: [],
+            notifications: [],
             classes: []
         };
     }
@@ -790,6 +791,54 @@
 
     document.addEventListener("DOMContentLoaded", propagateDemoLinks);
 
+    function pushDemoNotification(entry) {
+        if (!entry || !isDemoMode()) return null;
+        let created = null;
+        updateActiveWorkspace((ws) => {
+            if (!Array.isArray(ws.notifications)) ws.notifications = [];
+            created = {
+                id: "NOTIF-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+                actorName: String(entry.actorName || ""),
+                actorCode: String(entry.actorCode || ""),
+                actorRole: String(entry.actorRole || "staff"),
+                actionType: String(entry.actionType || "activity"),
+                targetName: String(entry.targetName || ""),
+                titleAr: String(entry.titleAr || "نشاط جديد"),
+                titleEn: String(entry.titleEn || "New activity"),
+                messageAr: String(entry.messageAr || ""),
+                messageEn: String(entry.messageEn || ""),
+                isRead: false,
+                createdAt: new Date().toISOString()
+            };
+            ws.notifications.unshift(created);
+            if (ws.notifications.length > 60) ws.notifications.length = 60;
+        });
+        document.dispatchEvent(new CustomEvent("gym:notificationsupdated"));
+        return created;
+    }
+
+    function getDemoNotifications() {
+        const ws = getActiveWorkspace();
+        return ws && Array.isArray(ws.notifications) ? ws.notifications : [];
+    }
+
+    function markDemoNotificationRead(id) {
+        updateActiveWorkspace((ws) => {
+            if (!Array.isArray(ws.notifications)) return;
+            const item = ws.notifications.find((n) => n.id === id);
+            if (item) item.isRead = true;
+        });
+        document.dispatchEvent(new CustomEvent("gym:notificationsupdated"));
+    }
+
+    function markAllDemoNotificationsRead() {
+        updateActiveWorkspace((ws) => {
+            if (!Array.isArray(ws.notifications)) return;
+            ws.notifications.forEach((n) => { n.isRead = true; });
+        });
+        document.dispatchEvent(new CustomEvent("gym:notificationsupdated"));
+    }
+
     window.GYM_DEMO = {
         MODE_SESSION_KEY,
         DEMO_STORE_KEY,
@@ -816,6 +865,10 @@
         formatTimeNow,
         startDemoLoadingFlow,
         propagateDemoLinks,
-        getEmptyRowHtml
+        getEmptyRowHtml,
+        pushDemoNotification,
+        getDemoNotifications,
+        markDemoNotificationRead,
+        markAllDemoNotificationsRead
     };
 })();
