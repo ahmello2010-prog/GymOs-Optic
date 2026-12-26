@@ -617,7 +617,7 @@
                 if (viewMap[roleId]) return viewMap[roleId];
                 const roleInfo = MOCK_DATA && MOCK_DATA.roles && MOCK_DATA.roles[roleId];
                 if (roleInfo && roleInfo.roleKey) {
-                    if (roleInfo.roleKey === "owner") return "view-owner";
+                    if (roleInfo.roleKey === "owner" || roleInfo.roleKey === "manager") return "view-owner";
                     if (roleInfo.roleKey === "accountant") return "view-accountant";
                     if (roleInfo.roleKey === "trainer") return "view-trainer";
                     return "view-reception";
@@ -785,12 +785,6 @@
                         }
                         if (tables[2]) {
                             const body = tables[2].querySelector("tbody") || tables[2].createTBody();
-                            body.innerHTML = members.length
-                                ? members.slice(0, 5).map((member) => `<tr><td>${esc(member.name)}</td><td>${esc(member.joined)}</td></tr>`).join("")
-                                : emptyRow(2, isAr ? "لا يوجد أعضاء مسجلون بعد." : "No members registered yet.");
-                        }
-                        if (tables[3]) {
-                            const body = tables[3].querySelector("tbody") || tables[3].createTBody();
                             body.innerHTML = todayCheckins.length
                                 ? `<tr><td><strong>${esc(roleId)}</strong></td><td style="color:var(--text-muted)">${todayCheckins.length} ${isAr ? "تسجيل حضور اليوم" : "check-ins today"}</td></tr>`
                                 : emptyRow(2, isAr ? "لا يوجد نشاط مسجل لليوم بعد." : "No activity recorded today yet.");
@@ -856,11 +850,18 @@
                         if (title) { title.setAttribute("data-no-translate", "true"); title.textContent = isAr ? `أهلًا، ${displayName}` : `Welcome, ${displayName}`; }
                         if (subtitle) { subtitle.setAttribute("data-no-translate", "true"); subtitle.textContent = `${todayLabel} · ${branchLabel}`; }
                         const accStats = accView.querySelectorAll(".stat-card .stat-value");
+                        const accSubs = accView.querySelectorAll(".stat-card .stat-sub");
                         if (accStats.length >= 4) {
                             accStats[0].textContent = `${revenue.toLocaleString()}`;
                             accStats[1].textContent = `${expenses.toLocaleString()}`;
                             accStats[2].textContent = "0";
                             accStats[3].textContent = `${withdrawalsTotal.toLocaleString()}`;
+                        }
+                        if (accSubs.length >= 4) {
+                            accSubs[0].textContent = "EGP";
+                            accSubs[1].textContent = "EGP";
+                            accSubs[2].textContent = "EGP";
+                            accSubs[3].textContent = "EGP";
                         }
                         const accTables = accView.querySelectorAll("table");
                         if (accTables[0]) {
@@ -1171,7 +1172,6 @@
                 }
                 const roleSwitcher = document.querySelector(".role-switcher");
                 if (roleSwitcher) roleSwitcher.style.display = "none";
-                changeDashboardRole(getSavedDashboardRole());
                 applyLiveDashboard();
             });
             document.addEventListener("gym:membershiploaded", (event) => {

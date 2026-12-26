@@ -1,4 +1,7 @@
 // رسم القائمة الجانبية الموحدة وتطبيق صلاحيات العرض
+let liveSidebarHydrated = false;
+let liveSidebarPromise = null;
+
 function renderSidebar() {
     const sidebarEl = document.getElementById("app-sidebar");
     if (!sidebarEl) return;
@@ -11,19 +14,34 @@ function renderSidebar() {
     const savedRoleId = localStorage.getItem(roleStorageKey) || "OWN-01";
     const rolesMap = isDemo ? window.GYM_DEMO.getDemoRolesMap() : MOCK_DATA.roles;
 
-    // If the currently signed-in staff ID was removed/deleted, fall back cleanly
+    // In Demo Mode, missing staff IDs are immediately invalidated.
+    // In Live Mode, Supabase membership is hydrated asynchronously via hydrateLiveSidebar().
     let currentUser = rolesMap[savedRoleId];
     if (!currentUser) {
-        if (savedRoleId && savedRoleId !== "OWN-01") {
-            try {
-                localStorage.removeItem(roleStorageKey);
-            } catch (_err) {
-                // Ignore
+        if (isDemo) {
+            if (savedRoleId && savedRoleId !== "OWN-01") {
+                try {
+                    localStorage.removeItem(roleStorageKey);
+                } catch (_err) {
+                    // Ignore
+                }
+                window.location.href = "../login.html?mode=demo";
+                return;
             }
-            window.location.href = isDemo ? "../login.html?mode=demo" : "../login.html";
-            return;
+            currentUser = rolesMap["OWN-01"] || Object.values(rolesMap)[0];
+        } else if (liveSidebarHydrated) {
+            currentUser = rolesMap["OWN-01"] || Object.values(rolesMap)[0];
+        } else {
+            currentUser = {
+                id: savedRoleId,
+                name: "...",
+                role: "Staff",
+                title: savedRoleId,
+                avatar: "•",
+                roleKey: "staff_loading",
+                access: []
+            };
         }
-        currentUser = rolesMap["OWN-01"] || Object.values(rolesMap)[0];
     }
 
     const currentPage = window.location.pathname.split("/").pop();
@@ -160,7 +178,9 @@ function renderSidebar() {
   `;
 
     ensureSignOutDialog(isAr);
-    enforceStaffPageAccess(currentUser, isOwner, userAccess, currentPage, currentSearch, isAr, withMode, escapeHtml);
+    if (isDemo || liveSidebarHydrated) {
+        enforceStaffPageAccess(currentUser, isOwner, userAccess, currentPage, currentSearch, isAr, withMode, escapeHtml);
+    }
 }
 
 function ensureSignOutDialog(isAr) {
@@ -232,50 +252,62 @@ async function confirmSignOut() {
 async function hydrateLiveSidebar() {
     if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) return;
     if (!window.GYMOS_LIVE_DATA) return;
-    try {
-        const { context } = await window.GYMOS_LIVE_DATA.getContext();
-        const name = context.gym.manager_name || context.user.user_metadata?.manager_name || context.user.email || "Owner";
-        const membership = context.membership;
-        const roleId = membership.role === "owner" ? "OWN-01" : membership.staff_code || membership.user_id;
-        const roleAccess = {
-            manager: ["Members", "Leads", "Subscriptions", "Payments", "Check-in", "Attendance", "Renewals", "Reports", "Expenses", "Withdrawals", "Salaries", "Staff & access"],
-            reception: ["Members", "Leads", "Subscriptions", "Payments", "Check-in", "Renewals"],
-            accountant: ["Payments", "Reports", "Expenses", "Withdrawals", "Salaries"],
-            trainer: ["My classes", "Members", "Check-in"]
-        };
-        if (typeof MOCK_DATA !== "undefined") {
-            MOCK_DATA.roles = MOCK_DATA.roles || {};
-            MOCK_DATA.roles[roleId] = {
-                id: roleId,
-                name: membership.role === "owner" ? name : context.user.email,
-                role: membership.role === "reception" ? "Receptionist" : membership.role,
-                title: `${roleId} · ${membership.role}`,
-                avatar: window.GYM_I18N?.getInitials(context.user.email || name) || "U",
-                roleKey: membership.role,
-                access: membership.role === "owner" ? undefined : (roleAccess[membership.role] || [])
-            };
-            try { localStorage.setItem("gym_user_role", roleId); } catch (_err) { /* storage may be disabled */ }
-        }
-        renderSidebar();
-        const details = document.querySelector("#app-sidebar .user-details");
-        if (details) details.querySelector("div").textContent = membership.role === "owner" ? name : context.user.email || membership.staff_code;
-        const avatar = document.querySelector("#app-sidebar .avatar");
-        if (avatar) avatar.textContent = window.GYM_I18N?.getInitials(name) || name.slice(0, 1).toUpperCase();
+    if (liveSidebarPromise) return liveSidebarPromise;
 
-        const branchSelect = document.getElementById("global-branch-select");
-        if (branchSelect && context.branches.length) {
-            const esc = window.GYM_DEMO?.escapeHtml || ((value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]));
-            branchSelect.innerHTML = context.branches.map((branch) => `<option value="${esc(branch.id)}" ${branch.id === context.branch?.id ? "selected" : ""} data-no-translate="true">${esc(branch.name)}</option>`).join("");
-            branchSelect.disabled = context.branches.length === 1;
-            branchSelect.addEventListener("change", () => {
-                localStorage.setItem("gym_active_branch_id", branchSelect.value);
-                window.location.reload();
-            });
+    liveSidebarPromise = (async () => {
+        try {
+            const { context } = await window.GYMOS_LIVE_DATA.getContext();
+            const ownerName = context.gym.manager_name || context.user.user_metadata?.manager_name || context.user.email || "Owner";
+            const staffName = context.user.user_metadata?.full_name || context.user.email || context.membership.staff_code || "Staff";
+            const membership = context.membership;
+            const displayUserName = membership.role === "owner" ? ownerName : staffName;
+            const roleId = membership.role === "owner" ? "OWN-01" : membership.staff_code || membership.user_id;
+            const roleAccess = {
+                manager: ["Members", "Leads", "Subscriptions", "Payments", "Check-in", "Attendance", "Renewals", "Reports", "Expenses", "Withdrawals", "Salaries", "Staff & access"],
+                reception: ["Members", "Leads", "Subscriptions", "Payments", "Check-in", "Renewals"],
+                accountant: ["Payments", "Reports", "Expenses", "Withdrawals", "Salaries"],
+                trainer: ["My classes", "Members", "Check-in"]
+            };
+            if (typeof MOCK_DATA !== "undefined") {
+                MOCK_DATA.roles = MOCK_DATA.roles || {};
+                MOCK_DATA.roles[roleId] = {
+                    id: roleId,
+                    name: displayUserName,
+                    role: membership.role === "reception" ? "Receptionist" : membership.role,
+                    title: `${roleId} · ${membership.role}`,
+                    avatar: window.GYM_I18N?.getInitials(displayUserName) || "U",
+                    roleKey: membership.role,
+                    access: membership.role === "owner" ? undefined : (roleAccess[membership.role] || [])
+                };
+                try { localStorage.setItem("gym_user_role", roleId); } catch (_err) { /* storage may be disabled */ }
+            }
+            liveSidebarHydrated = true;
+            renderSidebar();
+            const details = document.querySelector("#app-sidebar .user-details");
+            if (details) details.querySelector("div").textContent = displayUserName;
+            const avatar = document.querySelector("#app-sidebar .avatar");
+            if (avatar) avatar.textContent = window.GYM_I18N?.getInitials(displayUserName) || displayUserName.slice(0, 1).toUpperCase();
+
+            const branchSelect = document.getElementById("global-branch-select");
+            if (branchSelect && context.branches.length) {
+                const esc = window.GYM_DEMO?.escapeHtml || ((value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]));
+                branchSelect.innerHTML = context.branches.map((branch) => `<option value="${esc(branch.id)}" ${branch.id === context.branch?.id ? "selected" : ""} data-no-translate="true">${esc(branch.name)}</option>`).join("");
+                branchSelect.disabled = context.branches.length === 1;
+                branchSelect.addEventListener("change", () => {
+                    localStorage.setItem("gym_active_branch_id", branchSelect.value);
+                    window.location.reload();
+                });
+            }
+            document.dispatchEvent(new CustomEvent("gym:membershiploaded", { detail: { role: membership.role, roleId } }));
+        } catch (error) {
+            console.error("Could not load the signed-in gym profile.", error);
+            if (error?.message === "Please sign in to your gym workspace.") {
+                window.location.href = "../login.html";
+            }
         }
-        document.dispatchEvent(new CustomEvent("gym:membershiploaded", { detail: { role: membership.role, roleId } }));
-    } catch (error) {
-        console.error("Could not load the signed-in gym profile.", error);
-    }
+    })();
+
+    return liveSidebarPromise;
 }
 
 function enforceStaffPageAccess(currentUser, isOwner, userAccess, currentPage, currentSearch, isAr, withMode, escapeHtml) {

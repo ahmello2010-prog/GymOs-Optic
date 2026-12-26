@@ -517,9 +517,18 @@
                         }
                         const { data, error } = await client.auth.signInWithPassword({ email: staffEmail, password });
                         if (error || !data.user) {
-                            showLoginError("staff-login-error", isAr ? "كلمة المرور غير صحيحة." : "Incorrect password.");
+                            const errMsg = String(error?.message || "").toLowerCase();
+                            const msg = errMsg.includes("confirm")
+                                ? (isAr
+                                    ? "حساب الموظف يحتاج تأكيد البريد الإلكتروني من Supabase أولًا (أو عطّل Confirm email من Authentication)."
+                                    : "This staff account requires email confirmation in Supabase first (or disable Confirm Email in Auth settings).")
+                                : (isAr ? "كلمة المرور غير صحيحة." : "Incorrect password.");
+                            showLoginError("staff-login-error", msg);
                             return;
                         }
+                        localStorage.removeItem("gym_active_id");
+                        localStorage.removeItem("gym_active_branch_id");
+                        localStorage.removeItem("gym_active_account_email");
                         localStorage.setItem("gym_user_role", staffId);
                         window.location.href = "pages/dashboard.html";
                     } catch (error) {
@@ -554,6 +563,8 @@
                         return;
                     }
 
+                    localStorage.removeItem("gym_active_id");
+                    localStorage.removeItem("gym_active_branch_id");
                     localStorage.setItem("gym_active_account_email", email);
                     localStorage.setItem("gym_user_role", "OWN-01");
                     localStorage.removeItem("gym_signup_pending_email_v1");
