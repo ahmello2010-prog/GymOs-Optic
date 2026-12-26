@@ -31,25 +31,70 @@
             }
             .qr-scanner-stage {
                 width: 100%;
-                max-width: 300px;
-                min-height: 240px;
+                max-width: 340px;
+                min-height: 245px;
                 border: 2px solid var(--primary-btn);
                 border-radius: var(--radius-lg);
                 margin: 0 auto 14px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
                 background: #0d1014;
                 overflow: hidden;
                 position: relative;
                 color: #cfd6df;
                 font-size: 13px;
+                transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            }
+            .qr-scanner-stage.is-captured {
+                border-color: #16a34a;
+                box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25);
+            }
+            #qr-reader {
+                width: 100%;
+                min-height: 245px;
             }
             .qr-scanner-stage video {
                 width: 100% !important;
                 height: auto !important;
-                border-radius: var(--radius-md);
+                display: block;
                 object-fit: cover;
+            }
+            .qr-scanner-stage.is-mirrored video,
+            .qr-scanner-stage.is-mirrored #qr-snapshot-preview {
+                transform: scaleX(-1);
+            }
+            .qr-reticle {
+                position: absolute;
+                inset: 14%;
+                border: 2px dashed rgba(255, 255, 255, 0.45);
+                border-radius: 14px;
+                pointer-events: none;
+                z-index: 3;
+                overflow: hidden;
+            }
+            .qr-scan-line {
+                position: absolute;
+                left: 6%;
+                right: 6%;
+                height: 2px;
+                background: linear-gradient(90deg, transparent, #22c55e, transparent);
+                box-shadow: 0 0 8px rgba(34, 197, 94, 0.85);
+                animation: qrScanSweep 2.1s ease-in-out infinite;
+            }
+            @keyframes qrScanSweep {
+                0%, 100% { top: 8%; opacity: 0.45; }
+                50% { top: 90%; opacity: 1; }
+            }
+            .qr-scanner-stage.is-captured .qr-reticle {
+                display: none;
+            }
+            #qr-snapshot-preview {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: none;
+                z-index: 4;
+                background: #0d1014;
             }
             .qr-status-banner {
                 font-size: 12px;
@@ -57,11 +102,11 @@
                 padding: 8px 12px;
                 border-radius: var(--radius-sm);
                 margin: 0 auto 12px;
-                max-width: 320px;
+                max-width: 340px;
                 background: var(--bg-main);
                 color: var(--text-muted);
                 border: 1px solid var(--border-color);
-                line-height: 1.45;
+                line-height: 1.5;
             }
             .qr-status-banner.is-ok {
                 background: var(--green-bg);
@@ -204,45 +249,69 @@
         <!-- النافذة 1: مسح رمز QR بالكاميرا -->
         <div id="modal-qr" class="modal-overlay">
             <div class="modal-box" style="text-align: center">
-                <h2 id="qr-modal-title" style="margin-bottom: 8px" data-no-translate="true">مسح QR Code العضو بالكاميرا</h2>
+                <h2 id="qr-modal-title" style="margin-bottom: 6px" data-no-translate="true">مسح QR Code العضو بالكاميرا</h2>
                 <p id="qr-modal-subtitle" style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px" data-no-translate="true">
-                    وجّه كاميرا الجهاز نحو رمز QR الخاص بالعضو لقراءة ملفه تلقائيًا.
+                    وجّه رمز QR أمام الكاميرا وسيلتقطه النظام ويثبّته تلقائيًا لقراءة ملف العضو.
                 </p>
                 <div id="qr-camera-status" class="qr-status-banner" data-no-translate="true">
                     جارٍ طلب صلاحية الكاميرا...
                 </div>
-                <div id="qr-reader" class="qr-scanner-stage" data-no-translate="true"></div>
+                <div id="qr-scanner-stage" class="qr-scanner-stage is-mirrored" data-no-translate="true">
+                    <div id="qr-reader"></div>
+                    <div class="qr-reticle" aria-hidden="true"><div class="qr-scan-line"></div></div>
+                    <img id="qr-snapshot-preview" alt="Captured QR frame" />
+                </div>
+                <div id="qr-file-decoder" style="display: none" aria-hidden="true"></div>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px">
-                    <select
-                        id="qr-camera-select"
-                        class="form-control"
-                        style="display: none; flex: 1; min-width: 170px; font-size: 13px"
-                        onchange="switchQrCamera(this.value)"
-                        data-no-translate="true"></select>
+                    <button
+                        type="button"
+                        id="qr-mirror-btn"
+                        class="btn btn-outline"
+                        onclick="toggleQrMirror()"
+                        data-no-translate="true">
+                        إلغاء عكس الصورة
+                    </button>
                     <button
                         type="button"
                         id="qr-start-camera-btn"
-                        class="btn btn-primary"
+                        class="btn btn-outline"
                         onclick="startQrCameraScanner(true)"
                         data-no-translate="true">
-                        تفعيل الكاميرا
+                        إعادة تشغيل الكاميرا
                     </button>
-                    <label
-                        for="qr-file-input"
-                        id="qr-file-scan-label"
-                        class="btn btn-outline"
-                        style="cursor: pointer"
-                        data-no-translate="true">
-                        مسح صورة QR
-                    </label>
-                    <input type="file" id="qr-file-input" accept="image/*" hidden />
+                    <select
+                        id="qr-camera-select"
+                        class="form-control"
+                        style="display: none; width: 100%; font-size: 13px"
+                        onchange="switchQrCamera(this.value)"
+                        data-no-translate="true"></select>
                 </div>
                 <details id="qr-sim-details" style="text-align: start; margin-bottom: 14px; border-top: 1px solid var(--border-color); padding-top: 10px">
                     <summary id="qr-sim-summary" style="font-size: 12px; color: var(--text-muted); cursor: pointer; font-weight: 600" data-no-translate="true">
-                        اختبار سريع بدون كاميرا
+                        خيارات الطوارئ والاختبار (التقاط يدوي / رفع صورة)
                     </summary>
-                    <div id="qr-sim-member-wrap" class="form-group" style="text-align: start; margin: 10px 0 8px">
-                        <label class="form-label" id="qr-sim-member-label" data-no-translate="true">Registered member to simulate</label>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 12px">
+                        <button
+                            type="button"
+                            id="qr-capture-scan-btn"
+                            class="btn btn-outline"
+                            style="flex: 1"
+                            onclick="handleQrCaptureOrRetake()"
+                            data-no-translate="true">
+                            التقاط يدوي (طوارئ)
+                        </button>
+                        <label
+                            for="qr-file-input"
+                            id="qr-file-scan-label"
+                            class="btn btn-outline"
+                            style="cursor: pointer; flex: 1; text-align: center"
+                            data-no-translate="true">
+                            رفع صورة QR من الجهاز
+                        </label>
+                        <input type="file" id="qr-file-input" accept="image/*" hidden />
+                    </div>
+                    <div id="qr-sim-member-wrap" class="form-group" style="text-align: start; margin: 8px 0">
+                        <label class="form-label" id="qr-sim-member-label" data-no-translate="true">اختيار عضو مسجل للاختبار</label>
                         <div style="display: flex; gap: 8px">
                             <select id="qr-sim-member-select" class="form-control" data-no-translate="true"></select>
                             <button type="button" id="qr-sim-go-btn" class="btn btn-outline" onclick="simulateQrScan()" data-no-translate="true">محاكاة</button>
@@ -464,6 +533,7 @@
         <script src="../js/qrcode-browser.js"></script>
         <script src="../js/member-qr.js"></script>
         <script src="../js/html5-qrcode.min.js"></script>
+        <script src="../js/jsQR.js"></script>
         <script>
             let pendingCheckinMember = null;
             let pendingCheckinMethod = "QR";
@@ -632,9 +702,17 @@
             }
 
             let html5QrCodeInstance = null;
+            let html5QrFileInstance = null;
             let qrScannerRunning = false;
+            let qrSnapshotFrozen = false;
             let isProcessingQrScan = false;
             let activeCameraId = "";
+            let isCameraMirrored = true;
+            let cameraTransitionQueue = Promise.resolve();
+            let autoFrameLoopId = null;
+            let autoFrameTick = 0;
+            let scanWorkCanvas = null;
+            let scanCropCanvas = null;
 
             function setQrCameraStatus(text, tone = "neutral") {
                 const el = document.getElementById("qr-camera-status");
@@ -645,10 +723,58 @@
                 else if (tone === "err") el.classList.add("is-err");
             }
 
+            function applyQrMirrorClass() {
+                const stage = document.getElementById("qr-scanner-stage");
+                if (stage) {
+                    stage.classList.toggle("is-mirrored", isCameraMirrored);
+                }
+            }
+
+            function toggleQrMirror() {
+                isCameraMirrored = !isCameraMirrored;
+                applyQrMirrorClass();
+                syncQrModalCopy();
+            }
+
+            function clearQrSnapshotPreview() {
+                qrSnapshotFrozen = false;
+                const stage = document.getElementById("qr-scanner-stage");
+                if (stage) stage.classList.remove("is-captured");
+                const snapEl = document.getElementById("qr-snapshot-preview");
+                if (snapEl) {
+                    snapEl.style.display = "none";
+                    snapEl.removeAttribute("src");
+                }
+                syncQrModalCopy();
+            }
+
+            function freezeVideoFrameToPreview(videoEl) {
+                if (!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) return null;
+                const canvas = document.createElement("canvas");
+                canvas.width = videoEl.videoWidth;
+                canvas.height = videoEl.videoHeight;
+                const ctx = canvas.getContext("2d");
+                if (!ctx) return null;
+                ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+                const dataUrl = canvas.toDataURL("image/png");
+                const snapEl = document.getElementById("qr-snapshot-preview");
+                if (snapEl) {
+                    snapEl.src = dataUrl;
+                    snapEl.style.display = "block";
+                }
+                const stage = document.getElementById("qr-scanner-stage");
+                if (stage) stage.classList.add("is-captured");
+                qrSnapshotFrozen = true;
+                syncQrModalCopy();
+                return canvas;
+            }
+
             function syncQrModalCopy() {
                 const isAr = isArabicUi();
                 const titleEl = document.getElementById("qr-modal-title");
                 const subEl = document.getElementById("qr-modal-subtitle");
+                const captureBtn = document.getElementById("qr-capture-scan-btn");
+                const mirrorBtn = document.getElementById("qr-mirror-btn");
                 const startBtn = document.getElementById("qr-start-camera-btn");
                 const fileLbl = document.getElementById("qr-file-scan-label");
                 const simSum = document.getElementById("qr-sim-summary");
@@ -656,13 +782,24 @@
                 const cancelBtn = document.getElementById("qr-modal-cancel-btn");
                 if (titleEl) titleEl.textContent = isAr ? "مسح QR Code العضو بالكاميرا" : "Scan Member QR Code";
                 if (subEl) subEl.textContent = isAr
-                    ? "وجّه كاميرا الجهاز نحو رمز QR الخاص بالعضو لقراءة ملفه تلقائيًا."
-                    : "Point the device camera at the member's QR code to open their profile.";
+                    ? "وجّه رمز QR أمام الكاميرا وسيلتقطه النظام ويثبّته تلقائيًا لقراءة ملف العضو."
+                    : "Hold the QR code in front of the camera — the system will auto-capture and read it.";
+                if (captureBtn) {
+                    captureBtn.disabled = !qrScannerRunning && !qrSnapshotFrozen;
+                    captureBtn.textContent = qrSnapshotFrozen
+                        ? (isAr ? "إعادة التصوير" : "Retake Photo")
+                        : (isAr ? "التقاط يدوي (طوارئ)" : "Manual Capture (Fallback)");
+                }
+                if (mirrorBtn) {
+                    mirrorBtn.textContent = isCameraMirrored
+                        ? (isAr ? "إلغاء عكس الصورة" : "Unmirror View")
+                        : (isAr ? "عكس الصورة (مرآة)" : "Mirror View");
+                }
                 if (startBtn) startBtn.textContent = qrScannerRunning
                     ? (isAr ? "إعادة تشغيل الكاميرا" : "Restart Camera")
                     : (isAr ? "تفعيل الكاميرا" : "Enable Camera");
-                if (fileLbl) fileLbl.textContent = isAr ? "مسح صورة QR" : "Scan QR Image";
-                if (simSum) simSum.textContent = isAr ? "اختبار سريع بدون كاميرا" : "Quick test without camera";
+                if (fileLbl) fileLbl.textContent = isAr ? "رفع صورة QR من الجهاز" : "Upload QR Image";
+                if (simSum) simSum.textContent = isAr ? "خيارات الطوارئ والاختبار (التقاط يدوي / رفع صورة)" : "Fallback & Test Options (manual capture / upload)";
                 if (simGo) simGo.textContent = isAr ? "محاكاة" : "Simulate";
                 if (cancelBtn) cancelBtn.textContent = isAr ? "إلغاء" : "Cancel";
             }
@@ -735,9 +872,18 @@
                 isProcessingQrScan = true;
                 const isAr = isArabicUi();
                 try {
-                    setQrCameraStatus(isAr ? "تمت قراءة الرمز — جارٍ التحقق من ملف العضو..." : "QR read — verifying member profile...", "ok");
+                    const videoEl = document.querySelector("#qr-reader video");
+                    if (videoEl && !qrSnapshotFrozen) {
+                        freezeVideoFrameToPreview(videoEl);
+                    }
+                    setQrCameraStatus(
+                        isAr ? "✓ تم التقاط رمز QR وتثبيت اللقطة — جارٍ فتح ملف العضو..." : "✓ QR captured and frozen — opening member profile...",
+                        "ok"
+                    );
                     await stopQrCameraScanner();
+                    await new Promise((resolve) => setTimeout(resolve, 320));
                     const { parsed, matched } = await resolveScannedMember(decodedText);
+                    clearQrSnapshotPreview();
                     closeModal("modal-qr");
                     if (matched) {
                         openCheckinResultForMember(matched, "QR");
@@ -754,8 +900,154 @@
                 }
             }
 
-            async function stopQrCameraScanner() {
-                if (html5QrCodeInstance && qrScannerRunning) {
+            function stopNativeBarcodeLoop() {
+                if (autoFrameLoopId) {
+                    clearInterval(autoFrameLoopId);
+                    autoFrameLoopId = null;
+                }
+            }
+
+            function tryJsQrOnCanvas(canvas) {
+                if (typeof window.jsQR !== "function" || !canvas || !canvas.width || !canvas.height) return "";
+                const ctx = canvas.getContext("2d", { willReadFrequently: true });
+                if (!ctx) return "";
+                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const hit = window.jsQR(imgData.data, imgData.width, imgData.height, {
+                    inversionAttempts: "attemptBoth"
+                });
+                return hit && hit.data ? hit.data : "";
+            }
+
+            function startNativeBarcodeLoop() {
+                stopNativeBarcodeLoop();
+                let detector = null;
+                if (typeof window.BarcodeDetector === "function") {
+                    try {
+                        detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+                    } catch (_err) {
+                        detector = null;
+                    }
+                }
+                if (!detector && typeof window.jsQR !== "function") return;
+                if (!scanWorkCanvas) scanWorkCanvas = document.createElement("canvas");
+                if (!scanCropCanvas) scanCropCanvas = document.createElement("canvas");
+
+                let busy = false;
+                autoFrameTick = 0;
+                autoFrameLoopId = setInterval(async () => {
+                    if (busy || !qrScannerRunning || qrSnapshotFrozen || isProcessingQrScan) return;
+                    const videoEl = document.querySelector("#qr-reader video");
+                    if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth || !videoEl.videoHeight) return;
+                    busy = true;
+                    autoFrameTick += 1;
+                    try {
+                        if (detector) {
+                            try {
+                                const results = await detector.detect(videoEl);
+                                const hit = Array.isArray(results) && results.find((r) => r && r.rawValue);
+                                if (hit && hit.rawValue) {
+                                    handleDecodedQrText(hit.rawValue);
+                                    return;
+                                }
+                            } catch (_detErr) {
+                                // Continue with jsQR
+                            }
+                        }
+
+                        if (typeof window.jsQR === "function") {
+                            const vw = videoEl.videoWidth;
+                            const vh = videoEl.videoHeight;
+                            const scale = Math.min(1, 720 / Math.max(vw, vh));
+                            const w = Math.max(160, Math.round(vw * scale));
+                            const h = Math.max(160, Math.round(vh * scale));
+                            scanWorkCanvas.width = w;
+                            scanWorkCanvas.height = h;
+                            const wctx = scanWorkCanvas.getContext("2d", { willReadFrequently: true });
+                            if (wctx) {
+                                wctx.filter = "none";
+                                wctx.drawImage(videoEl, 0, 0, w, h);
+                                const fullHit = tryJsQrOnCanvas(scanWorkCanvas);
+                                if (fullHit) {
+                                    handleDecodedQrText(fullHit);
+                                    return;
+                                }
+
+                                // Alternate between center crop and contrast boost for phone screen glare
+                                if (autoFrameTick % 2 === 0) {
+                                    const cw = Math.floor(vw * 0.65);
+                                    const ch = Math.floor(vh * 0.65);
+                                    scanCropCanvas.width = Math.min(640, cw);
+                                    scanCropCanvas.height = Math.min(640, ch);
+                                    const cctx = scanCropCanvas.getContext("2d", { willReadFrequently: true });
+                                    if (cctx && cw >= 140 && ch >= 140) {
+                                        cctx.filter = "none";
+                                        cctx.drawImage(
+                                            videoEl,
+                                            Math.floor((vw - cw) / 2),
+                                            Math.floor((vh - ch) / 2),
+                                            cw,
+                                            ch,
+                                            0,
+                                            0,
+                                            scanCropCanvas.width,
+                                            scanCropCanvas.height
+                                        );
+                                        const cropHit = tryJsQrOnCanvas(scanCropCanvas);
+                                        if (cropHit) {
+                                            handleDecodedQrText(cropHit);
+                                            return;
+                                        }
+                                    }
+                                } else {
+                                    wctx.filter = "grayscale(1) contrast(1.75) brightness(1.05)";
+                                    wctx.drawImage(videoEl, 0, 0, w, h);
+                                    wctx.filter = "none";
+                                    const boostHit = tryJsQrOnCanvas(scanWorkCanvas);
+                                    if (boostHit) {
+                                        handleDecodedQrText(boostHit);
+                                        return;
+                                    }
+                                }
+                            }
+                        }
+                    } catch (_ignored) {
+                        // Ignore per-frame detector errors
+                    } finally {
+                        busy = false;
+                    }
+                }, 170);
+            }
+
+            function ensureHtml5QrInstance() {
+                if (!window.Html5Qrcode) return null;
+                if (!html5QrCodeInstance) {
+                    html5QrCodeInstance = new window.Html5Qrcode("qr-reader", {
+                        verbose: false,
+                        useBarCodeDetectorIfSupported: true
+                    });
+                }
+                return html5QrCodeInstance;
+            }
+
+            function ensureHtml5QrFileInstance() {
+                if (!window.Html5Qrcode) return null;
+                if (!html5QrFileInstance) {
+                    html5QrFileInstance = new window.Html5Qrcode("qr-file-decoder", {
+                        verbose: false,
+                        useBarCodeDetectorIfSupported: true
+                    });
+                }
+                return html5QrFileInstance;
+            }
+
+            function enqueueCameraTask(taskFn) {
+                cameraTransitionQueue = cameraTransitionQueue.then(taskFn, taskFn);
+                return cameraTransitionQueue;
+            }
+
+            async function stopQrCameraScannerInternal() {
+                stopNativeBarcodeLoop();
+                if (html5QrCodeInstance && (qrScannerRunning || html5QrCodeInstance.isScanning)) {
                     try {
                         await html5QrCodeInstance.stop();
                     } catch (_err) {
@@ -766,43 +1058,175 @@
                 syncQrModalCopy();
             }
 
-            function ensureHtml5QrInstance() {
-                if (!window.Html5Qrcode) return null;
-                if (!html5QrCodeInstance) {
-                    html5QrCodeInstance = new window.Html5Qrcode("qr-reader", { verbose: false });
-                }
-                return html5QrCodeInstance;
+            function stopQrCameraScanner() {
+                return enqueueCameraTask(stopQrCameraScannerInternal);
             }
 
-            async function requestCameraPermissionExplicitly() {
-                if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
-                    throw new Error("CAMERA_API_UNSUPPORTED");
-                }
-                let stream = null;
-                try {
-                    stream = await navigator.mediaDevices.getUserMedia({
-                        video: { facingMode: { ideal: "environment" } },
-                        audio: false
-                    });
-                } catch (envErr) {
-                    if (envErr && (envErr.name === "OverconstrainedError" || envErr.name === "ConstraintNotSatisfiedError")) {
-                        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-                    } else {
-                        throw envErr;
+            async function canvasToPngFile(canvas, filename) {
+                return new Promise((resolve) => {
+                    canvas.toBlob((blob) => {
+                        if (blob) {
+                            resolve(new File([blob], filename, { type: "image/png" }));
+                        } else {
+                            resolve(null);
+                        }
+                    }, "image/png");
+                });
+            }
+
+            async function decodeCanvasWithFallbacks(sourceCanvas) {
+                const variants = [sourceCanvas];
+
+                const cw = Math.floor(sourceCanvas.width * 0.68);
+                const ch = Math.floor(sourceCanvas.height * 0.68);
+                if (cw >= 140 && ch >= 140) {
+                    const cropCanvas = document.createElement("canvas");
+                    cropCanvas.width = cw;
+                    cropCanvas.height = ch;
+                    const cctx = cropCanvas.getContext("2d", { willReadFrequently: true });
+                    if (cctx) {
+                        cctx.drawImage(
+                            sourceCanvas,
+                            Math.floor((sourceCanvas.width - cw) / 2),
+                            Math.floor((sourceCanvas.height - ch) / 2),
+                            cw,
+                            ch,
+                            0,
+                            0,
+                            cw,
+                            ch
+                        );
+                        variants.push(cropCanvas);
                     }
                 }
-                if (stream) {
-                    stream.getTracks().forEach((track) => track.stop());
+
+                const boostCanvas = document.createElement("canvas");
+                boostCanvas.width = sourceCanvas.width;
+                boostCanvas.height = sourceCanvas.height;
+                const bctx = boostCanvas.getContext("2d", { willReadFrequently: true });
+                if (bctx) {
+                    bctx.filter = "grayscale(1) contrast(1.75) brightness(1.05)";
+                    bctx.drawImage(sourceCanvas, 0, 0);
+                    variants.push(boostCanvas);
+                }
+
+                for (const variant of variants) {
+                    const jsHit = tryJsQrOnCanvas(variant);
+                    if (jsHit) return jsHit;
+                }
+
+                if (typeof window.BarcodeDetector === "function") {
+                    try {
+                        const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+                        for (const variant of variants) {
+                            const found = await detector.detect(variant);
+                            const hit = Array.isArray(found) && found.find((r) => r && r.rawValue);
+                            if (hit && hit.rawValue) return hit.rawValue;
+                        }
+                    } catch (_ignored) {
+                        // Fall through to Html5Qrcode file decoder
+                    }
+                }
+
+                const fileDecoder = ensureHtml5QrFileInstance();
+                if (fileDecoder) {
+                    for (let i = 0; i < variants.length; i += 1) {
+                        const file = await canvasToPngFile(variants[i], `qr-capture-${i}.png`);
+                        if (!file) continue;
+                        try {
+                            const decoded = await fileDecoder.scanFile(file, false);
+                            if (decoded) return decoded;
+                        } catch (_miss) {
+                            // Try next variant
+                        }
+                    }
+                }
+                return "";
+            }
+
+            async function handleQrCaptureOrRetake() {
+                const isAr = isArabicUi();
+                if (qrSnapshotFrozen) {
+                    clearQrSnapshotPreview();
+                    await startQrCameraScanner(true);
+                    return;
+                }
+
+                const videoEl = document.querySelector("#qr-reader video");
+                if (!videoEl || !videoEl.videoWidth || !qrScannerRunning) {
+                    setQrCameraStatus(
+                        isAr ? "الكاميرا ليست جاهزة بعد. اضغط «إعادة تشغيل الكاميرا» أولًا." : 'Camera is not ready yet. Click "Restart Camera" first.',
+                        "err"
+                    );
+                    return;
+                }
+
+                const capturedCanvas = freezeVideoFrameToPreview(videoEl);
+                await stopQrCameraScanner();
+
+                if (!capturedCanvas) {
+                    clearQrSnapshotPreview();
+                    setQrCameraStatus(
+                        isAr ? "تعذّر التقاط صورة من الكاميرا. حاول مرة أخرى." : "Could not capture a camera frame. Try again.",
+                        "err"
+                    );
+                    return;
+                }
+
+                setQrCameraStatus(isAr ? "تم تثبيت اللقطة — جارٍ قراءة رمز QR..." : "Frame captured — reading QR code...");
+                const decoded = await decodeCanvasWithFallbacks(capturedCanvas);
+                if (decoded) {
+                    await handleDecodedQrText(decoded);
+                } else {
+                    setQrCameraStatus(
+                        isAr
+                            ? "تعذّرت قراءة رمز QR بوضوح في هذه اللقطة — قرّب الكود أو اجعله أوضح ثم اضغط «إعادة التصوير»."
+                            : 'Could not read a clear QR code from this shot — bring the code closer or clearer and click "Retake Photo".',
+                        "err"
+                    );
                 }
             }
 
-            async function startQrCameraScanner(isManualRetry = false, preferredCameraId = "") {
+            async function applyContinuousFocusIfSupported() {
+                try {
+                    const videoEl = document.querySelector("#qr-reader video");
+                    const track = videoEl?.srcObject?.getVideoTracks?.()?.[0];
+                    if (!track || typeof track.applyConstraints !== "function") return;
+                    try {
+                        await track.applyConstraints({ width: { ideal: 1280 }, height: { ideal: 720 } });
+                    } catch (_resErr) {
+                        // Ignore if camera uses fixed resolution
+                    }
+                    if (typeof track.getCapabilities === "function") {
+                        const caps = track.getCapabilities();
+                        if (Array.isArray(caps?.focusMode) && caps.focusMode.includes("continuous")) {
+                            await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+                        }
+                    }
+                } catch (_ignored) {
+                    // Constraints optional
+                }
+            }
+
+            async function startQrCameraScannerInternal(isManualRetry = false, preferredCameraId = "") {
                 const isAr = isArabicUi();
                 const readerEl = document.getElementById("qr-reader");
                 const camSelect = document.getElementById("qr-camera-select");
-                syncQrModalCopy();
+                clearQrSnapshotPreview();
+                applyQrMirrorClass();
 
-                if (!ensureHtml5QrInstance()) {
+                if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+                    setQrCameraStatus(
+                        isAr
+                            ? "المتصفح الحالي لا يدعم تشغيل الكاميرا هنا. يمكنك رفع صورة QR من الخيارات الإضافية."
+                            : "Camera access is unavailable in this browser. You can upload a QR image below.",
+                        "err"
+                    );
+                    return;
+                }
+
+                const instance = ensureHtml5QrInstance();
+                if (!instance) {
                     setQrCameraStatus(
                         isAr ? "تعذّر تحميل مكتبة قراءة QR. يمكنك إعادة تحميل الصفحة." : "Could not load the QR scanner library.",
                         "err"
@@ -810,51 +1234,86 @@
                     return;
                 }
 
-                await stopQrCameraScanner();
+                await stopQrCameraScannerInternal();
                 if (readerEl) readerEl.innerHTML = "";
 
                 setQrCameraStatus(
-                    isAr ? "يرجى السماح بصلاحية الكاميرا من المتصفح لبدء المسح..." : "Please allow camera permission in your browser to scan..."
+                    isAr ? "يرجى السماح بصلاحية الكاميرا من المتصفح لبدء المسح التلقائي..." : "Please allow camera permission in your browser to start auto-scanning..."
                 );
 
-                try {
-                    await requestCameraPermissionExplicitly();
-                } catch (permErr) {
-                    const errName = String(permErr?.name || permErr?.message || "");
+                const scanConfig = {
+                    fps: 15,
+                    experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+                };
+
+                const candidates = [];
+                if (preferredCameraId) {
+                    activeCameraId = preferredCameraId;
+                    candidates.push(preferredCameraId);
+                } else if (activeCameraId) {
+                    candidates.push(activeCameraId);
+                }
+                candidates.push({ facingMode: "environment" });
+                candidates.push({ facingMode: "user" });
+
+                let started = false;
+                let lastError = null;
+                for (const configCandidate of candidates) {
+                    try {
+                        await instance.start(
+                            configCandidate,
+                            scanConfig,
+                            (decodedText) => {
+                                handleDecodedQrText(decodedText);
+                            },
+                            () => {}
+                        );
+                        started = true;
+                        break;
+                    } catch (err) {
+                        lastError = err;
+                        if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError" || err.name === "SecurityError")) {
+                            break;
+                        }
+                    }
+                }
+
+                if (!started) {
+                    qrScannerRunning = false;
+                    syncQrModalCopy();
+                    const errName = String(lastError?.name || lastError?.message || "");
                     if (errName === "NotAllowedError" || errName === "PermissionDeniedError" || errName === "SecurityError") {
                         setQrCameraStatus(
                             isAr
-                                ? "تم رفض صلاحية الكاميرا. اسمح بالوصول للكاميرا من المتصفح ثم اضغط «تفعيل الكاميرا» أو استخدم «مسح صورة QR»."
-                                : 'Camera permission was denied. Allow camera access in your browser and click "Enable Camera", or use "Scan QR Image".',
+                                ? "تم رفض صلاحية الكاميرا. اسمح بالوصول للكاميرا من شريط المتصفح ثم اضغط «تفعيل الكاميرا»."
+                                : 'Camera permission denied. Allow camera access in your browser bar and click "Enable Camera".',
                             "err"
                         );
                     } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
                         setQrCameraStatus(
                             isAr
-                                ? "لم يتم العثور على كاميرا متصلة. يمكنك استخدام «مسح صورة QR» لاختيار صورة الكود."
-                                : 'No camera detected. You can use "Scan QR Image" to scan an image file.',
+                                ? "لم يتم العثور على كاميرا متصلة بالجهاز."
+                                : "No camera detected on this device.",
                             "err"
                         );
                     } else {
                         setQrCameraStatus(
-                            isAr
-                                ? "تعذّر تشغيل الكاميرا حاليًا. تأكد من عدم استخدامها في تطبيق آخر أو استخدم «مسح صورة QR»."
-                                : 'Could not start camera. Check if another app is using it, or use "Scan QR Image".',
+                            isManualRetry
+                                ? (isAr ? "تعذّر فتح الكاميرا حاليًا. تأكد أنها غير مستخدمة في برنامج آخر ثم أعد المحاولة." : "Could not open camera. Make sure another app isn't using it and try again.")
+                                : (isAr ? "اضغط «تفعيل الكاميرا» لمنح الإذن وبدء المسح." : 'Click "Enable Camera" to grant permission and start scanning.'),
                             "err"
                         );
                     }
                     return;
                 }
 
-                let cameras = [];
-                try {
-                    cameras = await window.Html5Qrcode.getCameras();
-                } catch (_camListErr) {
-                    cameras = [];
-                }
+                qrScannerRunning = true;
+                applyContinuousFocusIfSupported();
+                startNativeBarcodeLoop();
 
-                if (camSelect) {
-                    if (cameras.length > 1) {
+                try {
+                    const cameras = await window.Html5Qrcode.getCameras();
+                    if (camSelect && Array.isArray(cameras) && cameras.length > 1) {
                         camSelect.style.display = "block";
                         camSelect.innerHTML = cameras
                             .map((c, i) => {
@@ -862,74 +1321,54 @@
                                 return `<option value="${String(c.id).replace(/"/g, "&quot;")}">${label}</option>`;
                             })
                             .join("");
-                    } else {
+                        if (activeCameraId && cameras.some((c) => c.id === activeCameraId)) {
+                            camSelect.value = activeCameraId;
+                        }
+                    } else if (camSelect) {
                         camSelect.style.display = "none";
                     }
+                    const selectedCam = Array.isArray(cameras)
+                        ? cameras.find((c) => c.id === activeCameraId) || cameras[0]
+                        : null;
+                    if (selectedCam && /back|rear|environment|خلفية/i.test(selectedCam.label || "")) {
+                        isCameraMirrored = false;
+                        applyQrMirrorClass();
+                    }
+                } catch (_camListErr) {
+                    // Ignore camera list errors when video is already running
                 }
 
-                let cameraConfig = { facingMode: "environment" };
-                if (preferredCameraId) {
-                    activeCameraId = preferredCameraId;
-                    cameraConfig = preferredCameraId;
-                } else if (activeCameraId && cameras.some((c) => c.id === activeCameraId)) {
-                    cameraConfig = activeCameraId;
-                } else if (cameras.length) {
-                    const backCam = cameras.find((c) => /back|rear|environment|خلفية/i.test(c.label || ""));
-                    activeCameraId = (backCam || cameras[0]).id;
-                    cameraConfig = activeCameraId;
-                }
-                if (camSelect && activeCameraId && cameras.length > 1) {
-                    camSelect.value = activeCameraId;
-                }
+                syncQrModalCopy();
+                setQrCameraStatus(
+                    isAr
+                        ? "✓ الكاميرا نشطة — وجّه رمز QR أمام الكاميرا وسيلتقطه النظام تلقائيًا"
+                        : "✓ Camera active — hold QR code in view for automatic capture",
+                    "ok"
+                );
+            }
 
-                try {
-                    await html5QrCodeInstance.start(
-                        cameraConfig,
-                        {
-                            fps: 10,
-                            qrbox: { width: 205, height: 205 },
-                            aspectRatio: 1.0
-                        },
-                        (decodedText) => {
-                            handleDecodedQrText(decodedText);
-                        },
-                        () => {
-                            // Ignore per-frame decode misses
-                        }
-                    );
-                    qrScannerRunning = true;
-                    syncQrModalCopy();
-                    setQrCameraStatus(
-                        isAr ? "✓ الكاميرا جاهزة — وجّه رمز QR نحو الإطار" : "✓ Camera active — hold QR code inside the frame",
-                        "ok"
-                    );
-                } catch (startErr) {
-                    console.error("Could not start Html5Qrcode camera stream:", startErr);
-                    qrScannerRunning = false;
-                    syncQrModalCopy();
-                    setQrCameraStatus(
-                        isManualRetry
-                            ? (isAr ? "تعذّر فتح الكاميرا المختارة. جرّب كاميرا أخرى أو امسح صورة QR." : "Could not open the selected camera. Try another camera or scan an image.")
-                            : (isAr ? "اضغط «تفعيل الكاميرا» لمنح الإذن وبدء المسح." : 'Click "Enable Camera" to grant permission and start scanning.'),
-                        "err"
-                    );
-                }
+            function startQrCameraScanner(isManualRetry = false, preferredCameraId = "") {
+                return enqueueCameraTask(() => startQrCameraScannerInternal(isManualRetry, preferredCameraId));
             }
 
             async function switchQrCamera(cameraId) {
                 if (!cameraId) return;
+                const camSelect = document.getElementById("qr-camera-select");
+                const chosenLabel = camSelect?.options?.[camSelect.selectedIndex]?.text || "";
+                isCameraMirrored = !/back|rear|environment|خلفية/i.test(chosenLabel);
+                applyQrMirrorClass();
                 await startQrCameraScanner(true, cameraId);
             }
 
             async function scanQrFromImageFile(file) {
                 if (!file) return;
                 const isAr = isArabicUi();
-                const instance = ensureHtml5QrInstance();
-                if (!instance) return;
+                const fileDecoder = ensureHtml5QrFileInstance();
+                if (!fileDecoder) return;
                 await stopQrCameraScanner();
                 setQrCameraStatus(isAr ? "جارٍ قراءة رمز QR من الصورة..." : "Scanning QR code from image...");
                 try {
-                    const decodedText = await instance.scanFile(file, true);
+                    const decodedText = await fileDecoder.scanFile(file, false);
                     await handleDecodedQrText(decodedText);
                 } catch (_err) {
                     setQrCameraStatus(
