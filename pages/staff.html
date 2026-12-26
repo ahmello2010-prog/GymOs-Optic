@@ -649,6 +649,16 @@
                 return "ST-" + String(num).padStart(2, "0");
             }
 
+            function formatStaffRoleLabel(rawRole, isAr) {
+                const key = String(rawRole || "").trim().toLowerCase();
+                if (key === "owner") return isAr ? "المالك" : "Owner";
+                if (key === "manager") return isAr ? "مدير" : "Manager";
+                if (key === "reception" || key === "receptionist") return isAr ? "موظف الاستقبال" : "Receptionist";
+                if (key === "accountant") return isAr ? "المحاسب" : "Accountant";
+                if (key === "trainer") return isAr ? "المدرب" : "Trainer";
+                return rawRole;
+            }
+
             function renderStaffTable() {
                 const tbody = document.getElementById("staff-table-body");
                 if (!tbody) return;
@@ -684,7 +694,7 @@
                 <strong data-no-translate="true">${esc(st.name)}</strong>
               </div>
             </td>
-            <td data-no-translate="true">${esc(st.role)}</td>
+            <td data-no-translate="true">${esc(formatStaffRoleLabel(st.role, isAr))}</td>
             <td style="font-size:13px; color:var(--text-muted);" data-no-translate="true">${esc(accessText)}</td>
             <td>${renderStatusBadge(st.status || "Active")}</td>
             <td style="text-align:right;">${actionLinks}</td>
@@ -819,7 +829,12 @@
                         : `Choose exactly what ID ${st.id} can open and do. Same screen for any staff member.`;
                     document.getElementById("st-name").value = st.name;
                     document.getElementById("st-name").readOnly = liveStaffMode;
-                    document.getElementById("st-title").value = st.role;
+                    const normalizedTitle = st.role === "reception" ? "Receptionist" : st.role === "trainer" ? "Trainer" : st.role === "accountant" ? "Accountant" : st.role === "manager" ? "Manager" : st.role;
+                    document.getElementById("st-title").value = normalizedTitle;
+                    document.querySelectorAll(".quick-titles .title-pill").forEach((pill) => {
+                        const onclickVal = pill.getAttribute("onclick") || "";
+                        pill.classList.toggle("active", onclickVal.includes(`'${normalizedTitle}'`));
+                    });
                     idInput.value = st.id;
                     idInput.readOnly = liveStaffMode;
                     idHint.textContent = isAr
@@ -862,6 +877,8 @@
                     });
                 }
 
+                const previewBtn = document.getElementById("preview-as-btn");
+                if (previewBtn) previewBtn.style.display = liveStaffMode ? "none" : "block";
                 syncEditorStaticCopy();
                 handleStaffIdInputChange();
                 updateLivePreview();

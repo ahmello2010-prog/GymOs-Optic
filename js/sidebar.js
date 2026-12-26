@@ -126,17 +126,22 @@ function renderSidebar() {
     const avatarLabel = window.GYM_I18N ? window.GYM_I18N.getInitials(currentUser.name) : currentUser.avatar;
     const standardRoleKeys = {
         owner: "role.owner",
+        reception: "role.receptionist",
         receptionist: "role.receptionist",
         accountant: "role.accountant",
         trainer: "role.trainer"
     };
     const rawRoleName = String(currentUser.role || "").trim();
-    const matchedRoleI18n = standardRoleKeys[rawRoleName.toLowerCase()];
-    const roleTitle = matchedRoleI18n && window.GYM_I18N
-        ? `${currentUser.id} · ${window.GYM_I18N.translate(matchedRoleI18n)}`
-        : rawRoleName
-          ? `${currentUser.id} · ${rawRoleName}`
-          : currentUser.title;
+    const rawRoleLower = rawRoleName.toLowerCase();
+    const matchedRoleI18n = standardRoleKeys[rawRoleLower];
+    const displayRoleName = matchedRoleI18n && window.GYM_I18N
+        ? window.GYM_I18N.translate(matchedRoleI18n)
+        : rawRoleLower === "manager"
+          ? (isAr ? "مدير" : "Manager")
+          : rawRoleName;
+    const roleTitle = displayRoleName
+        ? `${currentUser.id} · ${displayRoleName}`
+        : currentUser.title;
     const signoutLabel = window.GYM_I18N ? window.GYM_I18N.translate("action.signout") : "Sign out";
     const signoutHref = isDemo ? "../index.html?mode=demo" : "../index.html";
 
@@ -249,14 +254,15 @@ async function confirmSignOut() {
     }
 }
 
-async function hydrateLiveSidebar() {
+async function hydrateLiveSidebar(forceRefresh = false) {
     if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) return;
     if (!window.GYMOS_LIVE_DATA) return;
+    if (forceRefresh) liveSidebarPromise = null;
     if (liveSidebarPromise) return liveSidebarPromise;
 
     liveSidebarPromise = (async () => {
         try {
-            const { context } = await window.GYMOS_LIVE_DATA.getContext();
+            const context = await window.GYMOS_LIVE_DATA.getContext();
             const ownerName = context.gym.manager_name || context.user.user_metadata?.manager_name || context.user.email || "Owner";
             const staffName = context.user.user_metadata?.full_name || context.user.email || context.membership.staff_code || "Staff";
             const membership = context.membership;

@@ -2144,7 +2144,7 @@
             async function loadLiveGymSettings() {
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) return;
                 try {
-                    const { context } = await window.GYMOS_LIVE_DATA.getContext();
+                    const context = await window.GYMOS_LIVE_DATA.getContext();
                     const name = document.getElementById("gym-name");
                     const owner = document.getElementById("gym-owner");
                     const phone = document.getElementById("gym-phone");
@@ -2323,7 +2323,7 @@
                             address: ""
                         });
                         await loadLiveGymSettings();
-                        if (typeof window.hydrateLiveSidebar === "function") await window.hydrateLiveSidebar();
+                        if (typeof window.hydrateLiveSidebar === "function") await window.hydrateLiveSidebar(true);
                         showSaveToast();
                     } catch (err) {
                         alert(err?.message || (isAr ? "تعذّر إضافة الفرع." : "Could not add branch."));
@@ -2355,7 +2355,7 @@
                 try {
                     await window.GYMOS_LIVE_DATA.updateBranch(branchId, { name, address });
                     await loadLiveGymSettings();
-                    if (typeof window.hydrateLiveSidebar === "function") await window.hydrateLiveSidebar();
+                    if (typeof window.hydrateLiveSidebar === "function") await window.hydrateLiveSidebar(true);
                     showSaveToast();
                 } catch (err) {
                     alert(err?.message || (isAr ? "تعذّر حفظ بيانات الفرع." : "Could not update branch."));
