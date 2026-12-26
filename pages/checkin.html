@@ -7,6 +7,7 @@
         <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
+        <script src="../js/button-loading.js"></script>
         <meta charset="UTF-8" />
         <title>GymOS - Check-in</title>
         <link rel="stylesheet" href="../css/variables.css" />
@@ -239,6 +240,7 @@
                             <th>Time</th>
                             <th>Method</th>
                             <th>Status</th>
+                            <th id="checkin-session-th" data-no-translate="true">الوقت المتبقي / خروج</th>
                         </tr>
                     </thead>
                     <tbody id="recent-checkins-tbody"></tbody>
@@ -357,6 +359,8 @@
                         class="btn btn-primary"
                         style="flex: 1"
                         onclick="confirmMemberCheckin(false)"
+                        data-loading-label-ar="جارٍ تسجيل الدخول..."
+                        data-loading-label-en="Checking in..."
                         data-no-translate="true">
                         Confirm check-in
                     </button>
@@ -489,7 +493,10 @@
                         id="exception-confirm-btn"
                         class="btn btn-primary"
                         style="flex: 1"
-                        onclick="confirmMemberCheckin(true)">
+                        onclick="confirmMemberCheckin(true)"
+                        data-loading-label-ar="جارٍ تسجيل الدخول..."
+                        data-loading-label-en="Checking in..."
+                        data-no-translate="true">
                         Approve & check in
                     </button>
                     <button type="button" class="btn btn-outline" style="flex: 1" onclick="cancelPendingCheckin('modal-exception')">
@@ -617,14 +624,27 @@
                             return { ...member, status: active ? "Active" : frozen ? "Frozen" : "Expired", plan: matchedSub ? operational.plans.find((plan) => plan.id === matchedSub.plan_id)?.name || "—" : "None" };
                         });
                         const memberById = Object.fromEntries(MOCK_DATA.members.map((member) => [member.dbId, member]));
-                        liveCheckinRows = operational.attendance.filter((row) => {
-                            const date = new Date(row.checked_in_at);
-                            const now = new Date();
-                            return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
-                        }).map((row) => {
-                            const member = memberById[row.member_id];
-                            return { memberName: member?.name || "—", memberId: member?.id || "—", time: new Date(row.checked_in_at).toLocaleTimeString(isArabicUi() ? "ar-EG" : "en-US", { hour: "numeric", minute: "2-digit" }), method: row.method === "qr" ? "QR" : "Manual", status: row.is_exception ? "Exception" : "Active", date: row.checked_in_at };
-                        });
+                        liveCheckinRows = operational.attendance
+                            .filter((row) => {
+                                const date = new Date(row.checked_in_at);
+                                const now = new Date();
+                                const sameDay = date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate();
+                                return sameDay && window.GYMOS_LIVE_DATA.isAttendanceActive(row);
+                            })
+                            .map((row) => {
+                                const member = memberById[row.member_id];
+                                return {
+                                    id: row.id,
+                                    memberName: member?.name || "—",
+                                    memberId: member?.id || "—",
+                                    time: new Date(row.checked_in_at).toLocaleTimeString(isArabicUi() ? "ar-EG" : "en-US", { hour: "numeric", minute: "2-digit" }),
+                                    method: row.method === "qr" ? "QR" : "Manual",
+                                    status: row.is_exception ? "Exception" : "Active",
+                                    date: row.checked_in_at,
+                                    checkedInAt: row.checked_in_at,
+                                    checkedOutAt: row.checked_out_at || null
+                                };
+                            });
                     } catch (error) {
                         console.error("Could not load real check-in data.", error);
                         MOCK_DATA.members = [];
@@ -644,9 +664,31 @@
                     }
                 }
 
+                renderCheckinTableAndStats();
+            }
+
+            let checkinCountdownTimerId = null;
+
+            function getActiveVisibleCheckins() {
+                const nowMs = Date.now();
+                return getLiveCheckins().filter((c) => {
+                    if (c.checkedOutAt) return false;
+                    const expiresAtMs = window.GYMOS_SESSION_CONFIG
+                        ? window.GYMOS_SESSION_CONFIG.getExpiresAtMs(c.checkedInAt || c.date)
+                        : 0;
+                    return expiresAtMs > nowMs;
+                });
+            }
+
+            function renderCheckinTableAndStats() {
                 const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
                 const isAr = isArabicUi();
-                const checkins = getLiveCheckins();
+                const sessionTh = document.getElementById("checkin-session-th");
+                if (sessionTh) {
+                    sessionTh.textContent = isAr ? "الوقت المتبقي / خروج" : "Session / Check-out";
+                }
+
+                const checkins = getActiveVisibleCheckins();
                 const exceptionsCount = checkins.filter((c) => c.status === "Exception").length;
                 const presentInGym = checkins.filter((c) => c.status === "Active" || c.status === "Exception").length;
 
@@ -670,34 +712,109 @@
                     stats[2].querySelector(".stat-value").textContent = String(exceptionsCount);
                 }
 
+                const nowMs = Date.now();
                 const tbody = document.getElementById("recent-checkins-tbody");
                 if (tbody) {
                     tbody.innerHTML = checkins.length
                         ? checkins
-                              .map(
-                                  (c) => `<tr>
+                              .map((c) => {
+                                  const expiresAtMs = window.GYMOS_SESSION_CONFIG.getExpiresAtMs(c.checkedInAt || c.date);
+                                  const remainingMs = Math.max(0, expiresAtMs - nowMs);
+                                  const endingClass = remainingMs <= 5000 ? " is-ending" : "";
+                                  const timerLabel = window.GYMOS_SESSION_CONFIG.formatRemaining(remainingMs);
+                                  return `<tr>
                                       <td><strong data-no-translate="true">${esc(c.memberName)}</strong><br><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">${esc(c.memberId)}</span></td>
                                       <td data-no-translate="true">${esc(c.time)}</td>
                                       <td>${esc(c.method || "Manual")}</td>
                                       <td>${renderStatusBadge(c.status || "Active")}</td>
-                                  </tr>`
-                              )
+                                      <td>
+                                          <div class="session-cell" data-no-translate="true">
+                                              <span class="session-timer${endingClass}" data-expires-at="${expiresAtMs}" data-record-id="${esc(c.id || "")}">${timerLabel}</span>
+                                              <button type="button" class="btn btn-outline btn-checkout-sm" data-record-id="${esc(c.id || "")}" data-member-id="${esc(c.memberId || "")}" data-member-name="${esc(c.memberName || "")}" data-loading-label-ar="جارٍ الخروج..." data-loading-label-en="Checking out..." onclick="handleRowCheckout(this)">${isAr ? "تسجيل خروج" : "Check out"}</button>
+                                          </div>
+                                      </td>
+                                  </tr>`;
+                              })
                               .join("")
                         : window.GYM_DEMO && window.GYM_DEMO.isDemoMode()
                           ? window.GYM_DEMO.getEmptyRowHtml(
-                                4,
-                                "No check-ins recorded today yet. Scan QR or search a registered member above to check them in.",
-                                "لا توجد عمليات تسجيل دخول اليوم بعد. امسح رمز QR أو ابحث عن عضو مسجل بالأعلى لتسجيل حضوره."
+                                5,
+                                "No check-ins active in the gym right now. Scan QR or search a registered member above to check them in.",
+                                "لا يوجد أعضاء حاضرون في الجيم حاليًا. امسح رمز QR أو ابحث عن عضو مسجل بالأعلى لتسجيل دخوله."
                             )
-                          : `<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا توجد عمليات تسجيل دخول اليوم بعد." : "No check-ins recorded today yet."}</td></tr>`;
+                          : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا يوجد أعضاء حاضرون في الجيم حاليًا." : "No active check-ins in the gym right now."}</td></tr>`;
                 }
 
                 const footerP = document.getElementById("recent-checkins-footer");
                 if (footerP) {
                     footerP.setAttribute("data-no-translate", "true");
                     footerP.textContent = isAr
-                        ? `عرض ${checkins.length} من ${checkins.length} عملية دخول`
-                        : `Showing ${checkins.length} of ${checkins.length} check-ins`;
+                        ? `عرض ${checkins.length} من ${checkins.length} عملية دخول نشطة`
+                        : `Showing ${checkins.length} of ${checkins.length} active check-ins`;
+                }
+
+                startCheckinCountdownLoop();
+            }
+
+            function startCheckinCountdownLoop() {
+                if (checkinCountdownTimerId) return;
+                checkinCountdownTimerId = setInterval(() => {
+                    const badges = document.querySelectorAll("#recent-checkins-tbody .session-timer[data-expires-at]");
+                    if (!badges.length) return;
+                    const nowMs = Date.now();
+                    let expiredFound = false;
+                    badges.forEach((badge) => {
+                        const expiresAtMs = Number(badge.dataset.expiresAt || 0);
+                        const remainingMs = expiresAtMs - nowMs;
+                        if (remainingMs <= 0) {
+                            expiredFound = true;
+                            const recId = badge.dataset.recordId;
+                            if (recId && !(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                                liveCheckinRows = liveCheckinRows.filter((row) => row.id !== recId);
+                                if (window.GYMOS_LIVE_DATA && typeof window.GYMOS_LIVE_DATA.checkOut === "function") {
+                                    window.GYMOS_LIVE_DATA.checkOut(recId, { preserveHistory: true }).catch(() => {});
+                                }
+                            }
+                            return;
+                        }
+                        badge.textContent = window.GYMOS_SESSION_CONFIG.formatRemaining(remainingMs);
+                        badge.classList.toggle("is-ending", remainingMs <= 5000);
+                    });
+                    if (expiredFound) {
+                        renderCheckinTableAndStats();
+                    }
+                }, 1000);
+            }
+
+            async function handleRowCheckout(buttonEl) {
+                const recordId = buttonEl?.dataset?.recordId || "";
+                const memberId = buttonEl?.dataset?.memberId || "";
+                const memberName = buttonEl?.dataset?.memberName || "";
+                const runAction = async () => {
+                    const isAr = isArabicUi();
+                    if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && window.GYM_ATTENDANCE_STORE) {
+                        window.GYM_ATTENDANCE_STORE.checkOut(recordId, memberId);
+                    } else if (window.GYMOS_LIVE_DATA && typeof window.GYMOS_LIVE_DATA.checkOut === "function") {
+                        await window.GYMOS_LIVE_DATA.checkOut(recordId);
+                        liveCheckinRows = liveCheckinRows.filter((row) => row.id !== recordId);
+                    }
+                    renderCheckinTableAndStats();
+                    const toast = document.getElementById("checkin-toast");
+                    const textEl = document.getElementById("checkin-toast-text");
+                    const linkEl = document.getElementById("checkin-toast-link");
+                    if (toast && textEl && linkEl) {
+                        textEl.textContent = isAr
+                            ? `✓ تم تسجيل خروج «${memberName}» ومسحه من قائمة الحضور اليوم.`
+                            : `✓ "${memberName}" checked out and removed from today's active check-ins.`;
+                        linkEl.textContent = isAr ? "عرض قائمة الحضور ←" : "View Attendance →";
+                        linkEl.href = withModeHref("attendance.html");
+                        toast.style.display = "flex";
+                    }
+                };
+                if (typeof window.runButtonActionWithLoading === "function" && buttonEl) {
+                    await window.runButtonActionWithLoading(buttonEl, runAction);
+                } else {
+                    await runAction();
                 }
             }
 
@@ -1634,44 +1751,61 @@
                 toast.style.display = "flex";
             }
 
+            let isSubmittingCheckin = false;
+
             async function confirmMemberCheckin(isException) {
+                if (isSubmittingCheckin) return;
                 if (!pendingCheckinMember) {
                     closeModal(isException ? "modal-exception" : "modal-granted");
                     return;
                 }
-                const reasonEl = document.getElementById("exception-reason");
-                const noteEl = document.getElementById("exception-note");
-                const member = pendingCheckinMember;
-                const method = pendingCheckinMethod || "QR";
+                const targetBtn = document.getElementById(isException ? "exception-confirm-btn" : "granted-confirm-btn");
+                isSubmittingCheckin = true;
+                try {
+                    const executeSubmit = async () => {
+                        const reasonEl = document.getElementById("exception-reason");
+                        const noteEl = document.getElementById("exception-note");
+                        const member = pendingCheckinMember;
+                        const method = pendingCheckinMethod || "QR";
 
-                let result = null;
-                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && window.GYM_ATTENDANCE_STORE) {
-                    result = window.GYM_ATTENDANCE_STORE.recordCheckin(member, {
-                          method,
-                          isException: Boolean(isException),
-                          reason: isException && reasonEl ? reasonEl.value.trim() : "",
-                          note: isException && noteEl ? noteEl.value.trim() : ""
-                    });
-                } else {
-                    try {
-                        const saved = await window.GYMOS_LIVE_DATA.checkIn(member.dbId, { method, isException, reason: reasonEl?.value.trim(), note: noteEl?.value.trim() });
-                        result = { checkinRecord: { time: new Date(saved.checked_in_at).toLocaleTimeString(isArabicUi() ? "ar-EG" : "en-US", { hour: "numeric", minute: "2-digit" }) } };
-                    } catch (error) {
-                        console.error("Could not record attendance.", error);
-                        alert(isArabicUi() ? "تعذّر تسجيل الحضور. تأكد من تحديث قاعدة البيانات." : "Could not record attendance. Make sure the database migration is applied.");
-                        return;
+                        let result = null;
+                        if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && window.GYM_ATTENDANCE_STORE) {
+                            result = window.GYM_ATTENDANCE_STORE.recordCheckin(member, {
+                                method,
+                                isException: Boolean(isException),
+                                reason: isException && reasonEl ? reasonEl.value.trim() : "",
+                                note: isException && noteEl ? noteEl.value.trim() : ""
+                            });
+                        } else {
+                            try {
+                                const saved = await window.GYMOS_LIVE_DATA.checkIn(member.dbId, { method, isException, reason: reasonEl?.value.trim(), note: noteEl?.value.trim() });
+                                result = { checkinRecord: { time: new Date(saved.checked_in_at).toLocaleTimeString(isArabicUi() ? "ar-EG" : "en-US", { hour: "numeric", minute: "2-digit" }) } };
+                            } catch (error) {
+                                console.error("Could not record attendance.", error);
+                                alert(isArabicUi() ? "تعذّر تسجيل الحضور. تأكد من تحديث قاعدة البيانات." : "Could not record attendance. Make sure the database migration is applied.");
+                                return;
+                            }
+                        }
+
+                        pendingCheckinMember = null;
+                        closeModal("modal-granted");
+                        closeModal("modal-exception");
+                        await renderCheckinPage();
+                        showCheckinConfirmedBanner(
+                            member.name,
+                            result && result.checkinRecord ? result.checkinRecord.time : getNowTimeLabel(),
+                            Boolean(isException)
+                        );
+                    };
+
+                    if (typeof window.runButtonActionWithLoading === "function" && targetBtn) {
+                        await window.runButtonActionWithLoading(targetBtn, executeSubmit);
+                    } else {
+                        await executeSubmit();
                     }
+                } finally {
+                    isSubmittingCheckin = false;
                 }
-
-                pendingCheckinMember = null;
-                closeModal("modal-granted");
-                closeModal("modal-exception");
-                renderCheckinPage();
-                showCheckinConfirmedBanner(
-                    member.name,
-                    result && result.checkinRecord ? result.checkinRecord.time : getNowTimeLabel(),
-                    Boolean(isException)
-                );
             }
 
             function openTestModalWithRealMember(type) {

@@ -754,6 +754,49 @@
         return { context, plans: results[0].data || [], subscriptions: results[1].data || [], payments: results[2].data || [], attendance: results[3].data || [], expenses: results[4].data || [], leads: cleanLeads, withdrawals: results[6].data || [] };
     }
 
+    const LOCAL_CHECKOUT_STORAGE_KEY = "gymos_checked_out_attendance_ids_v1";
+    let checkedOutColumnSupported = null;
+
+    function getLocalCheckoutMap() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(LOCAL_CHECKOUT_STORAGE_KEY) || "{}");
+            return raw && typeof raw === "object" ? raw : {};
+        } catch (_err) {
+            return {};
+        }
+    }
+
+    function rememberLocalCheckout(attendanceId, isoTs) {
+        if (!attendanceId) return;
+        try {
+            const map = getLocalCheckoutMap();
+            map[attendanceId] = isoTs || new Date().toISOString();
+            const entries = Object.entries(map);
+            if (entries.length > 400) {
+                const trimmed = Object.fromEntries(entries.slice(-300));
+                localStorage.setItem(LOCAL_CHECKOUT_STORAGE_KEY, JSON.stringify(trimmed));
+            } else {
+                localStorage.setItem(LOCAL_CHECKOUT_STORAGE_KEY, JSON.stringify(map));
+            }
+        } catch (_err) {
+            // Ignore storage quota errors
+        }
+    }
+
+    function getSessionDurationMs() {
+        return Number(window.GYMOS_SESSION_CONFIG?.durationMs) || 20 * 1000;
+    }
+
+    function isAttendanceActive(row, nowMs = Date.now()) {
+        if (!row) return false;
+        if (row.checked_out_at) return false;
+        const localMap = getLocalCheckoutMap();
+        if (row.id && localMap[row.id]) return false;
+        const startMs = new Date(row.checked_in_at || 0).getTime();
+        if (Number.isNaN(startMs) || startMs <= 0) return false;
+        return nowMs < startMs + getSessionDurationMs();
+    }
+
     async function checkIn(memberId, options = {}) {
         const context = await getContext();
         if (!context.branch) throw new Error("Add an active branch before recording attendance.");
@@ -778,6 +821,38 @@
             });
         }
         return data;
+    }
+
+    async function checkOut(attendanceId, options = {}) {
+        if (!attendanceId) return false;
+        const nowIso = new Date().toISOString();
+        rememberLocalCheckout(attendanceId, nowIso);
+        const context = await getContext();
+        if (checkedOutColumnSupported !== false) {
+            const { error } = await context.client
+                .from("gym_attendance")
+                .update({ checked_out_at: nowIso })
+                .eq("id", attendanceId)
+                .eq("gym_id", context.gym.id);
+            if (!error) {
+                checkedOutColumnSupported = true;
+                return true;
+            }
+            if (error.code === "42703" || error.code === "PGRST204" || /checked_out_at/i.test(String(error.message || ""))) {
+                checkedOutColumnSupported = false;
+            } else {
+                throw error;
+            }
+        }
+        if (!options.preserveHistory) {
+            const { error: delError } = await context.client
+                .from("gym_attendance")
+                .delete()
+                .eq("id", attendanceId)
+                .eq("gym_id", context.gym.id);
+            if (delError) throw delError;
+        }
+        return true;
     }
 
     async function addPayment(values) {
@@ -902,10 +977,10 @@
         return data;
     }
 
-    const methods = { getContext, loadMembers, loadGymMemberships, addStaffMember, updateStaffMembership, removeStaffMembership, createBranch, updateBranch, addMember, addLead, updateGym, updateMember, deleteMember, loadOperationalData, loadNotifications, markNotificationRead, markAllNotificationsRead, checkIn, addPayment, addExpense, addWithdrawal, savePlan, sellSubscription, recordExistingSubscriptionPayment, deleteCurrentGymAccount, updateSubscriptionStatus, formatDate };
+    const methods = { getContext, loadMembers, loadGymMemberships, addStaffMember, updateStaffMembership, removeStaffMembership, createBranch, updateBranch, addMember, addLead, updateGym, updateMember, deleteMember, loadOperationalData, loadNotifications, markNotificationRead, markAllNotificationsRead, checkIn, checkOut, isAttendanceActive, addPayment, addExpense, addWithdrawal, savePlan, sellSubscription, recordExistingSubscriptionPayment, deleteCurrentGymAccount, updateSubscriptionStatus, formatDate };
     const trackedMethods = {};
     Object.entries(methods).forEach(([name, method]) => {
-        if (name === "formatDate") {
+        if (name === "formatDate" || name === "isAttendanceActive") {
             trackedMethods[name] = method;
             return;
         }

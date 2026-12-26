@@ -7,6 +7,7 @@
         <script src="../js/live-page-gate.js"></script>
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
+        <script src="../js/button-loading.js"></script>
         <meta charset="UTF-8" />
         <title>GymOS - Attendance</title>
         <link rel="stylesheet" href="../css/variables.css" />
@@ -60,6 +61,7 @@
                             <th>Plan</th>
                             <th>Check-in</th>
                             <th>Status</th>
+                            <th id="att-session-th" data-no-translate="true">الوقت المتبقي / خروج</th>
                         </tr>
                     </thead>
                     <tbody id="attendance-table-body"></tbody>
@@ -78,22 +80,35 @@
         <script src="../js/supabase-live-data.js"></script>
         <script>
             let allAttendanceRows = [];
-            let attendanceRows = [];
+            let attendanceMembers = [];
             let currentAttendancePeriod = "today";
+            let attendanceTimerIntervalId = null;
 
             function isSameLocalDay(d1, d2) {
                 return d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth() && d1.getDate() === d2.getDate();
             }
 
+            function isAttendanceRowActive(row, nowMs = Date.now()) {
+                if (!row || row.checkedOutAt) return false;
+                if (window.GYMOS_LIVE_DATA && !(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                    if (row.rawRow && !window.GYMOS_LIVE_DATA.isAttendanceActive(row.rawRow, nowMs)) return false;
+                }
+                const expiresAtMs = window.GYMOS_SESSION_CONFIG
+                    ? window.GYMOS_SESSION_CONFIG.getExpiresAtMs(row.checkedInAt)
+                    : 0;
+                return expiresAtMs > nowMs;
+            }
+
             function getAttendanceRowsForPeriod(period) {
                 const now = new Date();
+                const nowMs = now.getTime();
                 const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
                 const sevenDaysAgo = new Date(startOfToday.getTime() - 6 * 86400000);
                 return allAttendanceRows.filter((row) => {
                     const when = row.checkedInAt instanceof Date ? row.checkedInAt : new Date(row.checkedInAt || Date.now());
-                    if (Number.isNaN(when.getTime())) return period === "all" || period === "today";
+                    if (Number.isNaN(when.getTime())) return period === "all";
+                    if (period === "today") return isSameLocalDay(when, now) && isAttendanceRowActive(row, nowMs);
                     if (period === "all") return true;
-                    if (period === "today") return isSameLocalDay(when, now);
                     if (period === "week") return when >= sevenDaysAgo;
                     if (period === "month") return when.getFullYear() === now.getFullYear() && when.getMonth() === now.getMonth();
                     return true;
@@ -133,40 +148,143 @@
             }
 
             function renderAttendance(rows) {
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const sessionTh = document.getElementById("att-session-th");
+                if (sessionTh) {
+                    sessionTh.textContent = isAr ? "الوقت المتبقي / خروج" : "Session / Check-out";
+                }
                 const tbody = document.getElementById("attendance-table-body");
                 if (!rows || !rows.length) {
                     tbody.innerHTML = window.GYM_DEMO && window.GYM_DEMO.isDemoMode()
                         ? window.GYM_DEMO.getEmptyRowHtml(
-                              5,
-                              "No attendance records logged yet.",
-                              "لا توجد سجلات حضور مسجلة بعد."
+                              6,
+                              "No active attendance records in this period.",
+                              "لا توجد سجلات حضور نشطة في هذه الفترة."
                           )
-                        : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">${window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد سجلات حضور في هذه الفترة." : "No attendance records for this period."}</td></tr>`;
+                        : `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">${isAr ? "لا توجد سجلات حضور نشطة في هذه الفترة." : "No active attendance records for this period."}</td></tr>`;
                     return;
                 }
                 const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[ch]));
+                const nowMs = Date.now();
                 tbody.innerHTML = rows
-                    .map(
-                        (r) => `
+                    .map((r) => {
+                        const isActive = isAttendanceRowActive(r, nowMs);
+                        let sessionHtml = "";
+                        if (isActive) {
+                            const expiresAtMs = window.GYMOS_SESSION_CONFIG.getExpiresAtMs(r.checkedInAt);
+                            const remainingMs = Math.max(0, expiresAtMs - nowMs);
+                            const endingClass = remainingMs <= 5000 ? " is-ending" : "";
+                            const timerLabel = window.GYMOS_SESSION_CONFIG.formatRemaining(remainingMs);
+                            sessionHtml = `
+                                <div class="session-cell" data-no-translate="true">
+                                    <span class="session-timer${endingClass}" data-expires-at="${expiresAtMs}" data-record-id="${esc(r.id || "")}">${timerLabel}</span>
+                                    <button type="button" class="btn btn-outline btn-checkout-sm" data-record-id="${esc(r.id || "")}" data-member-id="${esc(r.memberId || "")}" data-loading-label-ar="جارٍ الخروج..." data-loading-label-en="Checking out..." onclick="checkOutFromAttendance(this)">${isAr ? "تسجيل خروج" : "Check out"}</button>
+                                </div>`;
+                        } else {
+                            sessionHtml = `<span class="badge badge-yellow" data-no-translate="true">${r.checkedOutAt ? (isAr ? "تم الخروج" : "Checked out") : (isAr ? "انتهت المدة" : "Expired")}</span>`;
+                        }
+                        return `
           <tr>
             <td><strong data-no-translate="true">${esc(r.member)}</strong></td>
             <td data-no-translate="true">${esc(r.mobile)}</td>
             <td data-no-translate="true">${esc(r.plan)}</td>
             <td data-no-translate="true">${esc(r.checkin)}</td>
             <td>${renderStatusBadge(r.status)}</td>
+            <td>${sessionHtml}</td>
           </tr>
-        `
-                    )
+        `;
+                    })
                     .join("");
+            }
+
+            function refreshAttendanceView() {
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const activeTodayRows = getAttendanceRowsForPeriod("today");
+                const stats = document.querySelectorAll(".stat-card");
+                const presentCount = activeTodayRows.filter((r) => r.status === "Present" || r.status === "Exception").length;
+                const lateCount = activeTodayRows.filter((r) => r.status === "Late").length;
+                const explicitAbsentCount = activeTodayRows.filter((r) => r.status === "Absent").length;
+                const absentCount = explicitAbsentCount > 0 ? explicitAbsentCount : Math.max(0, attendanceMembers.length - presentCount);
+
+                if (stats.length >= 3) {
+                    stats[0].querySelector(".stat-value").textContent = String(presentCount);
+                    stats[0].querySelector(".stat-sub").setAttribute("data-no-translate", "true");
+                    stats[0].querySelector(".stat-sub").textContent = isAr
+                        ? `من ${attendanceMembers.length} عضو`
+                        : `of ${attendanceMembers.length} members`;
+                    stats[1].querySelector(".stat-value").textContent = String(lateCount);
+                    stats[2].querySelector(".stat-value").textContent = String(absentCount);
+                }
+
+                const filtered = getAttendanceRowsForPeriod(currentAttendancePeriod);
+                updateAttendanceFooter(filtered);
+                renderAttendance(filtered);
+                startAttendanceCountdownLoop();
+            }
+
+            function startAttendanceCountdownLoop() {
+                if (attendanceTimerIntervalId) return;
+                attendanceTimerIntervalId = setInterval(() => {
+                    const badges = document.querySelectorAll("#attendance-table-body .session-timer[data-expires-at]");
+                    if (!badges.length) return;
+                    const nowMs = Date.now();
+                    let expiredAny = false;
+                    badges.forEach((badge) => {
+                        const expiresAtMs = Number(badge.dataset.expiresAt || 0);
+                        const remainingMs = expiresAtMs - nowMs;
+                        if (remainingMs <= 0) {
+                            expiredAny = true;
+                            const recId = badge.dataset.recordId;
+                            if (recId) {
+                                const target = allAttendanceRows.find((row) => row.id === recId);
+                                if (target && !target.checkedOutAt) {
+                                    target.checkedOutAt = new Date().toISOString();
+                                }
+                                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && window.GYM_ATTENDANCE_STORE) {
+                                    window.GYM_ATTENDANCE_STORE.checkOut(recId, target?.memberId || "");
+                                } else if (window.GYMOS_LIVE_DATA && typeof window.GYMOS_LIVE_DATA.checkOut === "function") {
+                                    window.GYMOS_LIVE_DATA.checkOut(recId, { preserveHistory: true }).catch(() => {});
+                                }
+                            }
+                            return;
+                        }
+                        badge.textContent = window.GYMOS_SESSION_CONFIG.formatRemaining(remainingMs);
+                        badge.classList.toggle("is-ending", remainingMs <= 5000);
+                    });
+                    if (expiredAny) {
+                        refreshAttendanceView();
+                    }
+                }, 1000);
+            }
+
+            async function checkOutFromAttendance(buttonEl) {
+                const recordId = buttonEl?.dataset?.recordId || "";
+                const memberId = buttonEl?.dataset?.memberId || "";
+                const runAction = async () => {
+                    const nowIso = new Date().toISOString();
+                    if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && window.GYM_ATTENDANCE_STORE) {
+                        window.GYM_ATTENDANCE_STORE.checkOut(recordId, memberId);
+                        allAttendanceRows = allAttendanceRows.map((row) =>
+                            row.id === recordId ? { ...row, checkedOutAt: nowIso } : row
+                        );
+                    } else if (window.GYMOS_LIVE_DATA && typeof window.GYMOS_LIVE_DATA.checkOut === "function") {
+                        await window.GYMOS_LIVE_DATA.checkOut(recordId);
+                        allAttendanceRows = allAttendanceRows.filter((row) => row.id !== recordId);
+                    }
+                    refreshAttendanceView();
+                };
+                if (typeof window.runButtonActionWithLoading === "function" && buttonEl) {
+                    await window.runButtonActionWithLoading(buttonEl, runAction);
+                } else {
+                    await runAction();
+                }
             }
 
             function filterAttendance(btn, period = "today") {
                 document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
                 if (btn) btn.classList.add("active");
                 currentAttendancePeriod = period || "today";
-                const filtered = getAttendanceRowsForPeriod(currentAttendancePeriod);
-                updateAttendanceFooter(filtered);
-                renderAttendance(filtered);
+                refreshAttendanceView();
             }
 
             async function loadAttendancePage() {
@@ -176,11 +294,10 @@
                     return;
                 }
 
-                let members;
                 if (isDemo) {
                     const demoRows = window.GYM_ATTENDANCE_STORE ? window.GYM_ATTENDANCE_STORE.getAttendance() : [];
                     allAttendanceRows = demoRows.map((row) => ({ ...row, checkedInAt: row.checkedInAt ? new Date(row.checkedInAt) : new Date() }));
-                    members = window.GYM_ATTENDANCE_STORE ? window.GYM_ATTENDANCE_STORE.getMembers() : MOCK_DATA.members || [];
+                    attendanceMembers = window.GYM_ATTENDANCE_STORE ? window.GYM_ATTENDANCE_STORE.getMembers() : MOCK_DATA.members || [];
                 } else {
                     try {
                         const [operational, memberResult] = await Promise.all([
@@ -190,8 +307,8 @@
                         const { attendance, subscriptions, plans } = operational;
                         const subtitle = document.querySelector(".page-header p");
                         if (subtitle) subtitle.textContent = `${window.GYM_I18N?.getLanguage() === "ar" ? "سجل الحضور اليومي" : "Daily gym check-in log"} · ${operational.context.branch?.name || "—"}`;
-                        members = memberResult.members;
-                        const memberByUuid = Object.fromEntries(members.map((member) => [member.dbId, member]));
+                        attendanceMembers = memberResult.members;
+                        const memberByUuid = Object.fromEntries(attendanceMembers.map((member) => [member.dbId, member]));
                         const planById = Object.fromEntries(plans.map((p) => [p.id, p.name]));
                         const subByMember = {};
                         subscriptions.forEach((s) => {
@@ -204,41 +321,25 @@
                             const sub = subByMember[entry.member_id];
                             const planName = (sub && planById[sub.plan_id]) || member?.plan || "—";
                             return {
+                                id: entry.id,
+                                memberId: member?.id || "",
                                 member: member?.name || "—",
                                 mobile: member?.phone || "—",
                                 plan: planName,
                                 checkin: `${when.toLocaleDateString(locale, { day: "numeric", month: "short" })} · ${when.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}`,
                                 status: entry.is_exception ? "Exception" : "Present",
-                                checkedInAt: when
+                                checkedInAt: when,
+                                checkedOutAt: entry.checked_out_at || null,
+                                rawRow: entry
                             };
                         });
                     } catch (error) {
                         console.error("Could not load real attendance records.", error);
-                        members = [];
+                        attendanceMembers = [];
                         allAttendanceRows = [];
                     }
                 }
-                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
-                attendanceRows = getAttendanceRowsForPeriod("today");
-                const stats = document.querySelectorAll(".stat-card");
-                const presentCount = attendanceRows.filter((r) => r.status === "Present" || r.status === "Exception").length;
-                const lateCount = attendanceRows.filter((r) => r.status === "Late").length;
-                const explicitAbsentCount = attendanceRows.filter((r) => r.status === "Absent").length;
-                const absentCount = explicitAbsentCount > 0 ? explicitAbsentCount : Math.max(0, members.length - presentCount);
-
-                if (stats.length >= 3) {
-                    stats[0].querySelector(".stat-value").textContent = String(presentCount);
-                    stats[0].querySelector(".stat-sub").setAttribute("data-no-translate", "true");
-                    stats[0].querySelector(".stat-sub").textContent = isAr
-                        ? `من ${members.length} عضو`
-                        : `of ${members.length} members`;
-                    stats[1].querySelector(".stat-value").textContent = String(lateCount);
-                    stats[2].querySelector(".stat-value").textContent = String(absentCount);
-                }
-
-                const filtered = getAttendanceRowsForPeriod(currentAttendancePeriod);
-                updateAttendanceFooter(filtered);
-                renderAttendance(filtered);
+                refreshAttendanceView();
             }
 
             document.addEventListener("DOMContentLoaded", loadAttendancePage);

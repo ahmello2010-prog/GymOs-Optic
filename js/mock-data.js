@@ -518,6 +518,26 @@ if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
     DEFAULT_NORMAL_ATTENDANCE.length = 0;
 }
 
+window.GYMOS_SESSION_CONFIG = window.GYMOS_SESSION_CONFIG || {
+    // Testing duration: 20 seconds (change to 120 * 60 * 1000 for 2 hours / 120 minutes)
+    durationMs: 20 * 1000,
+    getExpiresAtMs(checkedInAt) {
+        const startMs = checkedInAt instanceof Date ? checkedInAt.getTime() : new Date(checkedInAt || 0).getTime();
+        if (Number.isNaN(startMs) || startMs <= 0) return 0;
+        return startMs + this.durationMs;
+    },
+    formatRemaining(remainingMs) {
+        const totalSec = Math.max(0, Math.ceil(Number(remainingMs || 0) / 1000));
+        const hrs = Math.floor(totalSec / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+        if (this.durationMs >= 3600000 || hrs > 0) {
+            return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+        }
+        return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+};
+
 function formatCurrentCheckinTime() {
     if (window.GYM_DEMO && typeof window.GYM_DEMO.formatTimeNow === "function") {
         return window.GYM_DEMO.formatTimeNow();
@@ -533,6 +553,13 @@ function formatCurrentCheckinDate() {
 }
 
 window.GYM_ATTENDANCE_STORE = {
+    isSessionActive(record, nowMs = Date.now()) {
+        if (!record || record.checkedOutAt) return false;
+        const expiresAtMs = window.GYMOS_SESSION_CONFIG.getExpiresAtMs(record.checkedInAt);
+        if (!expiresAtMs) return false;
+        return nowMs < expiresAtMs;
+    },
+
     getMembers() {
         if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
             const ws = window.GYM_DEMO.getActiveWorkspace();
@@ -570,20 +597,22 @@ window.GYM_ATTENDANCE_STORE = {
     },
 
     getCheckins() {
+        const nowMs = Date.now();
         if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
             const ws = window.GYM_DEMO.getActiveWorkspace();
-            return ws && Array.isArray(ws.checkins) ? ws.checkins.slice() : [];
+            const list = ws && Array.isArray(ws.checkins) ? ws.checkins : [];
+            return list.filter((rec) => this.isSessionActive(rec, nowMs));
         }
         try {
             const raw = localStorage.getItem(NORMAL_CHECKINS_STORAGE_KEY);
             if (raw) {
                 const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) return parsed;
+                if (Array.isArray(parsed)) return parsed.filter((rec) => this.isSessionActive(rec, nowMs));
             }
         } catch (_err) {
             // Fallback to defaults
         }
-        return DEFAULT_NORMAL_CHECKINS.map((c) => ({ ...c }));
+        return DEFAULT_NORMAL_CHECKINS.map((c) => ({ ...c })).filter((rec) => this.isSessionActive(rec, nowMs));
     },
 
     getAttendance() {
@@ -618,14 +647,19 @@ window.GYM_ATTENDANCE_STORE = {
         const opts = options || {};
         const method = opts.method || "QR";
         const isException = Boolean(opts.isException);
+        const nowIso = new Date().toISOString();
+        const recordId = `ATT-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
         const nowTime = formatCurrentCheckinTime();
         const todayShort = formatCurrentCheckinDate();
         const staffName = this.getCurrentStaffDisplay();
 
         const checkinRecord = {
+            id: recordId,
             memberId: member.id,
             memberName: member.name,
             date: todayShort,
+            checkedInAt: nowIso,
+            checkedOutAt: null,
             time: nowTime,
             method,
             branch: member.branch || "Branch 1",
@@ -636,12 +670,15 @@ window.GYM_ATTENDANCE_STORE = {
         };
 
         const attendanceRecord = {
+            id: recordId,
             memberId: member.id,
             member: member.name,
             mobile: member.phone || "—",
             plan: member.plan || "None",
             checkin: nowTime,
             date: todayShort,
+            checkedInAt: nowIso,
+            checkedOutAt: null,
             method,
             confirmedBy: staffName,
             status: isException ? "Exception" : "Present"
@@ -680,6 +717,43 @@ window.GYM_ATTENDANCE_STORE = {
         }
         MOCK_DATA.members = members;
         return { checkinRecord, attendanceRecord };
+    },
+
+    checkOut(recordId, memberId) {
+        const nowIso = new Date().toISOString();
+        const matchRow = (row) => {
+            if (!row) return false;
+            if (recordId && row.id) return row.id === recordId;
+            return Boolean(memberId && row.memberId === memberId && !row.checkedOutAt);
+        };
+        if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+            window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                if (Array.isArray(ws.checkins)) {
+                    ws.checkins = ws.checkins.filter((row) => !matchRow(row));
+                }
+                if (Array.isArray(ws.attendance)) {
+                    ws.attendance = ws.attendance.map((row) => (matchRow(row) ? { ...row, checkedOutAt: nowIso } : row));
+                }
+            });
+            return true;
+        }
+
+        try {
+            const rawCheckins = JSON.parse(localStorage.getItem(NORMAL_CHECKINS_STORAGE_KEY) || "[]");
+            if (Array.isArray(rawCheckins)) {
+                localStorage.setItem(NORMAL_CHECKINS_STORAGE_KEY, JSON.stringify(rawCheckins.filter((row) => !matchRow(row))));
+            }
+            const rawAtt = JSON.parse(localStorage.getItem(NORMAL_ATTENDANCE_STORAGE_KEY) || "[]");
+            if (Array.isArray(rawAtt)) {
+                localStorage.setItem(
+                    NORMAL_ATTENDANCE_STORAGE_KEY,
+                    JSON.stringify(rawAtt.map((row) => (matchRow(row) ? { ...row, checkedOutAt: nowIso } : row)))
+                );
+            }
+        } catch (_err) {
+            // Ignore storage errors
+        }
+        return true;
     }
 };
 
