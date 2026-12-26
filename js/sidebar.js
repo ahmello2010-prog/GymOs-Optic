@@ -1,6 +1,7 @@
 // رسم القائمة الجانبية الموحدة وتطبيق صلاحيات العرض
 let liveSidebarHydrated = false;
 let liveSidebarPromise = null;
+let liveRoleProfile = null;
 
 function renderSidebar() {
     const sidebarEl = document.getElementById("app-sidebar");
@@ -16,7 +17,7 @@ function renderSidebar() {
 
     // In Demo Mode, missing staff IDs are immediately invalidated.
     // In Live Mode, Supabase membership is hydrated asynchronously via hydrateLiveSidebar().
-    let currentUser = rolesMap[savedRoleId];
+    let currentUser = (!isDemo && liveSidebarHydrated && liveRoleProfile) ? liveRoleProfile : rolesMap[savedRoleId];
     if (!currentUser) {
         if (isDemo) {
             if (savedRoleId && savedRoleId !== "OWN-01") {
@@ -30,7 +31,7 @@ function renderSidebar() {
             }
             currentUser = rolesMap["OWN-01"] || Object.values(rolesMap)[0];
         } else if (liveSidebarHydrated) {
-            currentUser = rolesMap["OWN-01"] || Object.values(rolesMap)[0];
+            currentUser = liveRoleProfile || rolesMap["OWN-01"] || Object.values(rolesMap)[0];
         } else {
             currentUser = {
                 id: savedRoleId,
@@ -270,21 +271,22 @@ async function hydrateLiveSidebar(forceRefresh = false) {
             const roleId = membership.role === "owner" ? "OWN-01" : membership.staff_code || membership.user_id;
             const roleAccess = {
                 manager: ["Members", "Leads", "Subscriptions", "Payments", "Check-in", "Attendance", "Renewals", "Reports", "Expenses", "Withdrawals", "Salaries", "Staff & access"],
-                reception: ["Members", "Leads", "Subscriptions", "Payments", "Check-in", "Renewals"],
+                reception: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"],
                 accountant: ["Payments", "Reports", "Expenses", "Withdrawals", "Salaries"],
                 trainer: ["My classes", "Members", "Check-in"]
             };
+            liveRoleProfile = {
+                id: roleId,
+                name: displayUserName,
+                role: membership.role === "reception" ? "Receptionist" : membership.role,
+                title: `${roleId} · ${membership.role}`,
+                avatar: window.GYM_I18N?.getInitials(displayUserName) || "U",
+                roleKey: membership.role,
+                access: membership.role === "owner" ? undefined : (roleAccess[membership.role] || [])
+            };
             if (typeof MOCK_DATA !== "undefined") {
                 MOCK_DATA.roles = MOCK_DATA.roles || {};
-                MOCK_DATA.roles[roleId] = {
-                    id: roleId,
-                    name: displayUserName,
-                    role: membership.role === "reception" ? "Receptionist" : membership.role,
-                    title: `${roleId} · ${membership.role}`,
-                    avatar: window.GYM_I18N?.getInitials(displayUserName) || "U",
-                    roleKey: membership.role,
-                    access: membership.role === "owner" ? undefined : (roleAccess[membership.role] || [])
-                };
+                MOCK_DATA.roles[roleId] = liveRoleProfile;
                 try { localStorage.setItem("gym_user_role", roleId); } catch (_err) { /* storage may be disabled */ }
             }
             liveSidebarHydrated = true;

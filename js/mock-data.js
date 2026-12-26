@@ -406,7 +406,9 @@ window.GYM_STAFF_STORE = {
             MOCK_DATA.plans = demoWorkspace && Array.isArray(demoWorkspace.plans) ? demoWorkspace.plans.slice() : [];
             MOCK_DATA.payments = demoWorkspace ? demoWorkspace.payments.slice() : [];
         } else {
-            MOCK_DATA.roles = { "OWN-01": { id: "OWN-01", name: "Owner", title: "Owner", avatar: "O", roleKey: "owner" } };
+            if (!MOCK_DATA.roles || typeof MOCK_DATA.roles !== "object" || Object.keys(MOCK_DATA.roles).length === 0) {
+                MOCK_DATA.roles = { "OWN-01": { id: "OWN-01", name: "Owner", title: "Owner", avatar: "O", roleKey: "owner" } };
+            }
             if (window.GYM_PLANS_STORE) {
                 MOCK_DATA.plans = window.GYM_PLANS_STORE.getPlans();
             }
