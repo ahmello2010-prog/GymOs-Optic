@@ -459,12 +459,13 @@
 
                         <div class="form-grid-2">
                             <div class="form-group">
-                                <label class="form-label">Full Name *</label>
+                                <label class="form-label" id="new-name-label" data-no-translate="true">الاسم الثلاثي *</label>
                                 <input
                                     type="text"
                                     id="new-name"
                                     class="form-control"
-                                    placeholder="e.g. Ahmed Samy"
+                                    data-triple-name="true"
+                                    placeholder="مثال: أحمد محمد علي"
                                     required />
                             </div>
                             <div class="form-group">
@@ -481,7 +482,7 @@
                         <div class="form-grid-2">
                             <div class="form-group">
                                 <label class="form-label">Date of Birth</label>
-                                <input type="text" id="new-dob" class="form-control" placeholder="DD MM YYYY" />
+                                <input type="date" id="new-dob" class="form-control" max="2099-12-31" />
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Gender</label>
@@ -503,23 +504,25 @@
                                 style="background: var(--bg-main)" />
                         </div>
 
-                        <span class="form-label" style="margin-top: 4px; margin-bottom: 8px">EMERGENCY CONTACT</span>
+                        <span class="form-label" id="new-emergency-section-label" data-no-translate="true" style="margin-top: 4px; margin-bottom: 8px">جهة اتصال الطوارئ (اختياري)</span>
                         <div class="form-grid-2">
                             <div class="form-group">
-                                <label class="form-label">Name</label>
+                                <label class="form-label" id="new-emergency-name-label" data-no-translate="true">الاسم (اختياري)</label>
                                 <input
                                     type="text"
                                     id="new-emergency-name"
                                     class="form-control"
-                                    placeholder="Full name" />
+                                    data-no-translate="true"
+                                    placeholder="اسم شخص للطوارئ — اختياري" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label">Phone</label>
+                                <label class="form-label" id="new-emergency-phone-label" data-no-translate="true">الهاتف (اختياري)</label>
                                 <input
                                     type="text"
                                     id="new-emergency-phone"
                                     class="form-control"
-                                    placeholder="01X XXXX XXXX" />
+                                    data-no-translate="true"
+                                    placeholder="01X XXXX XXXX (اختياري)" />
                             </div>
                         </div>
 
@@ -668,6 +671,7 @@
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../js/supabase-client.js"></script>
         <script src="../js/supabase-live-data.js"></script>
+        <script src="../js/qrcode-browser.js"></script>
         <script src="../js/member-qr.js"></script>
         <script>
             function switchMembersTab(btn, panelId) {
@@ -1016,13 +1020,49 @@
                 return !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
             }
 
+            function isTripleName(rawName) {
+                const words = String(rawName || "")
+                    .trim()
+                    .split(/\s+/)
+                    .filter(Boolean);
+                return words.length >= 3 && words.every((w) => w.length >= 2);
+            }
+
             function syncNewMemberQrUi() {
                 const isAr = isMembersArabic();
+                const nameLabel = document.getElementById("new-name-label");
+                const nameInput = document.getElementById("new-name");
+                const emSectionLabel = document.getElementById("new-emergency-section-label");
+                const emNameLabel = document.getElementById("new-emergency-name-label");
+                const emNameInput = document.getElementById("new-emergency-name");
+                const emPhoneLabel = document.getElementById("new-emergency-phone-label");
+                const emPhoneInput = document.getElementById("new-emergency-phone");
                 const genBtn = document.getElementById("generate-member-qr-btn");
                 const submitBtn = document.getElementById("add-member-submit-btn");
                 const hintEl = document.getElementById("member-qr-required-hint");
                 const placeholderEl = document.getElementById("member-qr-placeholder");
 
+                if (nameLabel) {
+                    nameLabel.textContent = isAr ? "الاسم الثلاثي *" : "Full Name (3 parts) *";
+                }
+                if (nameInput) {
+                    nameInput.placeholder = isAr ? "مثال: أحمد محمد علي" : "e.g. Ahmed Mohamed Ali";
+                }
+                if (emSectionLabel) {
+                    emSectionLabel.textContent = isAr ? "جهة اتصال الطوارئ (اختياري)" : "EMERGENCY CONTACT (OPTIONAL)";
+                }
+                if (emNameLabel) {
+                    emNameLabel.textContent = isAr ? "الاسم (اختياري)" : "Name (Optional)";
+                }
+                if (emNameInput) {
+                    emNameInput.placeholder = isAr ? "اسم شخص للطوارئ — اختياري" : "Emergency contact name (optional)";
+                }
+                if (emPhoneLabel) {
+                    emPhoneLabel.textContent = isAr ? "الهاتف (اختياري)" : "Phone (Optional)";
+                }
+                if (emPhoneInput) {
+                    emPhoneInput.placeholder = isAr ? "01X XXXX XXXX (اختياري)" : "01X XXXX XXXX (optional)";
+                }
                 if (genBtn) {
                     genBtn.textContent = generatedQrState
                         ? (isAr ? "إعادة توليد QR Code للعميل" : "Regenerate Member QR Code")
@@ -1034,7 +1074,7 @@
                         : "Member QR Code (with profile details & photo) will appear here";
                 }
                 if (submitBtn) {
-                    const ready = Boolean(generatedQrState);
+                    const ready = Boolean(generatedQrState) && isTripleName(nameInput?.value);
                     submitBtn.disabled = !ready;
                     submitBtn.style.opacity = ready ? "" : "0.55";
                     submitBtn.style.cursor = ready ? "" : "not-allowed";
@@ -1048,8 +1088,8 @@
                     } else {
                         hintEl.style.color = "var(--yellow-text)";
                         hintEl.textContent = isAr
-                            ? "خطوة إجبارية: يجب الضغط على زر «توليد QR Code للعميل» قبل إتمام إضافة العضو."
-                            : 'Required step: Click "Generate Member QR Code" before adding the member.';
+                            ? "خطوة إجبارية: أدخل الاسم الثلاثي كاملًا ثم اضغط على زر «توليد QR Code للعميل» قبل إتمام إضافة العضو."
+                            : 'Required step: Enter the full 3-part name and click "Generate Member QR Code" before adding the member.';
                     }
                 }
             }
@@ -1076,7 +1116,17 @@
 
             function resetNewMemberForm() {
                 const form = document.querySelector("#view-add-member form");
-                if (form) form.reset();
+                if (form) {
+                    form.reset();
+                    form.querySelectorAll(".gym-field-error").forEach((el) => {
+                        el.textContent = "";
+                        el.hidden = true;
+                    });
+                    form.querySelectorAll("[aria-invalid]").forEach((el) => {
+                        el.setAttribute("aria-invalid", "false");
+                        el.removeAttribute("aria-describedby");
+                    });
+                }
                 resetNewMemberQr(false);
             }
 
@@ -1090,16 +1140,16 @@
                 const genBtn = document.getElementById("generate-member-qr-btn");
                 const boxEl = document.getElementById("member-qr-box");
 
-                const name = String(nameInput?.value || "").trim();
+                const name = String(nameInput?.value || "").trim().replace(/\s+/g, " ");
                 const phone = String(phoneInput?.value || "").trim();
                 const branch = String(branchInput?.value || "Branch 1").trim();
 
-                if (!name || name.length < 2) {
+                if (!isTripleName(name)) {
                     if (hintEl) {
                         hintEl.style.color = "var(--red-text)";
                         hintEl.textContent = isAr
-                            ? "أدخل اسم العضو بالكامل أولًا ثم اضغط على توليد QR Code للعميل."
-                            : "Enter the member's full name first before generating the QR code.";
+                            ? "شرط أساسي: يجب إدخال الاسم الثلاثي كاملًا (3 أسماء على الأقل) قبل توليد QR Code للعميل."
+                            : "Required: Enter the full 3-part name (at least 3 words) before generating the QR code.";
                     }
                     nameInput?.focus();
                     return;
@@ -1165,13 +1215,31 @@
                             : "Could not generate QR code. Please try again.";
                     }
                 } finally {
-                    if (genBtn) genBtn.disabled = false;
+                    if (genBtn) {
+                        genBtn.disabled = false;
+                        genBtn.textContent = generatedQrState
+                            ? (isAr ? "إعادة توليد QR Code للعميل" : "Regenerate Member QR Code")
+                            : (isAr ? "توليد QR Code للعميل" : "Generate Member QR Code");
+                    }
                 }
             }
 
             async function saveNewMember(e) {
                 e.preventDefault();
                 const isAr = isMembersArabic();
+                const nameInput = document.getElementById("new-name");
+                const cleanName = String(nameInput?.value || "").trim().replace(/\s+/g, " ");
+                if (!isTripleName(cleanName)) {
+                    const hintEl = document.getElementById("member-qr-required-hint");
+                    if (hintEl) {
+                        hintEl.style.color = "var(--red-text)";
+                        hintEl.textContent = isAr
+                            ? "شرط أساسي: لا يمكن إتمام العملية قبل إدخال الاسم الثلاثي كاملًا."
+                            : "Required: Cannot complete registration without a full 3-part name.";
+                    }
+                    nameInput?.focus();
+                    return;
+                }
                 if (!generatedQrState || !generatedQrState.qrToken) {
                     const hintEl = document.getElementById("member-qr-required-hint");
                     if (hintEl) {
@@ -1189,14 +1257,17 @@
                 const qrSnapshot = { ...generatedQrState };
                 const photoSnapshot = pendingMemberPhotoDataUrl || qrSnapshot.photoDataUrl || "";
                 const memberValues = {
-                    name: document.getElementById("new-name").value.trim(),
+                    name: cleanName,
                     phone: document.getElementById("new-phone").value.trim(),
                     dob: (document.getElementById("new-dob").value || "").trim(),
                     gender: document.getElementById("new-gender").value || "",
                     emergencyName: emName,
                     emergencyPhone: emPhone,
                     notes: (document.getElementById("new-notes").value || "").trim(),
-                    qrToken: qrSnapshot.qrToken
+                    qrToken: qrSnapshot.qrToken,
+                    qrPayload: qrSnapshot.qrPayload,
+                    qrDataUrl: qrSnapshot.qrDataUrl,
+                    photoDataUrl: photoSnapshot
                 };
 
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
@@ -1258,9 +1329,9 @@
                             : "Could not save the member to the database. Check that you are signed in and have an active branch.");
                     } finally {
                         if (submit) {
-                            submit.disabled = !generatedQrState;
                             submit.textContent = previousText;
                         }
+                        syncNewMemberQrUi();
                     }
                     return;
                 }

@@ -28,6 +28,14 @@
         if (validity?.rangeUnderflow || validity?.rangeOverflow || validity?.stepMismatch || validity?.patternMismatch || validity?.typeMismatch) {
             return ar ? "القيمة المدخلة غير صالحة." : "The entered value is invalid.";
         }
+        if (field.dataset.tripleName === "true") {
+            const words = trimmed.split(/\s+/).filter(Boolean);
+            if (words.length < 3 || words.some((w) => w.length < 2)) {
+                return ar
+                    ? "يرجى إدخال الاسم الثلاثي كاملًا (3 أسماء على الأقل)."
+                    : "Please enter the full three-part name (at least 3 words).";
+            }
+        }
         if (field.maxLength >= 0 && value.length > field.maxLength) return ar ? `الحد الأقصى ${field.maxLength} حرفًا.` : `Use ${field.maxLength} characters or fewer.`;
         if (field.minLength > 0 && trimmed.length < field.minLength) return ar ? `أدخل ${field.minLength} أحرف على الأقل.` : `Enter at least ${field.minLength} characters.`;
         return "";

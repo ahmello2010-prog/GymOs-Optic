@@ -73,8 +73,69 @@
             emergencyPhone: row.emergency_contact_phone || "",
             notes: row.notes || "",
             qrToken: row.qr_token,
+            qrPayload: row.qr_payload || "",
+            qrDataUrl: row.qr_data_url || "",
+            photoDataUrl: row.photo_url || "",
             subscriptions: []
         };
+    }
+
+    let memberQrColumnsSupported = null;
+    function normalizeIsoDate(value) {
+        const clean = String(value || "").trim();
+        if (!clean) return null;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+        const parsed = new Date(clean);
+        if (Number.isNaN(parsed.getTime())) return null;
+        return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(parsed.getDate()).padStart(2, "0")}`;
+    }
+
+    async function enrichMembersQrColumns(context, rows) {
+        if (!rows.length || memberQrColumnsSupported === false) return rows;
+        try {
+            const { data, error } = await context.client
+                .from("members")
+                .select("id, qr_payload, qr_data_url, photo_url")
+                .eq("gym_id", context.gym.id)
+                .eq("branch_id", context.branch.id);
+            if (error) {
+                if (error.code === "42703" || error.code === "PGRST204" || /qr_payload|qr_data_url|photo_url/i.test(String(error.message || ""))) {
+                    memberQrColumnsSupported = false;
+                }
+                return rows;
+            }
+            memberQrColumnsSupported = true;
+            const byId = Object.fromEntries((data || []).map((item) => [item.id, item]));
+            return rows.map((row) => (byId[row.id] ? { ...row, ...byId[row.id] } : row));
+        } catch (_ignored) {
+            return rows;
+        }
+    }
+
+    async function saveOptionalMemberQrFields(context, memberId, values) {
+        if (memberQrColumnsSupported === false) return {};
+        const patch = {};
+        if (values.qrPayload) patch.qr_payload = String(values.qrPayload);
+        if (values.qrDataUrl) patch.qr_data_url = String(values.qrDataUrl);
+        if (values.photoDataUrl !== undefined) patch.photo_url = values.photoDataUrl ? String(values.photoDataUrl) : null;
+        if (!Object.keys(patch).length) return {};
+        try {
+            const { error } = await context.client
+                .from("members")
+                .update(patch)
+                .eq("gym_id", context.gym.id)
+                .eq("id", memberId);
+            if (error) {
+                if (error.code === "42703" || error.code === "PGRST204" || /qr_payload|qr_data_url|photo_url/i.test(String(error.message || ""))) {
+                    memberQrColumnsSupported = false;
+                }
+                return {};
+            }
+            memberQrColumnsSupported = true;
+            return patch;
+        } catch (_ignored) {
+            return {};
+        }
     }
 
     const ARCHIVED_MEMBER_PREFIX = "[ARCHIVED_BY_STAFF]";
@@ -284,7 +345,8 @@
 
         const branchNames = Object.fromEntries(context.branches.map((branch) => [branch.id, branch.name]));
         const visibleRows = (data || []).filter((row) => !isArchivedMemberRow(row));
-        return { context, members: visibleRows.map((row) => mapMember(row, branchNames)) };
+        const enrichedRows = await enrichMembersQrColumns(context, visibleRows);
+        return { context, members: enrichedRows.map((row) => mapMember(row, branchNames)) };
     }
 
     async function loadGymMemberships() {
@@ -466,7 +528,7 @@
             full_name: String(values.name || "").trim(),
             phone: String(values.phone || "").trim(),
             email: String(values.email || "").trim() || null,
-            date_of_birth: values.dob || null,
+            date_of_birth: normalizeIsoDate(values.dob),
             gender: values.gender || null,
             emergency_contact_name: String(values.emergencyName || "").trim() || null,
             emergency_contact_phone: String(values.emergencyPhone || "").trim() || null,
@@ -475,6 +537,8 @@
         };
         if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(values.qrToken || ""))) {
             insertPayload.qr_token = String(values.qrToken).trim();
+        } else if (window.GYMOS_QR && typeof window.GYMOS_QR.generateUuid === "function") {
+            insertPayload.qr_token = window.GYMOS_QR.generateUuid();
         }
 
         const { data, error } = await context.client
@@ -483,6 +547,19 @@
             .select("id, gym_id, branch_id, member_code, qr_token, full_name, phone, email, date_of_birth, gender, emergency_contact_name, emergency_contact_phone, notes, status, created_at")
             .single();
         if (error) throw error;
+
+        const savedQrPatch = await saveOptionalMemberQrFields(context, data.id, {
+            qrPayload: values.qrPayload || (window.GYMOS_QR ? window.GYMOS_QR.buildQrPayload({
+                qrToken: data.qr_token,
+                id: data.member_code,
+                name: data.full_name,
+                phone: data.phone,
+                branch: context.branch?.name,
+                hasPhoto: Boolean(values.photoDataUrl)
+            }) : ""),
+            qrDataUrl: values.qrDataUrl || "",
+            photoDataUrl: values.photoDataUrl || ""
+        });
 
         const { role, actorName, actorCode } = getActorDisplay(context);
         if (role !== "owner") {
@@ -497,15 +574,16 @@
         }
 
         const branchNames = Object.fromEntries(context.branches.map((branch) => [branch.id, branch.name]));
-        return mapMember(data, branchNames);
+        return mapMember({ ...data, ...savedQrPatch }, branchNames);
     }
 
     async function updateMember(memberId, values) {
         const context = await getContext();
-        const { data, error } = await context.client.from("members").update({ full_name: String(values.name || "").trim(), phone: String(values.phone || "").trim(), email: String(values.email || "").trim() || null, date_of_birth: values.dob || null, gender: values.gender || null, emergency_contact_name: String(values.emergencyName || "").trim() || null, emergency_contact_phone: String(values.emergencyPhone || "").trim() || null, notes: String(values.notes || "").trim() }).eq("gym_id", context.gym.id).eq("id", memberId).select("id, gym_id, branch_id, member_code, qr_token, full_name, phone, email, date_of_birth, gender, emergency_contact_name, emergency_contact_phone, notes, status, created_at").single();
+        const { data, error } = await context.client.from("members").update({ full_name: String(values.name || "").trim(), phone: String(values.phone || "").trim(), email: String(values.email || "").trim() || null, date_of_birth: normalizeIsoDate(values.dob), gender: values.gender || null, emergency_contact_name: String(values.emergencyName || "").trim() || null, emergency_contact_phone: String(values.emergencyPhone || "").trim() || null, notes: String(values.notes || "").trim() }).eq("gym_id", context.gym.id).eq("id", memberId).select("id, gym_id, branch_id, member_code, qr_token, full_name, phone, email, date_of_birth, gender, emergency_contact_name, emergency_contact_phone, notes, status, created_at").single();
         if (error) throw error;
+        const savedQrPatch = await saveOptionalMemberQrFields(context, memberId, values);
         const branchNames = Object.fromEntries(context.branches.map((branch) => [branch.id, branch.name]));
-        return mapMember(data, branchNames);
+        return mapMember({ ...data, ...savedQrPatch }, branchNames);
     }
 
     async function updateGym(values) {

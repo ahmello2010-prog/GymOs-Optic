@@ -7,8 +7,10 @@
 
     const LIVE_STORE_KEY = "gymos_member_qr_store_v1";
     const DEMO_STORE_KEY = "gymos_demo_member_qr_store_v1";
+    const LOCAL_QRCODE_LIB_SRC = "../js/qrcode-browser.js";
     const QRCODE_JS_CDN = "https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js";
 
+    let localQrCodePromise = null;
     let qrcodeJsPromise = null;
 
     function isDemo() {
@@ -104,6 +106,62 @@
         return JSON.stringify(payload);
     }
 
+    function resolveLocalQrScriptSrc() {
+        const current = document.querySelector('script[src*="member-qr.js"]');
+        if (current && current.src) {
+            try {
+                return new URL("qrcode-browser.js", current.src).href;
+            } catch (_err) {
+                // Fall through
+            }
+        }
+        return LOCAL_QRCODE_LIB_SRC;
+    }
+
+    function loadLocalQrCodeLib() {
+        if (window.GYMOS_QRCODE_LIB && typeof window.GYMOS_QRCODE_LIB.toDataURL === "function") {
+            return Promise.resolve(window.GYMOS_QRCODE_LIB);
+        }
+        if (localQrCodePromise) return localQrCodePromise;
+
+        localQrCodePromise = new Promise((resolve) => {
+            const script = document.createElement("script");
+            script.src = resolveLocalQrScriptSrc();
+            script.async = true;
+            script.onload = () => resolve(window.GYMOS_QRCODE_LIB || null);
+            script.onerror = () => resolve(null);
+            (document.head || document.documentElement).appendChild(script);
+        });
+        return localQrCodePromise;
+    }
+
+    async function generateWithLocalQrCodeLib(text) {
+        const lib = await loadLocalQrCodeLib();
+        if (!lib) throw new Error("Local QRCode library unavailable");
+        const options = {
+            width: 240,
+            margin: 2,
+            errorCorrectionLevel: "M",
+            color: {
+                dark: "#111318",
+                light: "#ffffff"
+            }
+        };
+        try {
+            const dataUrl = await lib.toDataURL(text, options);
+            if (dataUrl) return dataUrl;
+        } catch (_canvasErr) {
+            // Fall back to SVG string data URL from the same library
+        }
+        if (typeof lib.toString === "function") {
+            const svg = await lib.toString(text, { ...options, type: "svg" });
+            if (svg) {
+                return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+            }
+        }
+        throw new Error("Local QRCode render failed");
+    }
+
     function loadBrowserQrCodeJs() {
         if (typeof window.QRCode === "function") {
             return Promise.resolve(window.QRCode);
@@ -143,7 +201,7 @@
                 height: 220,
                 colorDark: "#111318",
                 colorLight: "#ffffff",
-                correctLevel: QRCodeLib.CorrectLevel ? QRCodeLib.CorrectLevel.M : 0
+                correctLevel: QRCodeLib.CorrectLevel ? QRCodeLib.CorrectLevel.L : 1
             });
             const canvas = host.querySelector("canvas");
             if (canvas && typeof canvas.toDataURL === "function") {
@@ -162,6 +220,12 @@
     async function generateQrDataUrl(text) {
         const cleanText = String(text || "").trim();
         if (!cleanText) throw new Error("QR payload is empty");
+
+        try {
+            return await generateWithLocalQrCodeLib(cleanText);
+        } catch (_localErr) {
+            // Fall through to server endpoint / CDN
+        }
 
         try {
             const resp = await fetch("/api/qr", {

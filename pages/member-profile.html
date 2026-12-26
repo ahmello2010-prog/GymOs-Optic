@@ -397,7 +397,7 @@
                             </div>
                             <div class="form-group">
                                 <label class="form-label">Date of Birth</label
-                                ><input type="text" id="edit-dob" class="form-control" />
+                                ><input type="date" id="edit-dob" class="form-control" max="2099-12-31" />
                             </div>
                         </div>
                         <div class="two-col-grid" style="margin-bottom: 0">
@@ -419,14 +419,14 @@
                                     style="background: var(--bg-main)" />
                             </div>
                         </div>
-                        <span class="form-label" style="margin-top: 4px; margin-bottom: 8px">EMERGENCY CONTACT</span>
+                        <span class="form-label" id="edit-emergency-section-label" data-no-translate="true" style="margin-top: 4px; margin-bottom: 8px">جهة اتصال الطوارئ (اختياري)</span>
                         <div class="two-col-grid" style="margin-bottom: 0">
                             <div class="form-group">
-                                <label class="form-label">Name</label
+                                <label class="form-label" id="edit-emergency-name-label" data-no-translate="true">الاسم (اختياري)</label
                                 ><input type="text" id="edit-emergency-name" class="form-control" />
                             </div>
                             <div class="form-group">
-                                <label class="form-label">Phone</label
+                                <label class="form-label" id="edit-emergency-phone-label" data-no-translate="true">الهاتف (اختياري)</label
                                 ><input type="text" id="edit-emergency-phone" class="form-control" />
                             </div>
                         </div>
@@ -625,6 +625,7 @@
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
         <script src="../js/supabase-client.js"></script>
         <script src="../js/supabase-live-data.js"></script>
+        <script src="../js/qrcode-browser.js"></script>
         <script src="../js/member-qr.js"></script>
         <script src="../js/button-loading.js"></script>
         <script>
@@ -1044,10 +1045,26 @@
                 document.getElementById("edit-name").value = currentMember.name;
                 document.getElementById("edit-phone").value = currentMember.phone;
                 document.getElementById("edit-email").value = currentMember.email || "";
-                document.getElementById("edit-dob").value = currentMember.dob || "";
+                const rawDob = String(currentMember.dob || "").trim();
+                let isoDob = "";
+                if (/^\d{4}-\d{2}-\d{2}$/.test(rawDob)) {
+                    isoDob = rawDob;
+                } else if (rawDob) {
+                    const parsedDob = new Date(rawDob);
+                    if (!Number.isNaN(parsedDob.getTime())) {
+                        isoDob = `${parsedDob.getFullYear()}-${String(parsedDob.getMonth() + 1).padStart(2, "0")}-${String(parsedDob.getDate()).padStart(2, "0")}`;
+                    }
+                }
+                document.getElementById("edit-dob").value = isoDob;
                 const rawGender = String(currentMember.gender || "").toLowerCase();
                 document.getElementById("edit-gender").value = rawGender === "female" ? "Female" : "Male";
                 document.getElementById("edit-branch").value = currentMember.branch || "—";
+                const emSecLbl = document.getElementById("edit-emergency-section-label");
+                const emNameLbl = document.getElementById("edit-emergency-name-label");
+                const emPhoneLbl = document.getElementById("edit-emergency-phone-label");
+                if (emSecLbl) emSecLbl.textContent = isAr ? "جهة اتصال الطوارئ (اختياري)" : "EMERGENCY CONTACT (OPTIONAL)";
+                if (emNameLbl) emNameLbl.textContent = isAr ? "الاسم (اختياري)" : "Name (Optional)";
+                if (emPhoneLbl) emPhoneLbl.textContent = isAr ? "الهاتف (اختياري)" : "Phone (Optional)";
                 document.getElementById("edit-emergency-name").value = currentMember.emergencyName || emergencyParts[0] || "";
                 document.getElementById("edit-emergency-phone").value = currentMember.emergencyPhone || emergencyParts[1] || "";
                 document.getElementById("edit-notes").value = currentMember.notes || "";
@@ -1070,18 +1087,7 @@
                 const values = { name: currentMember.name, phone: currentMember.phone, email: currentMember.email, dob: currentMember.dob, gender: currentMember.gender, emergencyName: emName, emergencyPhone: emPhone, notes: currentMember.notes };
                 if (pendingEditPhotoDataUrl) {
                     currentMember.photoDataUrl = pendingEditPhotoDataUrl;
-                }
-                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
-                    syncCurrentMemberToDemo();
-                } else {
-                    try {
-                        const saved = await window.GYMOS_LIVE_DATA.updateMember(currentMember.dbId, values);
-                        currentMember = { ...currentMember, ...saved };
-                    } catch (error) {
-                        console.error("Could not update the real member profile.", error);
-                        alert(window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر حفظ التعديلات." : "Could not save the member changes.");
-                        return;
-                    }
+                    values.photoDataUrl = pendingEditPhotoDataUrl;
                 }
                 if (pendingEditPhotoDataUrl && window.GYMOS_QR) {
                     const prev = window.GYMOS_QR.getMemberArtifacts(currentMember) || {};
@@ -1095,6 +1101,8 @@
                         hasPhoto: true
                     });
                     const qrDataUrl = await window.GYMOS_QR.generateQrDataUrl(qrPayload).catch(() => prev.qrDataUrl || "");
+                    values.qrPayload = qrPayload;
+                    values.qrDataUrl = qrDataUrl;
                     window.GYMOS_QR.saveMemberArtifacts([qrToken, currentMember.id, currentMember.dbId], {
                         qrToken,
                         qrPayload,
@@ -1102,6 +1110,18 @@
                         photoDataUrl: pendingEditPhotoDataUrl
                     });
                     pendingEditPhotoDataUrl = "";
+                }
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    syncCurrentMemberToDemo();
+                } else {
+                    try {
+                        const saved = await window.GYMOS_LIVE_DATA.updateMember(currentMember.dbId, values);
+                        currentMember = { ...currentMember, ...saved };
+                    } catch (error) {
+                        console.error("Could not update the real member profile.", error);
+                        alert(window.GYM_I18N?.getLanguage() === "ar" ? "تعذّر حفظ التعديلات." : "Could not save the member changes.");
+                        return;
+                    }
                 }
                 await loadMemberProfile();
                 switchView("view-profile");
