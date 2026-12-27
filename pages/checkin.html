@@ -652,11 +652,8 @@
                     }
                 }
                 if (isDemo) {
-                    const ws = window.GYM_DEMO.getActiveWorkspace();
-                    if (!ws) {
-                        window.location.href = "../signup.html?mode=demo";
-                        return;
-                    }
+                    const ws = window.GYM_DEMO.ensureRichDemoWorkspace();
+                    if (!ws) return;
                     const headerSub = document.querySelector(".page-header p");
                     if (headerSub) {
                         headerSub.setAttribute("data-no-translate", "true");

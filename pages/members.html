@@ -726,11 +726,8 @@
 
             function renderDemoMembersPage() {
                 if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return;
-                const ws = window.GYM_DEMO.getActiveWorkspace();
-                if (!ws) {
-                    window.location.href = "../signup.html?mode=demo";
-                    return;
-                }
+                const ws = window.GYM_DEMO.ensureRichDemoWorkspace();
+                if (!ws) return;
                 const esc = window.GYM_DEMO.escapeHtml;
                 const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
                 const members = Array.isArray(ws.members) ? ws.members : [];

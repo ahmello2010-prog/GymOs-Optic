@@ -118,9 +118,15 @@
                     return;
                 }
                 const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
-                const payHref = window.GYM_DEMO ? window.GYM_DEMO.withMode("payments.html") : "payments.html";
+                const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
+                const defaultPayHref = window.GYM_DEMO ? window.GYM_DEMO.withMode("payments.html") : "payments.html";
                 tbody.innerHTML = list
                     .map((r) => {
+                        const rowId = r.id || r.memberId || "—";
+                        const rowHref =
+                            rowId && rowId !== "—"
+                                ? (window.GYM_DEMO ? window.GYM_DEMO.withMode(`member-profile.html?id=${encodeURIComponent(rowId)}`) : `member-profile.html?id=${encodeURIComponent(rowId)}`)
+                                : defaultPayHref;
                         const initials = window.GYM_I18N.getInitials(r.member);
                         const badgeStatus = r.status === "Expiring soon" ? "Ending soon" : r.status;
                         const badgeHtml =
@@ -132,15 +138,15 @@
             <td>
               <div style="display:flex; align-items:center; gap:10px;">
                 <div style="width:34px; height:34px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;" data-no-translate="true">${esc(initials)}</div>
-                <div><strong data-no-translate="true">${esc(r.member)}</strong><br><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">${esc(r.id)}</span></div>
+                <div><strong data-no-translate="true">${esc(r.member)}</strong><br><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">${esc(rowId)}</span></div>
               </div>
             </td>
             <td>${esc(r.plan)}</td>
-            <td data-no-translate="true">${esc(r.ends)}</td>
-            <td><strong>${esc(r.price)}</strong></td>
+            <td data-no-translate="true">${esc(r.ends || r.expires || "—")}</td>
+            <td><strong>${esc(r.price || "—")}</strong></td>
             <td>${badgeHtml}</td>
             <td style="text-align:right;">
-              <a href="${payHref}" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Renew</a>
+              <a href="${rowHref}" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">${isAr ? "تجديد" : "Renew"}</a>
             </td>
           </tr>
         `;
@@ -159,7 +165,8 @@
                 const q = (document.getElementById("renewals-search").value || "").toLowerCase();
                 const filtered = renewalRows.filter((r) => {
                     const matchTab = currentRenewalsTab === "all" || r.status === currentRenewalsTab;
-                    const matchQuery = r.member.toLowerCase().includes(q) || r.id.toLowerCase().includes(q);
+                    const rowId = String(r.id || r.memberId || "").toLowerCase();
+                    const matchQuery = String(r.member || "").toLowerCase().includes(q) || rowId.includes(q);
                     return matchTab && matchQuery;
                 });
                 renderRenewals(filtered);
@@ -167,12 +174,18 @@
 
             async function initializeRenewalsPage() {
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
-                    const ws = window.GYM_DEMO.getActiveWorkspace();
-                    if (!ws) {
-                        window.location.href = "../signup.html?mode=demo";
-                        return;
-                    }
-                    renewalRows = Array.isArray(ws.renewals) ? ws.renewals : [];
+                    const ws = window.GYM_DEMO.ensureRichDemoWorkspace();
+                    if (!ws) return;
+                    const plansByName = Object.fromEntries((ws.plans || []).map((p) => [p.name, p]));
+                    renewalRows = (Array.isArray(ws.renewals) ? ws.renewals : []).map((r) => {
+                        const matchedPlan = plansByName[r.plan];
+                        return {
+                            ...r,
+                            id: r.id || r.memberId || "—",
+                            ends: r.ends || r.expires || "—",
+                            price: r.price || (matchedPlan ? `${Number(matchedPlan.price || 0).toLocaleString()} EGP` : "—")
+                        };
+                    });
                     const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
                     const stats = document.querySelectorAll(".stat-card");
                     if (stats.length >= 3) {
@@ -180,15 +193,17 @@
                             renewalRows.filter((r) => r.status === "Expiring soon").length
                         );
                         stats[0].querySelector(".stat-sub").setAttribute("data-no-translate", "true");
-                        stats[0].querySelector(".stat-sub").textContent = isAr ? "0 تم التواصل معهم" : "0 contacted";
-                        stats[1].querySelector(".stat-value").textContent = "0";
+                        stats[0].querySelector(".stat-sub").textContent = isAr ? "خلال هذا الأسبوع" : "Due soon";
+                        stats[1].querySelector(".stat-value").textContent = String(
+                            (ws.members || []).filter((m) => m.status === "Active").length
+                        );
                         stats[1].querySelector(".stat-sub").setAttribute("data-no-translate", "true");
-                        stats[1].querySelector(".stat-sub").textContent = isAr ? "معدل التجديد 0%" : "Renewal rate 0%";
+                        stats[1].querySelector(".stat-sub").textContent = isAr ? "اشتراكات نشطة" : "Active members";
                         stats[2].querySelector(".stat-value").textContent = String(
-                            renewalRows.filter((r) => r.status === "Expired").length
+                            renewalRows.filter((r) => r.status === "Expired" || r.status === "Frozen").length
                         );
                         stats[2].querySelector(".stat-sub").setAttribute("data-no-translate", "true");
-                        stats[2].querySelector(".stat-sub").textContent = "—";
+                        stats[2].querySelector(".stat-sub").textContent = isAr ? "تحتاج متابعة" : "Needs follow-up";
                     }
                 } else {
                     try {

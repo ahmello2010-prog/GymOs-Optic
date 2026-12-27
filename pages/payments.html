@@ -591,18 +591,27 @@
 
             function renderDemoPaymentsPage() {
                 if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return;
-                const ws = window.GYM_DEMO.getActiveWorkspace();
-                if (!ws) {
-                    window.location.href = "../signup.html?mode=demo";
-                    return;
-                }
+                const ws = window.GYM_DEMO.ensureRichDemoWorkspace();
+                if (!ws) return;
                 const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
                 const payments = Array.isArray(ws.payments) ? ws.payments : [];
-                const balances = Array.isArray(ws.balances) ? ws.balances : [];
+                const rawBalances = Array.isArray(ws.balances) ? ws.balances : [];
+                const normalizedBalances = rawBalances.map((b) => {
+                    const rem = parsePayAmount(b.remaining ?? b.amountDue ?? b.balance_due);
+                    const tot = parsePayAmount(b.total ?? rem);
+                    const paid = parsePayAmount(b.paid ?? Math.max(0, tot - rem));
+                    return {
+                        ...b,
+                        remaining: rem,
+                        total: tot,
+                        paid
+                    };
+                });
+                const balances = normalizedBalances.filter((b) => b.remaining > 0);
                 MOCK_DATA.payments = payments.map((payment) => ({ ...payment }));
                 const totalCollected = payments.reduce((sum, p) => sum + parsePayAmount(p.amount), 0);
-                const totalOutstanding = balances.reduce((sum, b) => sum + parsePayAmount(b.remaining), 0);
-                PAYMENT_SUBSCRIPTIONS = balances.filter((balance) => balance.id && Number(balance.remaining) > 0);
+                const totalOutstanding = balances.reduce((sum, b) => sum + b.remaining, 0);
+                PAYMENT_SUBSCRIPTIONS = balances.filter((balance) => balance.id && balance.remaining > 0);
                 PAYMENT_MEMBERS = Object.fromEntries((ws.members || []).map((member) => [member.id, member]));
                 PAYMENT_PLANS = Object.fromEntries((ws.plans || []).map((plan) => [plan.id, plan]));
 
@@ -656,7 +665,7 @@
                 const balTbody = document.querySelector("#view-balances tbody");
                 if (balTbody) {
                     balTbody.innerHTML = PAYMENT_SUBSCRIPTIONS.length
-                        ? PAYMENT_SUBSCRIPTIONS.map((balance) => `<tr data-bal-type="partial"><td><strong>${window.GYM_DEMO.escapeHtml(balance.member || "—")}</strong></td><td>${window.GYM_DEMO.escapeHtml(balance.plan || "—")}</td><td>${parsePayAmount(balance.total).toLocaleString()} EGP</td><td>${parsePayAmount(balance.paid).toLocaleString()} EGP</td><td><strong>${parsePayAmount(balance.remaining).toLocaleString()} EGP</strong></td><td>—</td><td><a href="#" onclick="openQuickRecord('${window.GYM_DEMO.escapeHtml(balance.id)}'); return false;">تحصيل</a></td></tr>`).join("")
+                        ? PAYMENT_SUBSCRIPTIONS.map((balance) => `<tr data-bal-type="partial"><td><strong data-no-translate="true">${window.GYM_DEMO.escapeHtml(balance.member || "—")}</strong>${balance.phone ? `<br><span style="font-size:12px;color:var(--text-muted)" data-no-translate="true">${window.GYM_DEMO.escapeHtml(balance.phone)}</span>` : ""}</td><td>${window.GYM_DEMO.escapeHtml(balance.plan || "—")}</td><td>${parsePayAmount(balance.total).toLocaleString()} EGP</td><td>${parsePayAmount(balance.paid).toLocaleString()} EGP</td><td><strong>${parsePayAmount(balance.remaining).toLocaleString()} EGP</strong></td><td data-no-translate="true">${window.GYM_DEMO.escapeHtml(balance.dueSince || "—")}</td><td><a href="#" onclick="openQuickRecord('${window.GYM_DEMO.escapeHtml(balance.id)}'); return false;" style="color:var(--primary-btn);font-weight:700;font-size:13px;text-decoration:none;">${isAr ? "تحصيل" : "Record"}</a></td></tr>`).join("")
                         : window.GYM_DEMO.getEmptyRowHtml(7, "No outstanding balances.", "لا توجد أرصدة مستحقة حاليًا.");
                 }
 
@@ -793,8 +802,9 @@
                     const newRemaining = due - amount;
                     const newPay = {
                         id: "PAY-" + (MOCK_DATA.payments.length + 1),
+                        memberId: currentBalance.memberId || "",
                         member: currentBalance.member || "—",
-                        phone: "—",
+                        phone: currentBalance.phone || "—",
                         plan: currentBalance.plan || "—",
                         amount,
                         method: selectedMethod,
@@ -805,8 +815,12 @@
                         ws.payments.unshift(newPay);
                         const balance = (ws.balances || []).find((item) => String(item.id) === String(subscriptionId));
                         if (balance) {
-                            balance.paid = parsePayAmount(balance.paid) + amount;
+                            const prevTotal = parsePayAmount(balance.total ?? balance.remaining ?? balance.amountDue);
+                            const prevPaid = parsePayAmount(balance.paid ?? Math.max(0, prevTotal - due));
+                            balance.total = prevTotal;
+                            balance.paid = prevPaid + amount;
                             balance.remaining = newRemaining;
+                            balance.amountDue = newRemaining;
                             if (newRemaining <= 0) ws.balances = ws.balances.filter((item) => String(item.id) !== String(subscriptionId));
                         }
                     });

@@ -59,6 +59,130 @@
                 cursor: not-allowed;
                 opacity: 0.55;
             }
+            .qr-scanner-stage {
+                width: 100%;
+                max-width: 340px;
+                min-height: 245px;
+                border: 2px solid var(--primary-btn);
+                border-radius: var(--radius-lg);
+                margin: 0 auto 14px;
+                background: #0d1014;
+                overflow: hidden;
+                position: relative;
+                color: #cfd6df;
+                font-size: 13px;
+                transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            }
+            .qr-scanner-stage.is-captured {
+                border-color: #16a34a;
+                box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25);
+            }
+            #trainer-qr-reader {
+                width: 100%;
+                min-height: 245px;
+            }
+            .qr-scanner-stage video {
+                width: 100% !important;
+                height: auto !important;
+                display: block;
+                object-fit: cover;
+            }
+            .qr-scanner-stage.is-mirrored video,
+            .qr-scanner-stage.is-mirrored #trainer-qr-snapshot-preview {
+                transform: scaleX(-1);
+            }
+            .qr-reticle {
+                position: absolute;
+                inset: 14%;
+                border: 2px dashed rgba(255, 255, 255, 0.45);
+                border-radius: 14px;
+                pointer-events: none;
+                z-index: 3;
+                overflow: hidden;
+            }
+            .qr-scan-line {
+                position: absolute;
+                left: 6%;
+                right: 6%;
+                height: 2px;
+                background: linear-gradient(90deg, transparent, #22c55e, transparent);
+                box-shadow: 0 0 8px rgba(34, 197, 94, 0.85);
+                animation: trainerQrSweep 2.1s ease-in-out infinite;
+            }
+            @keyframes trainerQrSweep {
+                0%, 100% { top: 8%; opacity: 0.45; }
+                50% { top: 90%; opacity: 1; }
+            }
+            .qr-scanner-stage.is-captured .qr-reticle {
+                display: none;
+            }
+            #trainer-qr-snapshot-preview {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                object-fit: cover;
+                display: none;
+                z-index: 4;
+                background: #0d1014;
+            }
+            .qr-status-banner {
+                font-size: 12px;
+                font-weight: 600;
+                padding: 8px 12px;
+                border-radius: var(--radius-sm);
+                margin: 0 auto 12px;
+                max-width: 340px;
+                background: var(--bg-main);
+                color: var(--text-muted);
+                border: 1px solid var(--border-color);
+                line-height: 1.5;
+            }
+            .qr-status-banner.is-ok {
+                background: var(--green-bg);
+                color: var(--green-text);
+                border-color: transparent;
+            }
+            .qr-status-banner.is-err {
+                background: var(--red-bg);
+                color: var(--red-text);
+                border-color: transparent;
+            }
+            .session-cell {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+                justify-content: flex-end;
+            }
+            .session-timer {
+                display: inline-flex;
+                align-items: center;
+                padding: 4px 10px;
+                border-radius: 999px;
+                font-size: 12px;
+                font-weight: 700;
+                font-variant-numeric: tabular-nums;
+                background: var(--green-bg);
+                color: var(--green-text);
+                border: 1px solid rgba(22, 163, 74, 0.25);
+            }
+            .session-timer.is-ending {
+                background: var(--yellow-bg);
+                color: var(--yellow-text);
+                border-color: rgba(234, 179, 8, 0.35);
+            }
+            .trainer-alert-box {
+                background: var(--red-bg);
+                color: var(--red-text);
+                padding: 12px 14px;
+                border-radius: var(--radius-sm);
+                font-weight: 700;
+                font-size: 13px;
+                line-height: 1.6;
+                margin-bottom: 16px;
+                border: 1px solid rgba(220, 38, 38, 0.2);
+            }
         </style>
     </head>
     <body>
@@ -84,6 +208,15 @@
                     <div>
                         <h1>Good evening, Ahmed</h1>
                         <p>Friday, 27 November 2026 · All branches</p>
+                    </div>
+                    <div id="owner-pt-quick-actions" style="display: flex; gap: 10px; flex-wrap: wrap">
+                        <a
+                            id="owner-manage-pt-link"
+                            href="subscriptions.html?tab=pt-plans"
+                            class="btn btn-primary"
+                            data-no-translate="true"
+                            >إدارة باقات المدربين (PT)</a
+                        >
                     </div>
                 </div>
 
@@ -473,24 +606,57 @@
                         <h1>Good evening, Hany</h1>
                         <p>Friday, 27 November 2026 · Branch 1</p>
                     </div>
-                    <a href="checkin.html" class="btn btn-primary">Mark attendance</a>
+                    <button
+                        type="button"
+                        id="trainer-header-qr-btn"
+                        class="btn btn-primary"
+                        onclick="openTrainerQrModal()"
+                        data-no-translate="true">
+                        مسح QR لبدء جلسة PT
+                    </button>
                 </div>
                 <div class="stats-grid-3">
                     <div class="card stat-card">
-                        <div class="stat-label">My Classes Today</div>
-                        <div class="stat-value">4</div>
-                        <div class="stat-sub">Next: 6:00 PM Strength</div>
+                        <div class="stat-label" id="trainer-stat-active-label" data-no-translate="true">الجلسات النشطة الآن</div>
+                        <div class="stat-value">0</div>
+                        <div class="stat-sub" data-no-translate="true">عدّاد ساعتين تلقائي</div>
                     </div>
                     <div class="card stat-card">
-                        <div class="stat-label">My Members</div>
-                        <div class="stat-value">22</div>
-                        <div class="stat-sub">Assigned to you</div>
+                        <div class="stat-label" id="trainer-stat-members-label" data-no-translate="true">أعضاء التدريب الشخصي</div>
+                        <div class="stat-value">0</div>
+                        <div class="stat-sub" data-no-translate="true">مشتركون معك</div>
                     </div>
                     <div class="card stat-card">
-                        <div class="stat-label">Check-ins in My Classes</div>
-                        <div class="stat-value">31</div>
-                        <div class="stat-sub">Today</div>
+                        <div class="stat-label" id="trainer-stat-comm-label" data-no-translate="true">عمولة PT هذا الشهر</div>
+                        <div class="stat-value">0 EGP</div>
+                        <div class="stat-sub" data-no-translate="true">0 جلسة مكتملة</div>
                     </div>
+                </div>
+
+                <div
+                    id="trainer-pt-toast"
+                    style="
+                        display: none;
+                        align-items: center;
+                        justify-content: space-between;
+                        gap: 12px;
+                        background: var(--green-bg);
+                        color: var(--green-text);
+                        padding: 12px 16px;
+                        border-radius: var(--radius-sm);
+                        font-size: 13px;
+                        font-weight: 600;
+                        margin-bottom: 18px;
+                    "
+                    data-no-translate="true">
+                    <span id="trainer-pt-toast-text"></span>
+                    <button
+                        type="button"
+                        class="btn btn-outline"
+                        style="padding: 4px 10px; font-size: 12px"
+                        onclick="document.getElementById('trainer-pt-toast').style.display='none'">
+                        ×
+                    </button>
                 </div>
 
                 <div
@@ -501,16 +667,95 @@
                         justify-content: space-between;
                         align-items: center;
                         flex-wrap: wrap;
-                        gap: 12px;
+                        gap: 14px;
                     ">
-                    <div>
-                        <strong>QUICK ACTIONS</strong>
-                        <p style="font-size: 12px; color: var(--text-muted)">Training tools only. No payments or reports for this ID.</p>
+                    <div style="min-width: 220px">
+                        <strong id="trainer-qa-title" data-no-translate="true">تسجيل جلسات التدريب الشخصي (PT)</strong>
+                        <p id="trainer-qa-sub" style="font-size: 12px; color: var(--text-muted); margin-top: 2px" data-no-translate="true">
+                            امسح QR Code الخاص بالعضو للتحقق من رصيد باقته وبدء عدّاد الجلسة (ساعتان).
+                        </p>
                     </div>
-                    <div style="display: flex; gap: 10px">
-                        <a href="#today-classes" class="btn btn-primary">Open class</a>
-                        <a href="checkin.html" class="btn btn-outline">Mark attendance</a>
-                        <a href="members.html" class="btn btn-outline">My members</a>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; flex: 1; justify-content: flex-end">
+                        <input
+                            type="text"
+                            id="trainer-member-search"
+                            class="form-control"
+                            style="max-width: 250px; min-width: 180px"
+                            placeholder="اسم العضو أو الكود أو الهاتف…"
+                            onkeydown="if (event.key === 'Enter') { event.preventDefault(); searchAndStartTrainerPtSession(); }"
+                            data-no-translate="true" />
+                        <button
+                            type="button"
+                            id="trainer-search-start-btn"
+                            class="btn btn-outline"
+                            onclick="searchAndStartTrainerPtSession()"
+                            data-no-translate="true">
+                            تحقق وبدء الجلسة
+                        </button>
+                        <button
+                            type="button"
+                            id="trainer-qa-qr-btn"
+                            class="btn btn-primary"
+                            onclick="openTrainerQrModal()"
+                            data-no-translate="true">
+                            مسح QR Code
+                        </button>
+                    </div>
+                </div>
+
+                <!-- الجلسات النشطة الآن مع عداد الساعتين وزر إنهاء الجلسة -->
+                <div class="card table-container" id="trainer-active-sessions-card" style="margin-bottom: 20px">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px">
+                        <div>
+                            <strong id="trainer-active-sessions-title" data-no-translate="true">الجلسات النشطة الآن</strong>
+                            <p id="trainer-active-sessions-sub" style="font-size: 12px; color: var(--text-muted); margin-top: 2px" data-no-translate="true">
+                                يبدأ العداد لمدة ساعتين لكل جلسة، ويُخصم الرصيد وتُحتسب العمولة تلقائيًا عند الانتهاء أو الضغط على «إنهاء الجلسة».
+                            </p>
+                        </div>
+                        <span class="badge badge-green" id="trainer-active-count-badge" data-no-translate="true">0 نشطة</span>
+                    </div>
+                    <table id="trainer-active-sessions-table">
+                        <thead>
+                            <tr>
+                                <th data-no-translate="true">العضو</th>
+                                <th data-no-translate="true">باقة التدريب</th>
+                                <th data-no-translate="true">وقت البدء</th>
+                                <th style="text-align: end" data-no-translate="true">الوقت المتبقي / إنهاء الجلسة</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; margin-bottom: 20px" id="trainer-pt-grid">
+                    <!-- أعضاء التدريب الشخصي المشتركين مع المدرب -->
+                    <div class="card table-container" id="trainer-pt-members-card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap">
+                            <strong id="trainer-pt-members-title" data-no-translate="true">أعضاء التدريب الشخصي (PT)</strong>
+                            <a id="trainer-open-members-link" href="members.html" style="font-size: 13px; color: var(--primary-btn); font-weight: 600; text-decoration: none">Open Members</a>
+                        </div>
+                        <table id="trainer-pt-members-table">
+                            <tbody></tbody>
+                        </table>
+                    </div>
+
+                    <!-- باقات التدريب المتاحة التي حددها المالك (للعرض فقط) -->
+                    <div class="card table-container" id="trainer-pt-packages-card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap">
+                            <strong id="trainer-pt-packages-title" data-no-translate="true">باقات التدريب المتاحة (أسعار المالك)</strong>
+                            <span class="badge badge-blue" id="trainer-pt-packages-readonly-badge" data-no-translate="true">للعرض فقط</span>
+                        </div>
+                        <table id="trainer-pt-packages-table">
+                            <thead>
+                                <tr>
+                                    <th data-no-translate="true">الباقة</th>
+                                    <th data-no-translate="true">الجلسات</th>
+                                    <th data-no-translate="true">السعر</th>
+                                    <th style="text-align: end" data-no-translate="true">عمولتك</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
                     </div>
                 </div>
 
@@ -518,22 +763,12 @@
                     <div class="card table-container">
                         <div style="margin-bottom: 12px"><strong>TODAY'S CLASSES</strong></div>
                         <table>
-                            <tr>
-                                <td><strong>Strength · 6:00 PM</strong><br /><span style="font-size: 12px; color: var(--text-muted)">12 booked · Studio 1</span></td>
-                                <td style="text-align: right"><a href="checkin.html" class="btn btn-outline">Open</a></td>
-                            </tr>
-                            <tr>
-                                <td><strong>HIIT · 7:00 PM</strong><br /><span style="font-size: 12px; color: var(--text-muted)">15 booked · Studio 2</span></td>
-                                <td style="text-align: right"><a href="checkin.html" class="btn btn-outline">Open</a></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Mobility · 8:00 PM</strong><br /><span style="font-size: 12px; color: var(--text-muted)">9 booked · Studio 1</span></td>
-                                <td style="text-align: right"><a href="checkin.html" class="btn btn-outline">Open</a></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Personal session · 9:00 PM</strong><br /><span style="font-size: 12px; color: var(--text-muted)">Karim Nabil</span></td>
-                                <td style="text-align: right"><a href="checkin.html" class="btn btn-outline">Open</a></td>
-                            </tr>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Strength · 6:00 PM</strong><br /><span style="font-size: 12px; color: var(--text-muted)">12 booked · Studio 1</span></td>
+                                    <td style="text-align: right"><a href="checkin.html" class="btn btn-outline">Open</a></td>
+                                </tr>
+                            </tbody>
                         </table>
                     </div>
 
@@ -609,6 +844,108 @@
             </div>
         </main>
 
+        <!-- نافذة مسح QR Code للمدرب -->
+        <div id="modal-trainer-qr" class="modal-overlay">
+            <div class="modal-box" style="text-align: center">
+                <h2 id="trainer-qr-modal-title" style="margin-bottom: 6px" data-no-translate="true">مسح QR Code للجلسة التدريبية</h2>
+                <p id="trainer-qr-modal-subtitle" style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px" data-no-translate="true">
+                    وجّه رمز QR الخاص بالعضو للتحقق من باقة التدريب الشخصي وبدء جلسة لمدة ساعتين.
+                </p>
+                <div id="trainer-qr-camera-status" class="qr-status-banner" data-no-translate="true">
+                    جارٍ طلب صلاحية الكاميرا...
+                </div>
+                <div id="trainer-qr-scanner-stage" class="qr-scanner-stage is-mirrored" data-no-translate="true">
+                    <div id="trainer-qr-reader"></div>
+                    <div class="qr-reticle" aria-hidden="true"><div class="qr-scan-line"></div></div>
+                    <img id="trainer-qr-snapshot-preview" alt="Captured QR frame" />
+                </div>
+                <div id="trainer-qr-file-decoder" style="display: none" aria-hidden="true"></div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px">
+                    <button
+                        type="button"
+                        id="trainer-qr-mirror-btn"
+                        class="btn btn-outline"
+                        onclick="toggleTrainerQrMirror()"
+                        data-no-translate="true">
+                        إلغاء عكس الصورة
+                    </button>
+                    <button
+                        type="button"
+                        id="trainer-qr-start-btn"
+                        class="btn btn-outline"
+                        onclick="startTrainerQrScanner(true)"
+                        data-no-translate="true">
+                        تفعيل الكاميرا
+                    </button>
+                    <select
+                        id="trainer-qr-camera-select"
+                        class="form-control"
+                        style="display: none; width: 100%; font-size: 13px"
+                        onchange="switchTrainerQrCamera(this.value)"
+                        data-no-translate="true"></select>
+                </div>
+                <details id="trainer-qr-sim-details" style="text-align: start; margin-bottom: 14px; border-top: 1px solid var(--border-color); padding-top: 10px">
+                    <summary id="trainer-qr-sim-summary" style="font-size: 12px; color: var(--text-muted); cursor: pointer; font-weight: 600" data-no-translate="true">
+                        خيارات الطوارئ والاختبار (التقاط يدوي / رفع صورة / محاكاة عضو)
+                    </summary>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 12px">
+                        <button
+                            type="button"
+                            id="trainer-qr-capture-btn"
+                            class="btn btn-outline"
+                            style="flex: 1"
+                            onclick="handleTrainerQrCaptureOrRetake()"
+                            data-no-translate="true">
+                            التقاط يدوي
+                        </button>
+                        <label
+                            for="trainer-qr-file-input"
+                            id="trainer-qr-file-label"
+                            class="btn btn-outline"
+                            style="cursor: pointer; flex: 1; text-align: center"
+                            data-no-translate="true">
+                            رفع صورة QR
+                        </label>
+                        <input type="file" id="trainer-qr-file-input" accept="image/*" hidden />
+                    </div>
+                    <div id="trainer-qr-sim-member-wrap" class="form-group" style="text-align: start; margin: 8px 0">
+                        <label class="form-label" id="trainer-qr-sim-member-label" data-no-translate="true">اختيار عضو مسجل للاختبار</label>
+                        <div style="display: flex; gap: 8px">
+                            <select id="trainer-qr-sim-member-select" class="form-control" data-no-translate="true"></select>
+                            <button type="button" id="trainer-qr-sim-go-btn" class="btn btn-primary" onclick="simulateTrainerQrScan()" data-no-translate="true">تحقق الآن</button>
+                        </div>
+                    </div>
+                </details>
+                <button type="button" id="trainer-qr-cancel-btn" class="btn btn-outline" style="width: 100%" onclick="closeTrainerQrModal()" data-no-translate="true">
+                    إلغاء
+                </button>
+            </div>
+        </div>
+
+        <!-- نافذة تنبيه عدم اشتراك العضو مع المدرب أو انتهاء باقته -->
+        <div id="modal-trainer-no-pt" class="modal-overlay">
+            <div class="modal-box" style="text-align: center">
+                <div class="modal-icon" style="background: var(--red-bg); color: var(--red-text)">!</div>
+                <h2 id="trainer-no-pt-title" data-no-translate="true">تنبيه اشتراك التدريب الشخصي</h2>
+                <p id="trainer-no-pt-member-meta" style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px" data-no-translate="true">—</p>
+                <div class="trainer-alert-box" id="trainer-no-pt-message" data-no-translate="true">
+                    هذا العضو غير مشترك معك أو انتهت باقته، قم بشراء باقة مدربين جديدة له
+                </div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap">
+                    <a id="trainer-no-pt-buy-link" href="member-profile.html" class="btn btn-primary" style="flex: 1" data-no-translate="true">
+                        شراء باقة مدربين جديدة
+                    </a>
+                    <button type="button" class="btn btn-outline" style="flex: 1" onclick="closeModal('modal-trainer-no-pt')" data-no-translate="true">
+                        إغلاق
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <script src="../js/qrcode-browser.js"></script>
+        <script src="../js/member-qr.js"></script>
+        <script src="../js/html5-qrcode.min.js"></script>
+        <script src="../js/jsQR.js"></script>
         <script src="../js/mock-data.js"></script>
         <script src="../js/sidebar.js"></script>
         <script src="../js/supabase-config.js"></script>
@@ -906,30 +1243,56 @@
                         }
                     }
 
-                    // 4) Trainer view
+                    // 4) Trainer view (Live Mode)
                     const trView = document.getElementById("view-trainer");
                     if (trView) {
                         const title = trView.querySelector(".page-header h1");
                         const subtitle = trView.querySelector(".page-header p");
                         if (title) { title.setAttribute("data-no-translate", "true"); title.textContent = isAr ? `أهلًا، ${displayName}` : `Welcome, ${displayName}`; }
                         if (subtitle) { subtitle.setAttribute("data-no-translate", "true"); subtitle.textContent = `${todayLabel} · ${branchLabel}`; }
-                        const trStats = trView.querySelectorAll(".stat-card .stat-value");
-                        const trSubs = trView.querySelectorAll(".stat-card .stat-sub");
-                        if (trStats.length >= 3) {
-                            trStats[0].textContent = "0";
-                            trStats[1].textContent = String(members.length);
-                            trStats[2].textContent = String(todayCheckins.length);
+
+                        let ptPlans = [];
+                        let activePtSessions = [];
+                        let ptLogs = [];
+                        try {
+                            if (typeof window.GYMOS_LIVE_DATA.loadPtPackages === "function") {
+                                ptPlans = await window.GYMOS_LIVE_DATA.loadPtPackages();
+                            }
+                            if (typeof window.GYMOS_LIVE_DATA.loadMemberPtPackages === "function") {
+                                const allMemberPkgs = await window.GYMOS_LIVE_DATA.loadMemberPtPackages();
+                                const mapByMember = {};
+                                allMemberPkgs.forEach((p) => {
+                                    if (!mapByMember[p.memberId]) mapByMember[p.memberId] = [];
+                                    mapByMember[p.memberId].push(p);
+                                });
+                                members.forEach((m) => {
+                                    m.ptPackages = mapByMember[m.dbId] || mapByMember[m.id] || [];
+                                });
+                            }
+                            if (typeof window.GYMOS_LIVE_DATA.loadActivePtSessions === "function") {
+                                activePtSessions = await window.GYMOS_LIVE_DATA.loadActivePtSessions();
+                            }
+                            if (typeof window.GYMOS_LIVE_DATA.loadPtSessionsLog === "function") {
+                                ptLogs = await window.GYMOS_LIVE_DATA.loadPtSessionsLog();
+                            }
+                        } catch (ptErr) {
+                            console.warn("PT live load skipped or partial:", ptErr);
                         }
-                        if (trSubs.length >= 3) {
-                            trSubs[0].textContent = isAr ? "حصص اليوم" : "Scheduled today";
-                            trSubs[1].textContent = isAr ? `أعضاء ${branchLabel}` : `${branchLabel} members`;
-                            trSubs[2].textContent = isAr ? "حضور اليوم" : "Today";
+
+                        if (window.GYM_PT_STORE && ptPlans.length) {
+                            window.GYM_PT_STORE.savePtPlans(ptPlans);
                         }
-                        const trTables = trView.querySelectorAll("table");
-                        if (trTables[0]) {
-                            const body = trTables[0].querySelector("tbody") || trTables[0].createTBody();
-                            body.innerHTML = emptyRow(2, isAr ? "لا توجد حصص مجدولة لليوم بعد." : "No classes scheduled for today yet.");
-                        }
+                        MOCK_DATA.members = members;
+                        liveTrainerState = {
+                            trainerId: roleId,
+                            trainerDbMembershipId: context.membership.id || roleId,
+                            trainerName: displayName,
+                            members,
+                            ptPlans: ptPlans.length ? ptPlans : (window.GYM_PT_STORE ? window.GYM_PT_STORE.getActivePtPlans() : []),
+                            activeSessions: activePtSessions,
+                            ptLogs: ptLogs
+                        };
+                        renderTrainerPortalView(liveTrainerState);
                     }
 
                     const roleSwitcher = document.querySelector(".role-switcher");
@@ -975,23 +1338,860 @@
                 return Number.isFinite(num) ? num : 0;
             }
 
+            function handleDemoApproval(approvalId, decision) {
+                if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return;
+                let item = null;
+                window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                    if (!Array.isArray(ws.approvals)) return;
+                    const idx = ws.approvals.findIndex((a) => a.id === approvalId);
+                    if (idx >= 0) {
+                        item = { ...ws.approvals[idx] };
+                        ws.approvals[idx].status = decision;
+                    }
+                });
+                if (item && typeof window.GYM_DEMO.pushDemoNotification === "function") {
+                    window.GYM_DEMO.pushDemoNotification({
+                        actorName: "Owner",
+                        actorCode: "OWN-01",
+                        actorRole: "owner",
+                        actionType: decision === "Approved" ? "approval_approved" : "approval_rejected",
+                        targetName: item.memberName || item.type,
+                        titleAr: decision === "Approved" ? "تمت الموافقة على الطلب" : "تم رفض الطلب",
+                        titleEn: decision === "Approved" ? "Request approved" : "Request rejected",
+                        messageAr: `${decision === "Approved" ? "تمت الموافقة على" : "تم رفض"}: ${item.typeAr || item.type} (${item.memberName || ""})`,
+                        messageEn: `${decision}: ${item.type} (${item.memberName || ""})`
+                    });
+                }
+                applyDemoDashboard();
+            }
+
+            let liveTrainerState = null;
+            let trainerPtTimerInterval = null;
+
+            function getTrainerPortalContext() {
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                if (isDemo) {
+                    const ws = window.GYM_DEMO.ensureRichDemoWorkspace();
+                    const staffList = Array.isArray(ws?.staff) ? ws.staff : [];
+                    const currentRoleId = getSavedDashboardRole();
+                    const trStaff =
+                        staffList.find((s) => s.id === currentRoleId && s.roleKey === "trainer") ||
+                        staffList.find((s) => s.roleKey === "trainer") ||
+                        staffList[0];
+                    return {
+                        isDemo: true,
+                        trainerId: trStaff ? trStaff.id : "ST-05",
+                        trainerName: trStaff ? trStaff.name : "Trainer",
+                        members: Array.isArray(ws?.members) ? ws.members : [],
+                        classes: (ws?.classes || []).filter((c) => !trStaff || c.trainerId === trStaff.id),
+                        ptPlans: window.GYM_PT_STORE ? window.GYM_PT_STORE.getActivePtPlans() : [],
+                        activeSessions: window.GYM_PT_STORE ? window.GYM_PT_STORE.getActiveSessions(trStaff ? trStaff.id : "ST-05") : [],
+                        ptLogs: window.GYM_PT_STORE ? window.GYM_PT_STORE.getSessionsLog(trStaff ? trStaff.id : "ST-05") : []
+                    };
+                }
+                const tid = liveTrainerState?.trainerId || getSavedDashboardRole();
+                const tname = liveTrainerState?.trainerName || "Trainer";
+                return {
+                    isDemo: false,
+                    trainerId: tid,
+                    trainerDbMembershipId: liveTrainerState?.trainerDbMembershipId || tid,
+                    trainerName: tname,
+                    members: liveTrainerState?.members || MOCK_DATA.members || [],
+                    classes: [],
+                    ptPlans: liveTrainerState?.ptPlans || (window.GYM_PT_STORE ? window.GYM_PT_STORE.getActivePtPlans() : []),
+                    activeSessions: liveTrainerState?.activeSessions?.length
+                        ? liveTrainerState.activeSessions
+                        : (window.GYM_PT_STORE ? window.GYM_PT_STORE.getActiveSessions(tid) : []),
+                    ptLogs: liveTrainerState?.ptLogs?.length
+                        ? liveTrainerState.ptLogs
+                        : (window.GYM_PT_STORE ? window.GYM_PT_STORE.getSessionsLog(tid) : [])
+                };
+            }
+
+            function formatCountdownRemaining(ms) {
+                if (window.GYMOS_SESSION_CONFIG && typeof window.GYMOS_SESSION_CONFIG.formatRemaining === "function") {
+                    return window.GYMOS_SESSION_CONFIG.formatRemaining(ms);
+                }
+                const totalSec = Math.max(0, Math.floor(Number(ms || 0) / 1000));
+                const h = Math.floor(totalSec / 3600);
+                const m = Math.floor((totalSec % 3600) / 60);
+                const s = totalSec % 60;
+                return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+            }
+
+            function showTrainerPtToast(msg) {
+                const toast = document.getElementById("trainer-pt-toast");
+                const txt = document.getElementById("trainer-pt-toast-text");
+                if (!toast || !txt) return;
+                txt.textContent = msg;
+                toast.style.display = "flex";
+            }
+
+            function openTrainerNoPtAlert(member) {
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const titleEl = document.getElementById("trainer-no-pt-title");
+                const metaEl = document.getElementById("trainer-no-pt-member-meta");
+                const msgEl = document.getElementById("trainer-no-pt-message");
+                const buyLink = document.getElementById("trainer-no-pt-buy-link");
+
+                if (titleEl) {
+                    titleEl.textContent = isAr ? "تنبيه اشتراك التدريب الشخصي" : "PT Subscription Required";
+                }
+                if (metaEl) {
+                    metaEl.textContent = member
+                        ? `${member.name} · ${member.id}${member.phone ? ` · ${member.phone}` : ""}`
+                        : "—";
+                }
+                if (msgEl) {
+                    msgEl.textContent = "هذا العضو غير مشترك معك أو انتهت باقته، قم بشراء باقة مدربين جديدة له";
+                }
+                if (buyLink) {
+                    const memberIdParam = member ? encodeURIComponent(member.id) : "";
+                    const rawHref = `member-profile.html?id=${memberIdParam}&trainerPtBuy=1`;
+                    buyLink.href = window.GYM_DEMO && window.GYM_DEMO.isDemoMode() ? window.GYM_DEMO.withMode(rawHref) : rawHref;
+                    buyLink.textContent = isAr ? "شراء باقة مدربين جديدة" : "Buy PT Package";
+                }
+                openModal("modal-trainer-no-pt");
+            }
+
+            async function verifyAndStartTrainerPtSession(member) {
+                if (!member || !window.GYM_PT_STORE) return;
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const ctx = getTrainerPortalContext();
+
+                // Sweep any expired sessions first before checking active/remaining balances
+                window.GYM_PT_STORE.sweepExpiredSessions();
+
+                const matchingPkgs = window.GYM_PT_STORE.getMemberPtPackages(member, ctx.trainerId);
+                const validPkg = matchingPkgs.find((p) => Number(p.sessionsRemaining || 0) > 0);
+
+                if (!validPkg) {
+                    openTrainerNoPtAlert(member);
+                    return;
+                }
+
+                // Attempt to start 2-hour active session
+                let res = null;
+                if (!ctx.isDemo && window.GYMOS_LIVE_DATA && typeof window.GYMOS_LIVE_DATA.startMemberPtSession === "function") {
+                    try {
+                        res = await window.GYMOS_LIVE_DATA.startMemberPtSession({
+                            member,
+                            ptPackage: validPkg,
+                            trainerId: ctx.trainerId,
+                            trainerName: ctx.trainerName
+                        });
+                    } catch (_err) {
+                        res = window.GYM_PT_STORE.startSession({
+                            member,
+                            memberId: member.dbId || member.id,
+                            trainerId: ctx.trainerId,
+                            trainerName: ctx.trainerName
+                        });
+                    }
+                } else {
+                    res = window.GYM_PT_STORE.startSession({
+                        member,
+                        memberId: member.id,
+                        trainerId: ctx.trainerId,
+                        trainerName: ctx.trainerName
+                    });
+                }
+
+                if (!res || !res.ok) {
+                    if (res && res.errorCode === "already_active") {
+                        showTrainerPtToast(
+                            isAr
+                                ? `العضو «${member.name}» لديه جلسة PT نشطة بالفعل في القائمة.`
+                                : `"${member.name}" already has an active PT session running.`
+                        );
+                        return;
+                    }
+                    openTrainerNoPtAlert(member);
+                    return;
+                }
+
+                if (!ctx.isDemo && liveTrainerState && res.session) {
+                    liveTrainerState.activeSessions = [res.session, ...(liveTrainerState.activeSessions || []).filter((s) => s.id !== res.session.id)];
+                }
+                showTrainerPtToast(
+                    isAr
+                        ? `✓ تم التحقق من الباقة وبدء جلسة «${member.name}» (المدة: ساعتان). سيتم خصم الجلسة واحتساب العمولة عند الانتهاء.`
+                        : `✓ Verified package & started 2h PT session for "${member.name}". Session & commission apply upon completion.`
+                );
+                refreshCurrentTrainerDashboard();
+            }
+
+            async function handleEndTrainerPtSession(sessionId, mode = "manual") {
+                if (!sessionId || !window.GYM_PT_STORE) return;
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const ctx = getTrainerPortalContext();
+
+                let res = null;
+                if (!ctx.isDemo && window.GYMOS_LIVE_DATA && typeof window.GYMOS_LIVE_DATA.completeMemberPtSession === "function") {
+                    try {
+                        res = await window.GYMOS_LIVE_DATA.completeMemberPtSession(sessionId, mode);
+                    } catch (_err) {
+                        res = window.GYM_PT_STORE.completeSession(sessionId, mode);
+                    }
+                } else {
+                    res = window.GYM_PT_STORE.completeSession(sessionId, mode);
+                }
+
+                if (res && res.ok) {
+                    if (!ctx.isDemo) {
+                        await applyLiveDashboard();
+                    } else {
+                        refreshCurrentTrainerDashboard();
+                    }
+                    const comm = Number(res.entry?.commissionAmount || 0);
+                    const memberName = res.entry?.memberName || "";
+                    showTrainerPtToast(
+                        isAr
+                            ? `✓ تم إنهاء جلسة «${memberName}» — خُصمت جلسة واحدة (المتبقي: ${res.ptRemaining ?? 0}) واحتُسبت عمولة ${comm.toLocaleString()} EGP.`
+                            : `✓ Ended session for "${memberName}" — deducted 1 session (${res.ptRemaining ?? 0} left) and credited ${comm.toLocaleString()} EGP commission.`
+                    );
+                }
+            }
+
+            function searchAndStartTrainerPtSession() {
+                const input = document.getElementById("trainer-member-search");
+                const q = String(input?.value || "").trim().toLowerCase();
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const ctx = getTrainerPortalContext();
+                const members = ctx.members || [];
+                if (!q) {
+                    openTrainerQrModal();
+                    return;
+                }
+                const compact = q.replace(/\s+/g, "");
+                const matched = members.find((m) => {
+                    const nameStr = String(m.name || "").toLowerCase();
+                    const idStr = String(m.id || "").toLowerCase();
+                    const phoneStr = String(m.phone || "").toLowerCase();
+                    return (
+                        nameStr.includes(q) ||
+                        idStr.includes(q) ||
+                        phoneStr.includes(q) ||
+                        (compact && phoneStr.replace(/\s+/g, "").includes(compact))
+                    );
+                });
+                if (!matched) {
+                    alert(isAr ? `لا يوجد عضو مطابق للبحث «${input.value.trim()}».` : `No member matched "${input.value.trim()}".`);
+                    return;
+                }
+                if (input) input.value = "";
+                verifyAndStartTrainerPtSession(matched);
+            }
+
+            function startTrainerPtCountdownLoop() {
+                if (trainerPtTimerInterval) return;
+                trainerPtTimerInterval = setInterval(async () => {
+                    const badges = document.querySelectorAll("#trainer-active-sessions-table .session-timer[data-expires-at]");
+                    if (!badges.length) return;
+                    const nowMs = Date.now();
+                    let expiredIds = [];
+                    badges.forEach((badge) => {
+                        const expiresAtMs = Number(badge.dataset.expiresAt || 0);
+                        const remMs = expiresAtMs - nowMs;
+                        if (remMs <= 0) {
+                            const sid = badge.dataset.sessionId;
+                            if (sid) expiredIds.push(sid);
+                            return;
+                        }
+                        badge.textContent = formatCountdownRemaining(remMs);
+                        badge.classList.toggle("is-ending", remMs <= 10 * 60 * 1000);
+                    });
+                    if (expiredIds.length) {
+                        for (const sid of expiredIds) {
+                            await handleEndTrainerPtSession(sid, "auto_timeout");
+                        }
+                    }
+                }, 1000);
+            }
+
+            function refreshCurrentTrainerDashboard() {
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    applyDemoDashboard();
+                } else {
+                    renderTrainerPortalView(getTrainerPortalContext());
+                }
+            }
+
+            function renderTrainerPortalView(ctxOverride) {
+                const trView = document.getElementById("view-trainer");
+                if (!trView) return;
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v ?? "");
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const ctx = ctxOverride || getTrainerPortalContext();
+
+                // Auto-sweep any expired active sessions before rendering
+                if (window.GYM_PT_STORE) {
+                    const autoDone = window.GYM_PT_STORE.sweepExpiredSessions();
+                    if (Array.isArray(autoDone) && autoDone.length && ctx.isDemo) {
+                        ctx.activeSessions = window.GYM_PT_STORE.getActiveSessions(ctx.trainerId);
+                        ctx.ptLogs = window.GYM_PT_STORE.getSessionsLog(ctx.trainerId);
+                    }
+                }
+
+                const ptMembersData = window.GYM_PT_STORE
+                    ? window.GYM_PT_STORE.getTrainerPtMembers(ctx.trainerId)
+                    : [];
+                const activeSessions = Array.isArray(ctx.activeSessions) ? ctx.activeSessions : [];
+                const ptPlans = Array.isArray(ctx.ptPlans) ? ctx.ptPlans : [];
+                const currentMonthTag = new Date().toISOString().slice(0, 7);
+                const monthlyPtLogs = (Array.isArray(ctx.ptLogs) ? ctx.ptLogs : []).filter(
+                    (l) => !l.month || l.month === currentMonthTag
+                );
+                const monthlyCommission = monthlyPtLogs.reduce((sum, l) => sum + Number(l.commissionAmount || 0), 0);
+                const totalRemSessions = ptMembersData.reduce((sum, item) => sum + Number(item.remaining || 0), 0);
+
+                // Copy & labels
+                const hdrQrBtn = document.getElementById("trainer-header-qr-btn");
+                const qaQrBtn = document.getElementById("trainer-qa-qr-btn");
+                const qaSearchBtn = document.getElementById("trainer-search-start-btn");
+                const qaSearchInp = document.getElementById("trainer-member-search");
+                const qaTitle = document.getElementById("trainer-qa-title");
+                const qaSub = document.getElementById("trainer-qa-sub");
+                if (hdrQrBtn) hdrQrBtn.textContent = isAr ? "مسح QR لبدء جلسة PT" : "Scan QR for PT Session";
+                if (qaQrBtn) qaQrBtn.textContent = isAr ? "مسح QR Code" : "Scan QR Code";
+                if (qaSearchBtn) qaSearchBtn.textContent = isAr ? "تحقق وبدء الجلسة" : "Verify & Start";
+                if (qaSearchInp) qaSearchInp.placeholder = isAr ? "اسم العضو أو الكود أو الهاتف…" : "Name, ID, or phone…";
+                if (qaTitle) qaTitle.textContent = isAr ? "تسجيل جلسات التدريب الشخصي (PT)" : "PT Session Check-in";
+                if (qaSub) {
+                    qaSub.textContent = isAr
+                        ? "امسح QR Code الخاص بالعضو للتحقق من رصيد باقته وبدء عدّاد الجلسة (ساعتان)."
+                        : "Scan a member's QR code to verify their PT balance and start the 2-hour session timer.";
+                }
+
+                // 3 Stat Cards
+                const trStats = trView.querySelectorAll(".stat-card");
+                if (trStats.length >= 3) {
+                    trStats[0].querySelector(".stat-label").textContent = isAr ? "الجلسات النشطة الآن" : "Active PT Sessions";
+                    trStats[0].querySelector(".stat-value").textContent = String(activeSessions.length);
+                    trStats[0].querySelector(".stat-sub").textContent = isAr
+                        ? (activeSessions.length ? `${activeSessions.length} عدّاد ساعتين قيد التشغيل` : "لا توجد جلسات جارية الآن")
+                        : (activeSessions.length ? `${activeSessions.length} 2h timer(s) running` : "No active sessions now");
+
+                    trStats[1].querySelector(".stat-label").textContent = isAr ? "أعضاء باقات PT" : "My PT Members";
+                    trStats[1].querySelector(".stat-value").textContent = String(ptMembersData.length);
+                    trStats[1].querySelector(".stat-sub").textContent = isAr
+                        ? `${totalRemSessions} جلسة متبقية معك`
+                        : `${totalRemSessions} PT sessions remaining`;
+
+                    trStats[2].querySelector(".stat-label").textContent = isAr ? "عمولة PT هذا الشهر" : "Monthly PT Commission";
+                    trStats[2].querySelector(".stat-value").textContent = `${monthlyCommission.toLocaleString()} EGP`;
+                    trStats[2].querySelector(".stat-sub").textContent = isAr
+                        ? `${monthlyPtLogs.length} جلسة منتهية ومحتسبة`
+                        : `${monthlyPtLogs.length} completed session(s)`;
+                }
+
+                // Active PT Sessions Table
+                const activeBadge = document.getElementById("trainer-active-count-badge");
+                const activeTitle = document.getElementById("trainer-active-sessions-title");
+                const activeSub = document.getElementById("trainer-active-sessions-sub");
+                const activeTable = document.getElementById("trainer-active-sessions-table");
+                if (activeTitle) activeTitle.textContent = isAr ? "الجلسات النشطة الآن (عدّاد ساعتين)" : "Active PT Sessions (2h Timer)";
+                if (activeSub) {
+                    activeSub.textContent = isAr
+                        ? "عند انتهاء الساعتين أو الضغط على «إنهاء الجلسة» يُخصم 1 جلسة تلقائيًا وتُحتسب عمولتك."
+                        : "On timer expiry or clicking End Session, 1 PT session is deducted and your commission is credited.";
+                }
+                if (activeBadge) {
+                    activeBadge.textContent = isAr ? `${activeSessions.length} نشطة` : `${activeSessions.length} active`;
+                }
+                if (activeTable) {
+                    const tbody = activeTable.querySelector("tbody") || activeTable.createTBody();
+                    const nowMs = Date.now();
+                    tbody.innerHTML = activeSessions.length
+                        ? activeSessions
+                              .map((s) => {
+                                  const expiresAtMs = Number(s.expiresAtMs || new Date(s.expiresAt || 0).getTime());
+                                  const remMs = Math.max(0, expiresAtMs - nowMs);
+                                  const endingClass = remMs <= 10 * 60 * 1000 ? " is-ending" : "";
+                                  const timerLabel = formatCountdownRemaining(remMs);
+                                  const startedStr = s.startedAt
+                                      ? new Date(s.startedAt).toLocaleTimeString(isAr ? "ar-EG" : "en-US", { hour: "numeric", minute: "2-digit" })
+                                      : "—";
+                                  const profHref = ctx.isDemo && window.GYM_DEMO
+                                      ? window.GYM_DEMO.withMode(`member-profile.html?id=${encodeURIComponent(s.memberCode || s.memberId)}`)
+                                      : `member-profile.html?id=${encodeURIComponent(s.memberCode || s.memberId)}`;
+                                  return `<tr data-no-translate="true">
+                                      <td>
+                                          <a href="${profHref}" style="color:inherit;text-decoration:none"><strong>${esc(s.memberName)}</strong></a><br />
+                                          <span style="font-size:12px;color:var(--text-muted)">${esc(s.memberCode || s.memberId)}</span>
+                                      </td>
+                                      <td>
+                                          <strong>${esc(s.planName || "PT")}</strong><br />
+                                          <span style="font-size:12px;color:var(--text-muted)">${isAr ? `الرصيد عند البدء: ${Number(s.sessionsRemainingAtStart || 0)}` : `Balance at start: ${Number(s.sessionsRemainingAtStart || 0)}`}</span>
+                                      </td>
+                                      <td style="font-size:13px;color:var(--text-muted)">${esc(startedStr)}</td>
+                                      <td style="text-align:end;">
+                                          <div class="session-cell">
+                                              <span class="session-timer${endingClass}" data-expires-at="${expiresAtMs}" data-session-id="${esc(s.id)}">${esc(timerLabel)}</span>
+                                              <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:12px" onclick="handleEndTrainerPtSession('${esc(s.id)}', 'manual')">إنهاء الجلسة</button>
+                                          </div>
+                                      </td>
+                                  </tr>`;
+                              })
+                              .join("")
+                        : `<tr><td colspan="4" style="text-align:center;padding:22px;color:var(--text-muted);font-size:13px" data-no-translate="true">${
+                              isAr
+                                  ? "لا توجد جلسات PT نشطة حاليًا. امسح QR Code الخاص بالعضو لبدء جلسة تدريبية."
+                                  : "No active PT sessions right now. Scan a member's QR code to begin a 2-hour session."
+                          }</td></tr>`;
+                    startTrainerPtCountdownLoop();
+                }
+
+                // Read-only Owner PT Packages card
+                const ptPkgsTitle = document.getElementById("trainer-pt-packages-title");
+                const ptPkgsBadge = document.getElementById("trainer-pt-packages-readonly-badge");
+                const ptPkgsTable = document.getElementById("trainer-pt-packages-table");
+                if (ptPkgsTitle) ptPkgsTitle.textContent = isAr ? "باقات التدريب الشخصي المتاحة (أسعار المالك)" : "Available PT Packages (Owner Rates)";
+                if (ptPkgsBadge) ptPkgsBadge.textContent = isAr ? "للعرض فقط" : "Read-only";
+                if (ptPkgsTable) {
+                    const tbody = ptPkgsTable.querySelector("tbody") || ptPkgsTable.createTBody();
+                    tbody.innerHTML = ptPlans.length
+                        ? ptPlans
+                              .map((plan) => {
+                                  const calc = window.GYM_PT_STORE.computeCommission(plan);
+                                  const ruleLabel = window.GYM_PT_STORE.formatCommissionRule(plan, isAr);
+                                  return `<tr data-no-translate="true">
+                                      <td><strong>${esc(plan.name)}</strong>${plan.note ? `<br /><span style="font-size:11px;color:var(--text-muted)">${esc(plan.note)}</span>` : ""}</td>
+                                      <td>${calc.sessions} ${isAr ? "جلسة" : "sessions"}</td>
+                                      <td><strong>${calc.price.toLocaleString()} EGP</strong></td>
+                                      <td style="text-align:end">
+                                          <span class="badge badge-blue">${esc(ruleLabel)}</span><br />
+                                          <span style="font-size:11px;color:var(--green-text);font-weight:600">${calc.perSession.toLocaleString()} EGP / ${isAr ? "جلسة" : "session"}</span>
+                                      </td>
+                                  </tr>`;
+                              })
+                              .join("")
+                        : `<tr><td colspan="4" style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px" data-no-translate="true">${
+                              isAr ? "لم يقم المالك بإضافة باقات تدريب شخصي بعد." : "No PT packages defined by the owner yet."
+                          }</td></tr>`;
+                }
+
+                // Assigned PT Members card
+                const ptMembersTitle = document.getElementById("trainer-pt-members-title");
+                const ptMembersTable = document.getElementById("trainer-pt-members-table");
+                const openMembersLink = document.getElementById("trainer-open-members-link");
+                if (openMembersLink) {
+                    openMembersLink.href = ctx.isDemo && window.GYM_DEMO ? window.GYM_DEMO.withMode("members.html") : "members.html";
+                    openMembersLink.textContent = isAr ? "صفحة الأعضاء" : "Open Members";
+                }
+                if (ptMembersTitle) ptMembersTitle.textContent = isAr ? "أعضاء باقات التدريب الشخصي (PT)" : "PT Package Members";
+                if (ptMembersTable) {
+                    const tbody = ptMembersTable.querySelector("tbody") || ptMembersTable.createTBody();
+                    tbody.innerHTML = ptMembersData.length
+                        ? ptMembersData
+                              .map(({ member: m, packages, remaining, total }) => {
+                                  const rawProf = `member-profile.html?id=${encodeURIComponent(m.id)}`;
+                                  const profHref = ctx.isDemo && window.GYM_DEMO ? window.GYM_DEMO.withMode(rawProf) : rawProf;
+                                  const buyHref = ctx.isDemo && window.GYM_DEMO ? window.GYM_DEMO.withMode(`${rawProf}&trainerPtBuy=1`) : `${rawProf}&trainerPtBuy=1`;
+                                  const isRunning = activeSessions.some((s) => s.memberCode === m.id || s.memberId === (m.dbId || m.id));
+                                  const pkgNames = packages.map((p) => p.planName).filter(Boolean).join(" · ");
+                                  let actionHtml = "";
+                                  if (isRunning) {
+                                      actionHtml = `<span class="badge badge-green">${isAr ? "جلسة نشطة" : "Active session"}</span>`;
+                                  } else if (remaining > 0) {
+                                      actionHtml = `<button type="button" class="btn btn-primary" style="padding:5px 12px;font-size:12px" onclick="verifyAndStartTrainerPtSessionById('${esc(m.id)}')">${isAr ? "بدء جلسة (2 ساعة)" : "Start 2h Session"}</button>`;
+                                  } else {
+                                      actionHtml = `<a href="${buyHref}" class="btn btn-outline" style="padding:5px 10px;font-size:12px;color:var(--red-text)">${isAr ? "شراء باقة" : "Buy PT"}</a>`;
+                                  }
+                                  return `<tr data-no-translate="true">
+                                      <td>
+                                          <a href="${profHref}" style="color:inherit;text-decoration:none"><strong>${esc(m.name)}</strong></a><br />
+                                          <span style="font-size:12px;color:var(--text-muted)">${esc(pkgNames || "PT")} · <strong>${remaining}/${total}</strong> ${isAr ? "متبقية" : "left"}</span>
+                                      </td>
+                                      <td style="text-align:end;white-space:nowrap">${actionHtml}</td>
+                                  </tr>`;
+                              })
+                              .join("")
+                        : `<tr><td colspan="2" style="text-align:center;padding:22px;color:var(--text-muted);font-size:13px" data-no-translate="true">${
+                              isAr ? "لا يوجد أعضاء مشتركون معك في باقات PT حاليًا." : "No members hold PT packages with you yet."
+                          }</td></tr>`;
+                }
+
+                // Today's Classes table
+                const trTables = trView.querySelectorAll("#today-classes table");
+                if (trTables[0]) {
+                    const tbody = trTables[0].querySelector("tbody") || trTables[0];
+                    const checkinHref = ctx.isDemo && window.GYM_DEMO ? window.GYM_DEMO.withMode("checkin.html") : "checkin.html";
+                    const classes = Array.isArray(ctx.classes) ? ctx.classes : [];
+                    tbody.innerHTML = classes.length
+                        ? classes
+                              .map(
+                                  (cls) => `<tr data-no-translate="true">
+                                      <td><strong>${esc(isAr ? (cls.titleAr || cls.title) : cls.title)} · ${esc(cls.time)}</strong><br /><span style="font-size: 12px; color: var(--text-muted)">${Number(cls.enrolled || 0)}/${Number(cls.capacity || 0)} ${isAr ? "مسجل" : "booked"} · ${esc(cls.branch || "Branch 1")}</span></td>
+                                      <td style="text-align: end"><a href="${checkinHref}" class="btn btn-outline">${isAr ? "فتح" : "Open"}</a></td>
+                                  </tr>`
+                              )
+                              .join("")
+                        : `<tr><td colspan="2" style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px" data-no-translate="true">${
+                              isAr ? "لا توجد حصص مجدولة لليوم بعد." : "No classes scheduled for today yet."
+                          }</td></tr>`;
+                }
+            }
+
+            function verifyAndStartTrainerPtSessionById(memberId) {
+                const ctx = getTrainerPortalContext();
+                const member = (ctx.members || []).find((m) => m.id === memberId || m.dbId === memberId);
+                if (member) verifyAndStartTrainerPtSession(member);
+            }
+
+            // -------- Trainer QR Scanner Engine --------
+            let trHtml5Qr = null;
+            let trHtml5FileQr = null;
+            let trQrRunning = false;
+            let trQrFrozen = false;
+            let trQrProcessing = false;
+            let trQrCamId = "";
+            let trQrMirrored = true;
+            let trQrTaskQueue = Promise.resolve();
+            let trQrLoopId = null;
+            let trQrWorkCanvas = null;
+
+            function setTrainerQrStatus(text, tone = "neutral") {
+                const el = document.getElementById("trainer-qr-camera-status");
+                if (!el) return;
+                el.textContent = text;
+                el.classList.remove("is-ok", "is-err");
+                if (tone === "ok") el.classList.add("is-ok");
+                else if (tone === "err") el.classList.add("is-err");
+            }
+
+            function applyTrainerQrMirror() {
+                const stage = document.getElementById("trainer-qr-scanner-stage");
+                if (stage) stage.classList.toggle("is-mirrored", trQrMirrored);
+            }
+
+            function toggleTrainerQrMirror() {
+                trQrMirrored = !trQrMirrored;
+                applyTrainerQrMirror();
+                syncTrainerQrCopy();
+            }
+
+            function clearTrainerQrSnapshot() {
+                trQrFrozen = false;
+                const stage = document.getElementById("trainer-qr-scanner-stage");
+                if (stage) stage.classList.remove("is-captured");
+                const img = document.getElementById("trainer-qr-snapshot-preview");
+                if (img) {
+                    img.style.display = "none";
+                    img.removeAttribute("src");
+                }
+                syncTrainerQrCopy();
+            }
+
+            function syncTrainerQrCopy() {
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const mirrorBtn = document.getElementById("trainer-qr-mirror-btn");
+                const startBtn = document.getElementById("trainer-qr-start-btn");
+                const capBtn = document.getElementById("trainer-qr-capture-btn");
+                if (mirrorBtn) mirrorBtn.textContent = trQrMirrored ? (isAr ? "إلغاء عكس الصورة" : "Unmirror View") : (isAr ? "عكس الصورة (مرآة)" : "Mirror View");
+                if (startBtn) startBtn.textContent = trQrRunning ? (isAr ? "إعادة تشغيل الكاميرا" : "Restart Camera") : (isAr ? "تفعيل الكاميرا" : "Enable Camera");
+                if (capBtn) {
+                    capBtn.disabled = !trQrRunning && !trQrFrozen;
+                    capBtn.textContent = trQrFrozen ? (isAr ? "إعادة التصوير" : "Retake Photo") : (isAr ? "التقاط يدوي" : "Manual Capture");
+                }
+            }
+
+            function stopTrainerBarcodeLoop() {
+                if (trQrLoopId) {
+                    clearInterval(trQrLoopId);
+                    trQrLoopId = null;
+                }
+            }
+
+            function tryTrainerJsQrOnCanvas(canvas) {
+                if (typeof window.jsQR !== "function" || !canvas || !canvas.width || !canvas.height) return "";
+                const ctx = canvas.getContext("2d", { willReadFrequently: true });
+                if (!ctx) return "";
+                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const hit = window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: "attemptBoth" });
+                return hit && hit.data ? hit.data : "";
+            }
+
+            function startTrainerBarcodeLoop() {
+                stopTrainerBarcodeLoop();
+                let detector = null;
+                if (typeof window.BarcodeDetector === "function") {
+                    try { detector = new window.BarcodeDetector({ formats: ["qr_code"] }); } catch (_e) { detector = null; }
+                }
+                if (!detector && typeof window.jsQR !== "function") return;
+                if (!trQrWorkCanvas) trQrWorkCanvas = document.createElement("canvas");
+                let busy = false;
+                trQrLoopId = setInterval(async () => {
+                    if (busy || !trQrRunning || trQrFrozen || trQrProcessing) return;
+                    const videoEl = document.querySelector("#trainer-qr-reader video");
+                    if (!videoEl || videoEl.readyState < 2 || !videoEl.videoWidth || !videoEl.videoHeight) return;
+                    busy = true;
+                    try {
+                        if (detector) {
+                            try {
+                                const res = await detector.detect(videoEl);
+                                const hit = Array.isArray(res) && res.find((r) => r && r.rawValue);
+                                if (hit && hit.rawValue) {
+                                    handleTrainerDecodedQrText(hit.rawValue);
+                                    return;
+                                }
+                            } catch (_e) { /* fall through */ }
+                        }
+                        if (typeof window.jsQR === "function") {
+                            const scale = Math.min(1, 640 / Math.max(videoEl.videoWidth, videoEl.videoHeight));
+                            const w = Math.max(160, Math.round(videoEl.videoWidth * scale));
+                            const h = Math.max(160, Math.round(videoEl.videoHeight * scale));
+                            trQrWorkCanvas.width = w;
+                            trQrWorkCanvas.height = h;
+                            const c2d = trQrWorkCanvas.getContext("2d", { willReadFrequently: true });
+                            if (c2d) {
+                                c2d.drawImage(videoEl, 0, 0, w, h);
+                                const txt = tryTrainerJsQrOnCanvas(trQrWorkCanvas);
+                                if (txt) {
+                                    handleTrainerDecodedQrText(txt);
+                                    return;
+                                }
+                            }
+                        }
+                    } finally {
+                        busy = false;
+                    }
+                }, 180);
+            }
+
+            async function stopTrainerQrScannerInternal() {
+                stopTrainerBarcodeLoop();
+                if (trHtml5Qr && (trQrRunning || trHtml5Qr.isScanning)) {
+                    try { await trHtml5Qr.stop(); } catch (_err) { /* ignore */ }
+                }
+                trQrRunning = false;
+                syncTrainerQrCopy();
+            }
+
+            function stopTrainerQrScanner() {
+                trQrTaskQueue = trQrTaskQueue.then(stopTrainerQrScannerInternal, stopTrainerQrScannerInternal);
+                return trQrTaskQueue;
+            }
+
+            function startTrainerQrScanner(isManualRetry = false, preferredCameraId = "") {
+                trQrTaskQueue = trQrTaskQueue.then(async () => {
+                    const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                    const readerEl = document.getElementById("trainer-qr-reader");
+                    const camSelect = document.getElementById("trainer-qr-camera-select");
+                    clearTrainerQrSnapshot();
+                    applyTrainerQrMirror();
+
+                    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+                        setTrainerQrStatus(isAr ? "الكاميرا غير متاحة. يمكنك رفع صورة QR أو اختيار عضو للاختبار أدناه." : "Camera unavailable. Upload a QR image or choose a member below.", "err");
+                        return;
+                    }
+                    if (!window.Html5Qrcode) {
+                        setTrainerQrStatus(isAr ? "مكتبة QR غير محملة." : "QR library unavailable.", "err");
+                        return;
+                    }
+                    if (!trHtml5Qr) {
+                        trHtml5Qr = new window.Html5Qrcode("trainer-qr-reader", { verbose: false, useBarCodeDetectorIfSupported: true });
+                    }
+                    await stopTrainerQrScannerInternal();
+                    if (readerEl) readerEl.innerHTML = "";
+                    setTrainerQrStatus(isAr ? "يرجى السماح بصلاحية الكاميرا..." : "Please allow camera permission...");
+
+                    const candidates = [];
+                    if (preferredCameraId) { trQrCamId = preferredCameraId; candidates.push(preferredCameraId); }
+                    else if (trQrCamId) { candidates.push(trQrCamId); }
+                    candidates.push({ facingMode: "environment" }, { facingMode: "user" });
+
+                    let started = false;
+                    for (const cand of candidates) {
+                        try {
+                            await trHtml5Qr.start(cand, { fps: 15, experimentalFeatures: { useBarCodeDetectorIfSupported: true } }, (txt) => handleTrainerDecodedQrText(txt), () => {});
+                            started = true;
+                            break;
+                        } catch (err) {
+                            if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")) break;
+                        }
+                    }
+
+                    if (!started) {
+                        trQrRunning = false;
+                        syncTrainerQrCopy();
+                        setTrainerQrStatus(isAr ? "اضغط «تفعيل الكاميرا» أو استخدم الاختبار / رفع صورة QR أدناه." : "Click Enable Camera or use upload/test options below.", "err");
+                        return;
+                    }
+
+                    trQrRunning = true;
+                    startTrainerBarcodeLoop();
+                    try {
+                        const cams = await window.Html5Qrcode.getCameras();
+                        if (camSelect && Array.isArray(cams) && cams.length > 1) {
+                            const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
+                            camSelect.style.display = "block";
+                            camSelect.innerHTML = cams.map((c, i) => `<option value="${esc(c.id)}">${esc(c.label || `Camera ${i + 1}`)}</option>`).join("");
+                            if (trQrCamId) camSelect.value = trQrCamId;
+                        }
+                    } catch (_e) { /* ignore */ }
+                    syncTrainerQrCopy();
+                    setTrainerQrStatus(isAr ? "✓ الكاميرا نشطة — وجّه QR Code الخاص بالعضو" : "✓ Camera active — scan member QR code", "ok");
+                });
+                return trQrTaskQueue;
+            }
+
+            async function switchTrainerQrCamera(camId) {
+                if (!camId) return;
+                await startTrainerQrScanner(true, camId);
+            }
+
+            async function handleTrainerQrCaptureOrRetake() {
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                if (trQrFrozen) {
+                    clearTrainerQrSnapshot();
+                    await startTrainerQrScanner(true);
+                    return;
+                }
+                const videoEl = document.querySelector("#trainer-qr-reader video");
+                if (!videoEl || !videoEl.videoWidth || !trQrRunning) return;
+                const canvas = document.createElement("canvas");
+                canvas.width = videoEl.videoWidth;
+                canvas.height = videoEl.videoHeight;
+                const ctx = canvas.getContext("2d");
+                if (!ctx) return;
+                ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+                const snapEl = document.getElementById("trainer-qr-snapshot-preview");
+                if (snapEl) { snapEl.src = canvas.toDataURL("image/png"); snapEl.style.display = "block"; }
+                document.getElementById("trainer-qr-scanner-stage")?.classList.add("is-captured");
+                trQrFrozen = true;
+                syncTrainerQrCopy();
+                await stopTrainerQrScanner();
+                const hit = tryTrainerJsQrOnCanvas(canvas);
+                if (hit) await handleTrainerDecodedQrText(hit);
+                else setTrainerQrStatus(isAr ? "تعذّر قراءة الرمز. اضغط «إعادة التصوير»." : "Could not decode QR. Click Retake Photo.", "err");
+            }
+
+            async function scanTrainerQrFromFile(file) {
+                if (!file || !window.Html5Qrcode) return;
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                if (!trHtml5FileQr) {
+                    trHtml5FileQr = new window.Html5Qrcode("trainer-qr-file-decoder", { verbose: false, useBarCodeDetectorIfSupported: true });
+                }
+                await stopTrainerQrScanner();
+                setTrainerQrStatus(isAr ? "جارٍ قراءة الصورة..." : "Scanning image...");
+                try {
+                    const txt = await trHtml5FileQr.scanFile(file, false);
+                    await handleTrainerDecodedQrText(txt);
+                } catch (_err) {
+                    setTrainerQrStatus(isAr ? "لم يتم العثور على رمز QR واضح في الصورة." : "No readable QR code found in image.", "err");
+                }
+            }
+
+            function findTrainerMemberByQrText(decodedText) {
+                const raw = String(decodedText || "").trim();
+                if (!raw) return null;
+                let parsed = { raw, qrToken: raw, id: raw, phone: raw };
+                try {
+                    const obj = JSON.parse(raw);
+                    if (obj && typeof obj === "object") {
+                        parsed = {
+                            raw,
+                            qrToken: String(obj.qrToken || obj.qr_token || obj.token || "").trim(),
+                            id: String(obj.id || obj.member_code || obj.memberCode || "").trim(),
+                            phone: String(obj.phone || "").trim()
+                        };
+                    }
+                } catch (_e) { /* plain text */ }
+
+                const ctx = getTrainerPortalContext();
+                const members = ctx.members || [];
+                const tok = parsed.qrToken.toLowerCase();
+                const idL = parsed.id.toLowerCase();
+                const phD = parsed.phone.replace(/\D+/g, "");
+                return (
+                    (tok && members.find((m) => String(m.qrToken || "").trim().toLowerCase() === tok)) ||
+                    (idL && members.find((m) => String(m.id || "").trim().toLowerCase() === idL || String(m.dbId || "").trim().toLowerCase() === idL)) ||
+                    (phD.length >= 5 && members.find((m) => String(m.phone || "").replace(/\D+/g, "") === phD)) ||
+                    null
+                );
+            }
+
+            async function handleTrainerDecodedQrText(decodedText) {
+                if (trQrProcessing) return;
+                trQrProcessing = true;
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                try {
+                    await stopTrainerQrScanner();
+                    clearTrainerQrSnapshot();
+                    closeModal("modal-trainer-qr");
+                    const member = findTrainerMemberByQrText(decodedText);
+                    if (!member) {
+                        alert(isAr ? "لم يتم العثور على عضو مسجل يطابق رمز QR هذا." : "No registered member matched this QR code.");
+                        return;
+                    }
+                    await verifyAndStartTrainerPtSession(member);
+                } finally {
+                    trQrProcessing = false;
+                }
+            }
+
+            function populateTrainerQrMemberPicker() {
+                const select = document.getElementById("trainer-qr-sim-member-select");
+                if (!select) return;
+                const ctx = getTrainerPortalContext();
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const members = ctx.members || [];
+                select.innerHTML = members.length
+                    ? members
+                          .map((m) => {
+                              const pkgs = window.GYM_PT_STORE ? window.GYM_PT_STORE.getMemberPtPackages(m, ctx.trainerId) : [];
+                              const rem = pkgs.reduce((s, p) => s + Number(p.sessionsRemaining || 0), 0);
+                              const ptBadge = rem > 0 ? `${rem} PT` : (isAr ? "بدون PT" : "0 PT");
+                              return `<option value="${esc(m.id)}">${esc(m.name)} · ${esc(m.id)} (${esc(ptBadge)})</option>`;
+                          })
+                          .join("")
+                    : `<option value="">${isAr ? "لا يوجد أعضاء" : "No members"}</option>`;
+            }
+
+            function openTrainerQrModal() {
+                populateTrainerQrMemberPicker();
+                syncTrainerQrCopy();
+                openModal("modal-trainer-qr");
+                startTrainerQrScanner(false);
+            }
+
+            async function closeTrainerQrModal() {
+                await stopTrainerQrScanner();
+                clearTrainerQrSnapshot();
+                closeModal("modal-trainer-qr");
+            }
+
+            async function simulateTrainerQrScan() {
+                const sel = document.getElementById("trainer-qr-sim-member-select");
+                const chosenId = sel ? sel.value : "";
+                await closeTrainerQrModal();
+                const ctx = getTrainerPortalContext();
+                const member = (ctx.members || []).find((m) => m.id === chosenId) || (ctx.members || [])[0];
+                if (member) {
+                    await verifyAndStartTrainerPtSession(member);
+                }
+            }
+
             function applyDemoDashboard() {
                 if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return false;
-                const ws = window.GYM_DEMO.getActiveWorkspace();
-                if (!ws) {
-                    window.location.href = "../signup.html?mode=demo";
-                    return true;
-                }
+                const ws = window.GYM_DEMO.ensureRichDemoWorkspace();
 
                 const esc = window.GYM_DEMO.escapeHtml;
                 const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
                 const todayLabel = window.GYM_DEMO.formatToday();
                 const staffList = Array.isArray(ws.staff) ? ws.staff : [];
+                const trainersEnabled = !window.GYM_MODULE_SETTINGS || window.GYM_MODULE_SETTINGS.isTrainersEnabled();
 
-                // Rebuild role switcher with only real workspace staff (no sample names)
+                const visibleRoleStaff = trainersEnabled
+                    ? staffList
+                    : staffList.filter((st) => st.roleKey !== "trainer");
+
+                // Rebuild role switcher with active workspace staff (respecting enableTrainers setting)
                 const switcher = document.querySelector(".role-switcher");
                 if (switcher) {
-                    const buttonsHtml = staffList
+                    const buttonsHtml = visibleRoleStaff
                         .map(
                             (st) =>
                                 `<button onclick="changeDashboardRole('${esc(st.id)}')" id="btn-${esc(st.id)}" data-no-translate="true">${esc(
@@ -1008,11 +2208,19 @@
                     `;
                 }
 
+                // Ensure valid active role when trainers module is turned off
+                let currentRoleId = getSavedDashboardRole();
+                const currentStaffObj = staffList.find((st) => st.id === currentRoleId);
+                if (!trainersEnabled && currentStaffObj && currentStaffObj.roleKey === "trainer") {
+                    currentRoleId = "OWN-01";
+                    localStorage.setItem(getRoleStorageKey(), currentRoleId);
+                }
+
                 const membersCount = (ws.members || []).length;
                 const collected = (ws.payments || []).reduce((sum, p) => sum + parseAmount(p.amount), 0);
                 const expenses =
                     (ws.expenses || []).reduce((sum, e) => sum + parseAmount(e.amount), 0) +
-                    (ws.salaries || []).reduce((sum, s) => sum + parseAmount(s.amount), 0) +
+                    (ws.salaries || []).reduce((sum, s) => sum + parseAmount(s.net ?? s.amount), 0) +
                     (ws.withdrawals || []).reduce((sum, w) => sum + parseAmount(w.amount), 0);
                 const netProfit = collected - expenses;
 
@@ -1036,11 +2244,37 @@
                     if (ownerStats.length >= 4) {
                         ownerStats[0].querySelector(".stat-value").textContent = String(membersCount);
                         ownerStats[0].querySelector(".stat-sub").textContent = isAr
-                            ? `+${membersCount} هذا الشهر`
-                            : `+${membersCount} this month`;
+                            ? `${(ws.members || []).filter((m) => m.status === "Active").length} اشتراك نشط`
+                            : `${(ws.members || []).filter((m) => m.status === "Active").length} active`;
                         ownerStats[1].querySelector(".stat-value").textContent = collected.toLocaleString();
                         ownerStats[2].querySelector(".stat-value").textContent = expenses.toLocaleString();
                         ownerStats[3].querySelector(".stat-value").textContent = netProfit.toLocaleString();
+                    }
+
+                    // Owner PT Quick Link visibility
+                    const ownerPtQuickLink = document.getElementById("owner-manage-pt-link");
+                    if (ownerPtQuickLink) {
+                        ownerPtQuickLink.style.display = trainersEnabled ? "inline-flex" : "none";
+                        ownerPtQuickLink.href = window.GYM_DEMO.withMode("subscriptions.html?tab=pt-plans");
+                        ownerPtQuickLink.textContent = isAr ? "إدارة باقات المدربين (PT)" : "Manage PT Packages";
+                    }
+
+                    // Website card links
+                    const websiteCard = ownerView.querySelector(".gym-website-card");
+                    if (websiteCard) {
+                        const openBtn = document.getElementById("gym-website-open");
+                        const copyBtn = document.getElementById("gym-website-copy");
+                        const landingUrl = new URL("../Gyms/galaxy-gym-landing/index.html", window.location.href).href;
+                        if (openBtn) openBtn.onclick = () => { window.location.href = landingUrl; };
+                        if (copyBtn) {
+                            copyBtn.onclick = async () => {
+                                try {
+                                    await navigator.clipboard.writeText(landingUrl);
+                                    copyBtn.textContent = isAr ? "تم النسخ" : "Copied";
+                                    setTimeout(() => { copyBtn.textContent = isAr ? "نسخ الرابط" : "Copy link"; }, 2000);
+                                } catch (_err) { /* ignore */ }
+                            };
+                        }
                     }
 
                     const ownerTables = ownerView.querySelectorAll("table");
@@ -1057,25 +2291,43 @@
                             const monthLabel = new Date().toLocaleDateString(isAr ? "ar-EG" : "en-US", {
                                 month: "short"
                             });
-                            tbody.innerHTML = `<tr><td><strong>${esc(monthLabel)}</strong></td><td><strong>${collected.toLocaleString()} EGP</strong></td><td><strong>${expenses.toLocaleString()} EGP</strong></td></tr>`;
+                            tbody.innerHTML = `<tr><td><strong data-no-translate="true">${esc(monthLabel)}</strong></td><td><strong>${collected.toLocaleString()} EGP</strong></td><td><strong>${expenses.toLocaleString()} EGP</strong></td></tr>`;
                         }
                     }
 
                     // Approvals table & badge
                     const approvalBadge = ownerView.querySelector(".badge.badge-yellow");
-                    const approvals = Array.isArray(ws.approvals) ? ws.approvals : [];
+                    const pendingApprovals = (Array.isArray(ws.approvals) ? ws.approvals : []).filter(
+                        (a) => !a.status || a.status === "Pending"
+                    );
                     if (approvalBadge) {
                         approvalBadge.setAttribute("data-no-translate", "true");
                         approvalBadge.textContent = isAr
-                            ? `${approvals.length} طلبات`
-                            : `${approvals.length} requests`;
+                            ? `${pendingApprovals.length} طلبات`
+                            : `${pendingApprovals.length} requests`;
                     }
                     if (ownerTables[1]) {
-                        ownerTables[1].innerHTML = `<tbody>${window.GYM_DEMO.getEmptyRowHtml(
-                            2,
-                            "No pending approval requests.",
-                            "لا توجد طلبات موافقة معلقة حاليًا."
-                        )}</tbody>`;
+                        const tbody = ownerTables[1].querySelector("tbody") || ownerTables[1];
+                        tbody.innerHTML = pendingApprovals.length
+                            ? pendingApprovals
+                                  .map(
+                                      (ap) => `<tr data-no-translate="true">
+                                          <td>
+                                              <strong>${esc(isAr ? (ap.typeAr || ap.type) : ap.type)} · ${esc(ap.memberName || "")}</strong><br />
+                                              <span style="font-size: 12px; color: var(--text-muted)">${esc(ap.requestedBy || "")}${ap.details ? ` · ${esc(isAr ? (ap.detailsAr || ap.details) : ap.details)}` : ""}</span>
+                                          </td>
+                                          <td style="text-align: end; white-space: nowrap;">
+                                              <button type="button" class="btn btn-primary" style="padding:5px 10px; font-size:12px" onclick="handleDemoApproval('${esc(ap.id)}', 'Approved')">${isAr ? "موافقة" : "Approve"}</button>
+                                              <button type="button" class="btn btn-outline" style="padding:5px 10px; font-size:12px" onclick="handleDemoApproval('${esc(ap.id)}', 'Rejected')">${isAr ? "رفض" : "Reject"}</button>
+                                          </td>
+                                      </tr>`
+                                  )
+                                  .join("")
+                            : window.GYM_DEMO.getEmptyRowHtml(
+                                  2,
+                                  "No pending approval requests.",
+                                  "لا توجد طلبات موافقة معلقة حاليًا."
+                              );
                     }
 
                     // Notifications card
@@ -1084,15 +2336,37 @@
 
                     // Staff activity table
                     if (ownerTables[3]) {
-                        ownerTables[3].innerHTML = `<tbody>${window.GYM_DEMO.getEmptyRowHtml(
-                            2,
-                            "No staff activity recorded today yet.",
-                            "لا يوجد نشاط للموظفين مسجل اليوم بعد."
-                        )}</tbody>`;
+                        const tbody = ownerTables[3].querySelector("tbody") || ownerTables[3];
+                        const activityRows = visibleRoleStaff
+                            .map((st) => {
+                                const staffPayments = (ws.payments || []).filter((pay) => String(pay.recordedBy || pay.staff || "").includes(st.id));
+                                const staffCheckins = (ws.checkins || []).filter((ch) => String(ch.confirmedBy || "").includes(st.name));
+                                const staffPt = trainersEnabled
+                                    ? (ws.ptSessionsLog || []).filter((l) => l.trainerId === st.id)
+                                    : [];
+                                const parts = [];
+                                if (staffCheckins.length) parts.push(isAr ? `${staffCheckins.length} حضور` : `${staffCheckins.length} check-ins`);
+                                if (staffPayments.length) {
+                                    const sum = staffPayments.reduce((s, r) => s + parseAmount(r.amount), 0);
+                                    parts.push(isAr ? `${staffPayments.length} دفعات (${sum.toLocaleString()} EGP)` : `${staffPayments.length} payments (${sum.toLocaleString()} EGP)`);
+                                }
+                                if (staffPt.length) parts.push(isAr ? `${staffPt.length} جلسات PT` : `${staffPt.length} PT sessions`);
+                                if (!parts.length) return "";
+                                return `<tr data-no-translate="true"><td><strong>${esc(st.id)} · ${esc(st.name)}</strong></td><td style="color:var(--text-muted)">${esc(parts.join(" · "))}</td></tr>`;
+                            })
+                            .filter(Boolean);
+
+                        tbody.innerHTML = activityRows.length
+                            ? activityRows.join("")
+                            : window.GYM_DEMO.getEmptyRowHtml(
+                                  2,
+                                  "No staff activity recorded today yet.",
+                                  "لا يوجد نشاط للموظفين مسجل اليوم بعد."
+                              );
                     }
                 }
 
-                // 2. Reception view (clean empty state)
+                // 2. Reception view
                 const recView = document.getElementById("view-reception");
                 if (recView) {
                     const recStaff = staffList.find((s) => s.roleKey === "reception") || staffList[0];
@@ -1116,23 +2390,60 @@
                         recStats[2].querySelector(".stat-value").textContent = String(membersCount);
                     }
                     const recTables = recView.querySelectorAll("table");
+                    const recCheckins = Array.isArray(ws.checkins) ? ws.checkins : [];
                     if (recTables[0]) {
-                        recTables[0].innerHTML = `<tbody>${window.GYM_DEMO.getEmptyRowHtml(
-                            3,
-                            "No check-ins recorded today yet.",
-                            "لا توجد عمليات تسجيل دخول اليوم بعد."
-                        )}</tbody>`;
+                        const tbody = recTables[0].querySelector("tbody") || recTables[0];
+                        tbody.innerHTML = recCheckins.length
+                            ? recCheckins
+                                  .slice(0, 6)
+                                  .map((c) => {
+                                      const st = c.status || "Granted";
+                                      const badgeClass =
+                                          st === "Exception"
+                                              ? "badge-yellow"
+                                              : st === "Frozen"
+                                                ? "badge-blue"
+                                                : st === "Expired"
+                                                  ? "badge-red"
+                                                  : "badge-green";
+                                      const statusLabel =
+                                          st === "Active" || st === "Granted"
+                                              ? (isAr ? "مسموح" : "Granted")
+                                              : st === "Exception"
+                                                ? (isAr ? "استثناء" : "Exception")
+                                                : esc(st);
+                                      return `<tr data-no-translate="true"><td>${esc(c.memberName || c.member || "—")}</td><td>${esc(c.time || "")}</td><td><span class="badge ${badgeClass}">${statusLabel}</span></td></tr>`;
+                                  })
+                                  .join("")
+                            : window.GYM_DEMO.getEmptyRowHtml(
+                                  3,
+                                  "No check-ins recorded today yet.",
+                                  "لا توجد عمليات تسجيل دخول اليوم بعد."
+                              );
                     }
+                    const recRenewals = Array.isArray(ws.renewals) ? ws.renewals : [];
                     if (recTables[2]) {
-                        recTables[2].innerHTML = `<tbody>${window.GYM_DEMO.getEmptyRowHtml(
-                            2,
-                            "No memberships expiring soon.",
-                            "لا توجد اشتراكات قريبة من الانتهاء."
-                        )}</tbody>`;
+                        const tbody = recTables[2].querySelector("tbody") || recTables[2];
+                        const renewHref = window.GYM_DEMO.withMode("renewals.html");
+                        tbody.innerHTML = recRenewals.length
+                            ? recRenewals
+                                  .slice(0, 5)
+                                  .map(
+                                      (r) => `<tr data-no-translate="true">
+                                          <td><strong>${esc(r.member)}</strong><br /><span style="font-size: 12px; color: var(--text-muted)">${esc(r.plan)} · ${esc(r.expires)}</span></td>
+                                          <td style="text-align: end"><a href="${renewHref}" class="btn btn-outline">${isAr ? "تجديد" : "Renew"}</a></td>
+                                      </tr>`
+                                  )
+                                  .join("")
+                            : window.GYM_DEMO.getEmptyRowHtml(
+                                  2,
+                                  "No memberships expiring soon.",
+                                  "لا توجد اشتراكات قريبة من الانتهاء."
+                              );
                     }
                 }
 
-                // 3. Accountant view (clean empty state)
+                // 3. Accountant view
                 const accView = document.getElementById("view-accountant");
                 if (accView) {
                     const accStaff = staffList.find((s) => s.roleKey === "accountant") || staffList[0];
@@ -1149,28 +2460,57 @@
                         p.textContent = `${todayLabel} · ${ws.gymName}`;
                     }
                     const accStats = accView.querySelectorAll(".stat-card");
-                    const salariesSum = (ws.salaries || []).reduce((s, r) => s + parseAmount(r.amount), 0);
+                    const salariesSum = (ws.salaries || []).reduce((s, r) => s + parseAmount(r.net ?? r.amount), 0);
                     const withdrawalsSum = (ws.withdrawals || []).reduce((s, r) => s + parseAmount(r.amount), 0);
                     if (accStats.length >= 4) {
                         accStats[0].querySelector(".stat-value").textContent = collected.toLocaleString();
-                        accStats[1].querySelector(".stat-value").textContent = expenses.toLocaleString();
+                        accStats[1].querySelector(".stat-value").textContent = (ws.expenses || []).reduce((s, e) => s + parseAmount(e.amount), 0).toLocaleString();
                         accStats[2].querySelector(".stat-value").textContent = salariesSum.toLocaleString();
                         accStats[3].querySelector(".stat-value").textContent = withdrawalsSum.toLocaleString();
                     }
                     const accTables = accView.querySelectorAll("table");
                     if (accTables[0]) {
-                        accTables[0].innerHTML = `<tbody>${window.GYM_DEMO.getEmptyRowHtml(
-                            2,
-                            "No pending financial items this week.",
-                            "لا توجد بنود مالية معلقة هذا الأسبوع."
-                        )}</tbody>`;
+                        const tbody = accTables[0].querySelector("tbody") || accTables[0];
+                        const expHref = window.GYM_DEMO.withMode("expenses.html");
+                        const repHref = window.GYM_DEMO.withMode("reports.html?tab=salaries");
+                        const items = [
+                            ...(ws.expenses || []).slice(0, 3).map((ex) => ({
+                                title: `${ex.category} · ${ex.note || ex.description || ""}`,
+                                sub: `${ex.date} · ${parseAmount(ex.amount).toLocaleString()} EGP`,
+                                href: expHref,
+                                btn: isAr ? "عرض" : "View"
+                            })),
+                            ...(ws.salaries || []).slice(0, 2).map((sal) => ({
+                                title: `${isAr ? "راتب" : "Salary"} · ${sal.staffName || sal.staff}`,
+                                sub: `${sal.date || sal.period || ""} · ${parseAmount(sal.net ?? sal.amount).toLocaleString()} EGP`,
+                                href: repHref,
+                                btn: isAr ? "التفاصيل" : "Details"
+                            }))
+                        ];
+                        tbody.innerHTML = items.length
+                            ? items
+                                  .map(
+                                      (it) => `<tr data-no-translate="true">
+                                          <td><strong>${esc(it.title)}</strong><br /><span style="font-size: 12px; color: var(--text-muted)">${esc(it.sub)}</span></td>
+                                          <td style="text-align: end"><a href="${it.href}" class="btn btn-outline">${esc(it.btn)}</a></td>
+                                      </tr>`
+                                  )
+                                  .join("")
+                            : window.GYM_DEMO.getEmptyRowHtml(
+                                  2,
+                                  "No pending financial items this week.",
+                                  "لا توجد بنود مالية معلقة هذا الأسبوع."
+                              );
                     }
                 }
 
-                // 4. Trainer view (clean empty state)
+                // 4. Trainer view
                 const trView = document.getElementById("view-trainer");
                 if (trView) {
-                    const trStaff = staffList.find((s) => s.roleKey === "trainer") || staffList[0];
+                    const trStaff =
+                        staffList.find((s) => s.id === currentRoleId && s.roleKey === "trainer") ||
+                        staffList.find((s) => s.roleKey === "trainer") ||
+                        staffList[0];
                     const h1 = trView.querySelector(".page-header h1");
                     const p = trView.querySelector(".page-header p");
                     if (h1) {
@@ -1183,22 +2523,22 @@
                         p.setAttribute("data-no-translate", "true");
                         p.textContent = `${todayLabel} · ${ws.gymName}`;
                     }
-                    const trStats = trView.querySelectorAll(".stat-card");
-                    if (trStats.length >= 3) {
-                        trStats[0].querySelector(".stat-value").textContent = String((ws.classes || []).length);
-                        trStats[0].querySelector(".stat-sub").textContent = isAr ? "لا توجد حصص مجدولة" : "No classes scheduled";
-                        trStats[1].querySelector(".stat-value").textContent = "0";
-                        trStats[2].querySelector(".stat-value").textContent = "0";
-                    }
-                    const trTables = trView.querySelectorAll("table");
-                    if (trTables[0]) {
-                        trTables[0].innerHTML = `<tbody>${window.GYM_DEMO.getEmptyRowHtml(
-                            2,
-                            "No classes scheduled for today yet.",
-                            "لا توجد حصص مجدولة لليوم بعد."
-                        )}</tbody>`;
-                    }
+
+                    const tid = trStaff ? trStaff.id : "ST-05";
+                    renderTrainerPortalView({
+                        isDemo: true,
+                        trainerId: tid,
+                        trainerName: trStaff ? trStaff.name : "Trainer",
+                        members: Array.isArray(ws.members) ? ws.members : [],
+                        classes: (ws.classes || []).filter((c) => !trStaff || c.trainerId === tid),
+                        ptPlans: window.GYM_PT_STORE ? window.GYM_PT_STORE.getActivePtPlans() : [],
+                        activeSessions: window.GYM_PT_STORE ? window.GYM_PT_STORE.getActiveSessions(tid) : [],
+                        ptLogs: window.GYM_PT_STORE ? window.GYM_PT_STORE.getSessionsLog(tid) : []
+                    });
                 }
+
+                // Sync active role switcher highlight and view
+                changeDashboardRole(currentRoleId);
 
                 return false;
             }
@@ -1280,6 +2620,21 @@
             }
 
             document.addEventListener("DOMContentLoaded", () => {
+                const trQrFile = document.getElementById("trainer-qr-file-input");
+                if (trQrFile) {
+                    trQrFile.addEventListener("change", (ev) => {
+                        const file = ev.target?.files?.[0];
+                        if (file) scanTrainerQrFromFile(file);
+                        trQrFile.value = "";
+                    });
+                }
+                const trQrModal = document.getElementById("modal-trainer-qr");
+                if (trQrModal) {
+                    trQrModal.addEventListener("click", (ev) => {
+                        if (ev.target === trQrModal) closeTrainerQrModal();
+                    });
+                }
+
                 if (window.GYM_DEMO?.isDemoMode()) {
                     applyDemoDashboard();
                     return;
@@ -1288,6 +2643,7 @@
                 if (roleSwitcher) roleSwitcher.style.display = "none";
                 applyLiveDashboard();
             });
+            window.addEventListener("pagehide", stopTrainerQrScanner);
             document.addEventListener("gym:membershiploaded", (event) => {
                 if (window.GYM_DEMO?.isDemoMode()) return;
                 if (event.detail?.roleId) changeDashboardRole(event.detail.roleId);
@@ -1305,6 +2661,9 @@
             document.addEventListener("gym:languagechange", () => {
                 if (window.GYM_DEMO?.isDemoMode()) applyDemoDashboard();
                 else applyLiveDashboard();
+            });
+            document.addEventListener("gym:settingschanged", () => {
+                if (window.GYM_DEMO?.isDemoMode()) applyDemoDashboard();
             });
         </script>
     </body>

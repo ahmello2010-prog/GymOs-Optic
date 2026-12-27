@@ -72,6 +72,9 @@ function renderSidebar() {
     ];
 
     function canSeeNavItem(item) {
+        if (item.key === "nav.myclasses" && window.GYM_MODULE_SETTINGS && !window.GYM_MODULE_SETTINGS.isTrainersEnabled()) {
+            return false;
+        }
         if (item.fixed) return true;
         if (isOwner) {
             return item.roles === "all" || item.roles.includes("owner");
@@ -742,6 +745,7 @@ document.addEventListener("DOMContentLoaded", () => {
     hydrateLiveSidebar();
 });
 document.addEventListener("gym:languagechange", renderSidebar);
+document.addEventListener("gym:settingschanged", renderSidebar);
 document.addEventListener("gym:notificationsupdated", () => {
     const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
     const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";

@@ -761,4 +761,398 @@ window.GYM_ATTENDANCE_STORE = {
     }
 };
 
+window.GYM_MODULE_SETTINGS = {
+    getSettings() {
+        try {
+            const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey("gym_settings_data") : "gym_settings_data";
+            const raw = localStorage.getItem(key);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === "object") return parsed;
+            }
+        } catch (_err) {
+            // Ignore
+        }
+        return {};
+    },
+    isTrainersEnabled() {
+        const s = this.getSettings();
+        return s.enableTrainers !== false;
+    },
+    getDefaultPtCommission() {
+        const s = this.getSettings();
+        const val = Number(s.defaultPtCommission);
+        return Number.isFinite(val) && val >= 0 && val <= 100 ? val : 40;
+    }
+};
+
+window.GYM_STAFF_STORE.getCurrentUserProfile = function getCurrentUserProfile() {
+    const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+    const roleKeyName = isDemo ? window.GYM_DEMO.storageKey("gym_user_role") : "gym_user_role";
+    const savedRoleId = localStorage.getItem(roleKeyName) || "OWN-01";
+    const rolesMap = isDemo ? window.GYM_DEMO.getDemoRolesMap() : (MOCK_DATA && MOCK_DATA.roles ? MOCK_DATA.roles : {});
+    return (rolesMap && rolesMap[savedRoleId]) || (savedRoleId === "OWN-01" ? { id: "OWN-01", name: "Owner", role: "Owner", roleKey: "owner", access: ["Everything"] } : { id: savedRoleId, name: savedRoleId, role: "Staff", roleKey: "reception", access: [] });
+};
+
+window.GYM_STAFF_STORE.isCurrentUserTrainer = function isCurrentUserTrainer() {
+    const prof = this.getCurrentUserProfile();
+    if (!prof) return false;
+    if (prof.id === "OWN-01" || prof.roleKey === "owner" || prof.roleKey === "manager") return false;
+    const acc = Array.isArray(prof.access) ? prof.access : [];
+    if (acc.includes("Everything") || acc.includes("Staff & access")) return false;
+    const roleKey = String(prof.roleKey || "").toLowerCase();
+    const roleLabel = String(prof.role || "").toLowerCase();
+    if (roleKey === "trainer") return true;
+    if (roleLabel.includes("trainer") || roleLabel.includes("coach") || roleLabel.includes("مدرب")) {
+        return !acc.includes("Subscriptions") && !acc.includes("Payments");
+    }
+    return false;
+};
+
+window.GYM_STAFF_STORE.canManagePtPlans = function canManagePtPlans() {
+    if (this.isCurrentUserTrainer()) return false;
+    return !window.GYM_PLANS_STORE || window.GYM_PLANS_STORE.canManagePlans();
+};
+
+const NORMAL_PT_PLANS_STORAGE_KEY = "gym_normal_pt_plans_v1";
+const NORMAL_PT_ACTIVE_SESSIONS_KEY = "gym_normal_pt_active_sessions_v1";
+const NORMAL_PT_SESSIONS_LOG_KEY = "gym_normal_pt_sessions_log_v1";
+const NORMAL_MEMBER_PT_PKGS_KEY = "gym_normal_member_pt_packages_v1";
+
+window.GYM_PT_STORE = {
+    isDemo() {
+        return Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+    },
+
+    computeCommission(pkg) {
+        if (window.GYM_DEMO && typeof window.GYM_DEMO.computePtCommissionAmounts === "function") {
+            return window.GYM_DEMO.computePtCommissionAmounts(pkg);
+        }
+        const p = pkg || {};
+        const sessions = Math.max(1, Number(p.sessions || p.sessionsTotal || 1));
+        const price = Math.max(0, Number(p.price || 0));
+        const cType = p.commissionType || "percent";
+        const cVal = Math.max(0, Number(p.commissionValue ?? p.commissionPct ?? 40));
+        const sessionValue = Math.round(price / sessions);
+        let perSession = 0;
+        let perPackage = 0;
+        if (cType === "fixed_session") {
+            perSession = Math.round(cVal);
+            perPackage = Math.round(cVal * sessions);
+        } else if (cType === "fixed_package") {
+            perPackage = Math.round(cVal);
+            perSession = Math.round(cVal / sessions);
+        } else {
+            perPackage = Math.round((price * cVal) / 100);
+            perSession = Math.round((sessionValue * cVal) / 100);
+        }
+        return { sessions, price, sessionValue, commissionType: cType, commissionValue: cVal, perSession, perPackage };
+    },
+
+    formatCommissionRule(pkg, isAr) {
+        const calc = this.computeCommission(pkg);
+        if (calc.commissionType === "fixed_session") {
+            return isAr ? `${calc.commissionValue.toLocaleString()} ج.م / جلسة` : `${calc.commissionValue.toLocaleString()} EGP / session`;
+        }
+        if (calc.commissionType === "fixed_package") {
+            return isAr ? `${calc.commissionValue.toLocaleString()} ج.م / باقة` : `${calc.commissionValue.toLocaleString()} EGP / pack`;
+        }
+        return isAr ? `${calc.commissionValue}% (${calc.perSession.toLocaleString()} ج.م/جلسة)` : `${calc.commissionValue}% (${calc.perSession.toLocaleString()} EGP/ses)`;
+    },
+
+    getPtPlans() {
+        if (this.isDemo()) {
+            const ws = window.GYM_DEMO.ensureRichDemoWorkspace();
+            return ws && Array.isArray(ws.ptPlans) ? ws.ptPlans.slice() : [];
+        }
+        try {
+            const raw = JSON.parse(localStorage.getItem(NORMAL_PT_PLANS_STORAGE_KEY) || "[]");
+            return Array.isArray(raw) ? raw : [];
+        } catch (_err) {
+            return [];
+        }
+    },
+
+    getActivePtPlans() {
+        return this.getPtPlans().filter((p) => p && p.status !== "Hidden");
+    },
+
+    savePtPlans(list) {
+        const cleanList = Array.isArray(list) ? list.slice() : [];
+        if (this.isDemo()) {
+            window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                ws.ptPlans = cleanList;
+            });
+            return cleanList;
+        }
+        try {
+            localStorage.setItem(NORMAL_PT_PLANS_STORAGE_KEY, JSON.stringify(cleanList));
+        } catch (_err) {
+            // Ignore
+        }
+        return cleanList;
+    },
+
+    _getNormalMemberPtMap() {
+        try {
+            const parsed = JSON.parse(localStorage.getItem(NORMAL_MEMBER_PT_PKGS_KEY) || "{}");
+            return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (_err) {
+            return {};
+        }
+    },
+
+    _saveNormalMemberPtMap(map) {
+        try {
+            localStorage.setItem(NORMAL_MEMBER_PT_PKGS_KEY, JSON.stringify(map || {}));
+        } catch (_err) {
+            // Ignore
+        }
+    },
+
+    getMemberPtPackages(memberOrId, trainerId) {
+        if (!memberOrId) return [];
+        const cleanTid = trainerId ? String(trainerId).trim().toUpperCase() : "";
+        let pkgs = [];
+        if (this.isDemo()) {
+            const member = typeof memberOrId === "object"
+                ? memberOrId
+                : ((window.GYM_DEMO.getActiveWorkspace()?.members || []).find((m) => m.id === memberOrId) || null);
+            pkgs = member && Array.isArray(member.ptPackages) ? member.ptPackages : [];
+        } else {
+            const memberId = typeof memberOrId === "object" ? (memberOrId.dbId || memberOrId.id) : memberOrId;
+            const livePkgs = typeof memberOrId === "object" && Array.isArray(memberOrId.ptPackages) ? memberOrId.ptPackages : null;
+            if (livePkgs) {
+                pkgs = livePkgs;
+            } else {
+                const map = this._getNormalMemberPtMap();
+                pkgs = Array.isArray(map[memberId]) ? map[memberId] : [];
+            }
+        }
+        return pkgs.filter((pkg) => {
+            if (!pkg) return false;
+            if (!cleanTid) return true;
+            const pkgTid = String(pkg.trainerId || "").trim().toUpperCase();
+            const pkgCode = String(pkg.trainerStaffCode || "").trim().toUpperCase();
+            return pkgTid === cleanTid || (pkgCode && pkgCode === cleanTid);
+        });
+    },
+
+    getTrainerPtMembers(trainerId) {
+        const cleanTid = String(trainerId || "").trim().toUpperCase();
+        if (this.isDemo()) {
+            const ws = window.GYM_DEMO.ensureRichDemoWorkspace();
+            const members = Array.isArray(ws?.members) ? ws.members : [];
+            return members
+                .map((m) => {
+                    const pkgs = this.getMemberPtPackages(m, cleanTid);
+                    if (!pkgs.length) return null;
+                    const rem = pkgs.reduce((s, p) => s + Math.max(0, Number(p.sessionsRemaining || 0)), 0);
+                    const tot = pkgs.reduce((s, p) => s + Math.max(0, Number(p.sessionsTotal || 0)), 0);
+                    return { member: m, packages: pkgs, remaining: rem, total: tot };
+                })
+                .filter(Boolean);
+        }
+        const members = Array.isArray(MOCK_DATA?.members) ? MOCK_DATA.members : [];
+        return members
+            .map((m) => {
+                const pkgs = this.getMemberPtPackages(m, cleanTid);
+                if (!pkgs.length) return null;
+                const rem = pkgs.reduce((s, p) => s + Math.max(0, Number(p.sessionsRemaining || 0)), 0);
+                const tot = pkgs.reduce((s, p) => s + Math.max(0, Number(p.sessionsTotal || 0)), 0);
+                return { member: m, packages: pkgs, remaining: rem, total: tot };
+            })
+            .filter(Boolean);
+    },
+
+    buyPtPackage(opts) {
+        if (this.isDemo()) {
+            return window.GYM_DEMO.buyDemoPtPackage(opts);
+        }
+        const input = opts || {};
+        const memberId = String(input.memberId || "").trim();
+        const ptPlanId = String(input.ptPlanId || "").trim();
+        const trainerId = String(input.trainerId || "").trim();
+        const ptPlan = this.getActivePtPlans().find((p) => p.id === ptPlanId);
+        if (!memberId || !ptPlan || !trainerId) {
+            return { ok: false, errorCode: "missing_params" };
+        }
+        const calc = this.computeCommission(ptPlan);
+        const createdPkg = {
+            id: "MPT-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
+            ptPlanId: ptPlan.id,
+            planName: ptPlan.name,
+            trainerId,
+            trainerName: String(input.trainerName || trainerId),
+            sessionsTotal: calc.sessions,
+            sessionsRemaining: calc.sessions,
+            price: calc.price,
+            paidAmount: input.amountPaid != null ? Number(input.amountPaid) : calc.price,
+            commissionType: calc.commissionType,
+            commissionValue: calc.commissionValue,
+            perSessionCommission: calc.perSession,
+            purchasedAt: new Date().toISOString(),
+            purchasedDate: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+            status: "Active"
+        };
+        const map = this._getNormalMemberPtMap();
+        const list = Array.isArray(map[memberId]) ? map[memberId] : [];
+        list.unshift(createdPkg);
+        map[memberId] = list;
+        this._saveNormalMemberPtMap(map);
+        return { ok: true, ptPackage: createdPkg, memberId };
+    },
+
+    getActiveSessions(trainerId) {
+        const cleanTid = trainerId ? String(trainerId).trim().toUpperCase() : "";
+        let list = [];
+        if (this.isDemo()) {
+            const ws = window.GYM_DEMO.ensureRichDemoWorkspace();
+            list = Array.isArray(ws?.activePtSessions) ? ws.activePtSessions.slice() : [];
+        } else {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(NORMAL_PT_ACTIVE_SESSIONS_KEY) || "[]");
+                list = Array.isArray(parsed) ? parsed : [];
+            } catch (_err) {
+                list = [];
+            }
+        }
+        return list.filter((s) => !cleanTid || String(s.trainerId || "").trim().toUpperCase() === cleanTid);
+    },
+
+    startSession(opts) {
+        if (this.isDemo()) {
+            return window.GYM_DEMO.startDemoPtSession(opts);
+        }
+        const input = opts || {};
+        const memberObj = input.member || (MOCK_DATA?.members || []).find((m) => m.id === input.memberId || m.dbId === input.memberId);
+        const memberKey = memberObj ? (memberObj.dbId || memberObj.id) : String(input.memberId || "");
+        const trainerId = String(input.trainerId || "").trim();
+        if (!memberKey || !trainerId) return { ok: false, errorCode: "missing_params" };
+
+        const active = this.getActiveSessions(trainerId);
+        const dup = active.find((s) => s.memberId === memberKey || (memberObj && s.memberCode === memberObj.id));
+        if (dup) return { ok: false, errorCode: "already_active", session: dup };
+
+        const pkgs = this.getMemberPtPackages(memberObj || memberKey, trainerId).filter((p) => Number(p.sessionsRemaining || 0) > 0);
+        if (!pkgs.length) return { ok: false, errorCode: "no_pt_subscription", member: memberObj };
+
+        const targetPkg = pkgs[pkgs.length - 1];
+        const calc = this.computeCommission(targetPkg);
+        const durationMs = Number(input.durationMs || (window.GYMOS_SESSION_CONFIG?.durationMs) || 120 * 60 * 1000);
+        const startedAtMs = Date.now();
+        const session = {
+            id: "PTSES-" + startedAtMs + "-" + Math.random().toString(36).slice(2, 5),
+            memberId: memberKey,
+            memberCode: memberObj ? memberObj.id : memberKey,
+            memberName: memberObj ? memberObj.name : String(input.memberName || "Member"),
+            memberPhone: memberObj ? (memberObj.phone || "") : "",
+            trainerId,
+            trainerName: String(input.trainerName || targetPkg.trainerName || trainerId),
+            ptPackageId: targetPkg.id,
+            planName: targetPkg.planName || "PT Package",
+            sessionsRemainingAtStart: Number(targetPkg.sessionsRemaining || 0),
+            sessionsTotal: Number(targetPkg.sessionsTotal || calc.sessions),
+            commissionType: calc.commissionType,
+            commissionValue: calc.commissionValue,
+            commissionAmount: calc.perSession,
+            sessionValue: calc.sessionValue,
+            startedAt: new Date(startedAtMs).toISOString(),
+            startedAtMs,
+            expiresAtMs: startedAtMs + durationMs,
+            expiresAt: new Date(startedAtMs + durationMs).toISOString()
+        };
+        const all = this.getActiveSessions();
+        all.unshift(session);
+        try {
+            localStorage.setItem(NORMAL_PT_ACTIVE_SESSIONS_KEY, JSON.stringify(all));
+        } catch (_err) { /* ignore */ }
+        return { ok: true, session, member: memberObj };
+    },
+
+    completeSession(sessionId, mode) {
+        if (this.isDemo()) {
+            return window.GYM_DEMO.completeDemoPtSession(sessionId, mode);
+        }
+        const all = this.getActiveSessions();
+        const idx = all.findIndex((s) => s.id === sessionId);
+        if (idx < 0) return { ok: false, errorCode: "already_completed_or_missing" };
+        const session = all.splice(idx, 1)[0];
+        try {
+            localStorage.setItem(NORMAL_PT_ACTIVE_SESSIONS_KEY, JSON.stringify(all));
+        } catch (_err) { /* ignore */ }
+
+        const map = this._getNormalMemberPtMap();
+        const memberPkgs = Array.isArray(map[session.memberId]) ? map[session.memberId] : [];
+        const pkg = memberPkgs.find((p) => p.id === session.ptPackageId && Number(p.sessionsRemaining || 0) > 0) ||
+            memberPkgs.find((p) => String(p.trainerId || "").toUpperCase() === String(session.trainerId || "").toUpperCase() && Number(p.sessionsRemaining || 0) > 0);
+        let nextRem = 0;
+        if (pkg) {
+            pkg.sessionsRemaining = Math.max(0, Number(pkg.sessionsRemaining || 0) - 1);
+            if (pkg.sessionsRemaining === 0) pkg.status = "Completed";
+            nextRem = pkg.sessionsRemaining;
+            map[session.memberId] = memberPkgs;
+            this._saveNormalMemberPtMap(map);
+        }
+
+        const now = new Date();
+        const entry = {
+            id: "PTLOG-" + Date.now(),
+            sessionId: session.id,
+            memberId: session.memberId,
+            memberCode: session.memberCode || session.memberId,
+            memberName: session.memberName,
+            trainerId: session.trainerId,
+            trainerName: session.trainerName,
+            plan: session.planName,
+            commissionType: session.commissionType,
+            commissionValue: session.commissionValue,
+            commissionAmount: Number(session.commissionAmount || 0),
+            completionMode: mode || "manual",
+            date: now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+            month: now.toISOString().slice(0, 7),
+            createdAt: now.toISOString()
+        };
+        const logs = this.getSessionsLog();
+        logs.unshift(entry);
+        try {
+            localStorage.setItem(NORMAL_PT_SESSIONS_LOG_KEY, JSON.stringify(logs));
+        } catch (_err) { /* ignore */ }
+
+        return { ok: true, entry, ptRemaining: nextRem, ptTotal: Number(session.sessionsTotal || 0) };
+    },
+
+    sweepExpiredSessions() {
+        if (this.isDemo()) {
+            return window.GYM_DEMO.sweepExpiredPtSessions();
+        }
+        const nowMs = Date.now();
+        const active = this.getActiveSessions();
+        const expired = active.filter((s) => Number(s.expiresAtMs || new Date(s.expiresAt || 0).getTime()) <= nowMs);
+        const completed = [];
+        expired.forEach((s) => {
+            const res = this.completeSession(s.id, "auto_timeout");
+            if (res && res.ok) completed.push(res);
+        });
+        return completed;
+    },
+
+    getSessionsLog(trainerId) {
+        const cleanTid = trainerId ? String(trainerId).trim().toUpperCase() : "";
+        let logs = [];
+        if (this.isDemo()) {
+            const ws = window.GYM_DEMO.getActiveWorkspace();
+            logs = Array.isArray(ws?.ptSessionsLog) ? ws.ptSessionsLog : [];
+        } else {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(NORMAL_PT_SESSIONS_LOG_KEY) || "[]");
+                logs = Array.isArray(parsed) ? parsed : [];
+            } catch (_err) {
+                logs = [];
+            }
+        }
+        return logs.filter((l) => !cleanTid || String(l.trainerId || "").trim().toUpperCase() === cleanTid);
+    }
+};
+
 window.GYM_STAFF_STORE.syncRoles();

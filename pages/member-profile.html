@@ -80,10 +80,55 @@
                         </div>
                         <p id="prof-sub-info">M-0412 · Joined 14 Mar 2025 · Branch 1</p>
                     </div>
-                    <div style="display: flex; gap: 10px">
-                        <button class="btn btn-outline" onclick="openEditMode()">Edit member</button>
-                        <button class="btn btn-primary" onclick="openModal('modal-add-sub')">Add subscription</button>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap">
+                        <button class="btn btn-outline" id="btn-edit-member" onclick="openEditMode()">Edit member</button>
+                        <button class="btn btn-primary" id="btn-add-sub" onclick="openModal('modal-add-sub')">Add subscription</button>
+                        <button
+                            type="button"
+                            class="btn btn-primary"
+                            id="btn-buy-pt-package"
+                            onclick="openBuyPtPackageModal()"
+                            style="display: none"
+                            data-no-translate="true">
+                            شراء باقة مدربين جديدة
+                        </button>
                     </div>
+                </div>
+
+                <div
+                    id="trainer-readonly-notice"
+                    style="
+                        display: none;
+                        background: var(--blue-bg);
+                        color: var(--blue-text);
+                        padding: 10px 14px;
+                        border-radius: var(--radius-sm);
+                        font-size: 13px;
+                        font-weight: 600;
+                        margin-bottom: 16px;
+                    "
+                    data-no-translate="true">
+                    وضع المدرب: استعراض حالة التدريب وإضافة باقات التدريب الشخصي (PT) فقط — لا يُسمح بتعديل بيانات العضو أو إدارة اشتراك الجيم الأساسي.
+                </div>
+
+                <div
+                    id="pt-purchase-toast"
+                    style="
+                        display: none;
+                        align-items: center;
+                        justify-content: space-between;
+                        gap: 12px;
+                        background: var(--green-bg);
+                        color: var(--green-text);
+                        padding: 12px 16px;
+                        border-radius: var(--radius-sm);
+                        font-size: 13px;
+                        font-weight: 600;
+                        margin-bottom: 18px;
+                    "
+                    data-no-translate="true">
+                    <span id="pt-purchase-toast-text"></span>
+                    <a id="pt-purchase-dashboard-link" href="dashboard.html" style="color: inherit; text-decoration: underline; white-space: nowrap">العودة للوحة المدرب ←</a>
                 </div>
 
                 <!-- بطاقة بيانات التواصل والطوارئ والملاحظات -->
@@ -115,10 +160,10 @@
 
                 <!-- تبويبات الملف الشخصي -->
                 <div class="tabs-bar">
-                    <button class="tab-btn active" onclick="switchProfileTab(this, 'ptab-overview')">Overview</button>
-                    <button class="tab-btn" onclick="switchProfileTab(this, 'ptab-subs')">Subscriptions</button>
-                    <button class="tab-btn" onclick="switchProfileTab(this, 'ptab-checkins')">Check-ins</button>
-                    <button class="tab-btn" onclick="switchProfileTab(this, 'ptab-payments')">Payments</button>
+                    <button class="tab-btn active" id="btn-tab-overview" onclick="switchProfileTab(this, 'ptab-overview')">Overview</button>
+                    <button class="tab-btn" id="btn-tab-subs" onclick="switchProfileTab(this, 'ptab-subs')">Subscriptions</button>
+                    <button class="tab-btn" id="btn-tab-checkins" onclick="switchProfileTab(this, 'ptab-checkins')">Check-ins</button>
+                    <button class="tab-btn" id="btn-tab-payments" onclick="switchProfileTab(this, 'ptab-payments')">Payments</button>
                 </div>
 
                 <!-- تبويب 1: النظرة العامة -->
@@ -157,6 +202,25 @@
                         </div>
                     </div>
 
+                    <div class="card" id="member-pt-card" style="margin-bottom: 20px; display: none; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;" data-no-translate="true">
+                        <div style="flex: 1; min-width: 220px">
+                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
+                                <strong id="pt-card-title" style="font-size: 14px;">التدريب الشخصي (PT)</strong>
+                                <span class="badge badge-blue" id="pt-trainer-badge">—</span>
+                            </div>
+                            <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;">
+                                <span id="pt-sessions-counter" style="font-size: 20px; font-weight: 800; color: var(--text-dark);">0 / 0</span>
+                                <span id="pt-sessions-sub" style="font-size: 13px; color: var(--text-muted);">جلسات متبقية</span>
+                            </div>
+                            <div id="pt-packages-list-summary" style="font-size: 12px; color: var(--text-muted); margin-top: 6px; line-height: 1.6;"></div>
+                            <div id="pt-last-log" style="font-size: 12px; color: var(--text-muted); margin-top: 4px;"></div>
+                        </div>
+                        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                            <button type="button" id="btn-card-buy-pt-package" class="btn btn-primary" onclick="openBuyPtPackageModal()">شراء باقة مدربين جديدة</button>
+                            <a id="btn-pt-go-dashboard" href="dashboard.html" class="btn btn-outline" style="display: none;">بدء جلسة (QR / 2 ساعة)</a>
+                        </div>
+                    </div>
+
                     <div class="two-col-grid">
                         <div class="card">
                             <div style="display: flex; justify-content: space-between; margin-bottom: 12px">
@@ -169,9 +233,10 @@
                                     >Ended 3 Nov 2026 · grace period used on 10 Nov</span
                                 >
                             </p>
-                            <div style="display: flex; gap: 10px; align-items: center">
-                                <button class="btn btn-primary" onclick="openModal('modal-add-sub')">Renew now</button>
+                            <div id="overview-sub-actions" style="display: flex; gap: 10px; align-items: center">
+                                <button class="btn btn-primary" id="btn-renew-sub" onclick="openModal('modal-add-sub')">Renew now</button>
                                 <a
+                                    id="link-sub-details"
                                     href="subscription-details.html"
                                     style="
                                         font-size: 13px;
@@ -218,10 +283,11 @@
                         </div>
                     </div>
 
-                    <div class="card table-container">
+                    <div class="card table-container" id="member-last-payments-card">
                         <div style="display: flex; justify-content: space-between; margin-bottom: 12px">
                             <strong>LAST PAYMENTS</strong>
                             <a
+                                id="btn-open-payments-link"
                                 href="payments.html"
                                 style="
                                     font-size: 13px;
@@ -532,6 +598,11 @@
                             <option>Bank Transfer</option>
                         </select>
                     </div>
+                    <div class="form-group" id="sub-trainer-group" style="display: none;">
+                        <label class="form-label" id="sub-trainer-label" data-no-translate="true">المدرب المخصص (PT)</label>
+                        <select id="sub-trainer-select" class="form-control" data-no-translate="true"></select>
+                        <div id="sub-pt-preview" style="font-size: 12px; color: var(--primary-btn); margin-top: 6px; font-weight: 600;" data-no-translate="true"></div>
+                    </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; margin: 12px 0">
                         <div>
                             <span class="form-label">TOTAL</span
@@ -588,6 +659,73 @@
                 <p id="freeze-modal-footnote" style="font-size: 12px; color: var(--text-muted)">
                     Frozen members can't check in until you unfreeze them.
                 </p>
+            </div>
+        </div>
+
+        <!-- النافذة 4: شراء باقة تدريب شخصي (PT) -->
+        <div id="modal-buy-pt-package" class="modal-overlay">
+            <div class="modal-box modal-box--wide" data-no-translate="true">
+                <h2 id="buy-pt-modal-title" style="margin-bottom: 4px">شراء باقة تدريب شخصي (PT)</h2>
+                <p id="buy-pt-member-meta" style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px">—</p>
+
+                <form id="buy-pt-form" onsubmit="runWithButtonLoading(event, () => purchaseTrainerPtPackage(event))">
+                    <div
+                        id="buy-pt-no-plans-alert"
+                        style="
+                            display: none;
+                            background: var(--yellow-bg);
+                            color: var(--yellow-text);
+                            border: 1px solid rgba(198, 158, 0, 0.32);
+                            padding: 12px 14px;
+                            border-radius: 8px;
+                            font-size: 13px;
+                            line-height: 1.6;
+                            margin-bottom: 14px;
+                            font-weight: 600;
+                        "></div>
+                    <div class="form-group">
+                        <label class="form-label" id="buy-pt-plan-label">باقة التدريب الشخصي</label>
+                        <select id="buy-pt-plan-select" class="form-control" onchange="updateBuyPtPackagePreview()" required></select>
+                    </div>
+                    <div class="form-group" id="buy-pt-trainer-group">
+                        <label class="form-label" id="buy-pt-trainer-label">المدرب المسؤول</label>
+                        <select id="buy-pt-trainer-select" class="form-control" onchange="updateBuyPtPackagePreview()"></select>
+                        <input type="text" id="buy-pt-trainer-locked" class="form-control" readonly style="display: none; background: var(--bg-main)" />
+                    </div>
+                    <div
+                        id="buy-pt-summary-box"
+                        style="
+                            background: var(--bg-subtle);
+                            padding: 12px 14px;
+                            border-radius: 8px;
+                            font-size: 13px;
+                            margin-bottom: 14px;
+                            line-height: 1.7;
+                        "></div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+                        <div class="form-group">
+                            <label class="form-label" id="buy-pt-paid-label">المبلغ المدفوع (EGP)</label>
+                            <input type="number" id="buy-pt-paid-amount" class="form-control" min="0" step="0.01" required />
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" id="buy-pt-method-label">طريقة الدفع</label>
+                            <select id="buy-pt-payment-method" class="form-control">
+                                <option value="Cash">نقدي (Cash)</option>
+                                <option value="Card">بطاقة بنكية (Card)</option>
+                                <option value="Vodafone Cash">Vodafone Cash</option>
+                                <option value="Bank Transfer">تحويل بنكي</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 10px; margin-top: 8px">
+                        <button type="submit" id="buy-pt-submit-btn" class="btn btn-primary" style="flex: 1" data-loading-label-ar="جارٍ التفعيل..." data-loading-label-en="Activating...">
+                            تفعيل وإضافة الباقة للعضو
+                        </button>
+                        <button type="button" class="btn btn-outline" style="flex: 1" onclick="closeModal('modal-buy-pt-package')">
+                            إلغاء
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
 
@@ -699,13 +837,21 @@
                     }
                     if (desc) {
                         desc.setAttribute("data-no-translate", "true");
-                        desc.textContent = memberSubs.length
-                            ? `${memberSubs[0].amount || ""} · ${memberSubs[0].started || ""}`
+                        const latestSub = memberSubs[0];
+                        const amtText = latestSub
+                            ? (latestSub.amount || (latestSub.price != null ? `${Number(latestSub.price).toLocaleString()} EGP` : ""))
+                            : "";
+                        const startText = latestSub ? (latestSub.started || latestSub.startDate || "") : "";
+                        desc.textContent = latestSub
+                            ? `${amtText} · ${startText}`
                             : isAr
                               ? "أضف اشتراكًا للعضو ليتمكن من تسجيل الدخول."
                               : "Add a subscription so this member can check in.";
                     }
                 }
+
+                // PT package card in overview (separated PT packages)
+                renderMemberPtPackagesCard(isAr, esc);
 
                 // Recent check-ins table in overview
                 const recentCheckinsTable = document.querySelector("#ptab-overview .two-col-grid > .card:last-child table");
@@ -732,28 +878,36 @@
                               .map(
                                   (p) =>
                                       `<tr><td data-no-translate="true">${esc(p.date)}</td><td>${esc(p.plan)}</td><td><strong>${esc(
-                                          p.amount
+                                          typeof p.amount === "number" ? `${p.amount.toLocaleString()} EGP` : p.amount
                                       )}</strong></td><td style="text-align:right">${renderStatusBadge(p.status || "Paid")}</td></tr>`
                               )
                               .join("")}</tbody>`
                         : `<tbody>${window.GYM_DEMO.getEmptyRowHtml(4, "No payments recorded yet.", "لا توجد مدفوعات مسجلة بعد.")}</tbody>`;
                 }
 
-                // Subscriptions tab
+                // Subscriptions tab (Gym plans + PT packages summary)
                 const subsTbody = document.querySelector("#ptab-subs tbody");
                 if (subsTbody) {
                     const subHref = window.GYM_DEMO.withMode(`subscription-details.html?id=${encodeURIComponent(currentMember.id)}`);
-                    subsTbody.innerHTML = memberSubs.length
-                        ? memberSubs
-                              .map(
-                                  (s) =>
-                                      `<tr><td>${esc(s.plan)}</td><td data-no-translate="true">${esc(
-                                          s.started
-                                      )}</td><td data-no-translate="true">${esc(s.ended || "—")}</td><td>${renderStatusBadge(
-                                          s.status || "Active"
-                                      )}</td><td><a href="${subHref}" style="color:var(--primary-btn); font-weight:600; text-decoration:none">Details</a></td></tr>`
-                              )
-                              .join("")
+                    const ptList = window.GYM_PT_STORE ? window.GYM_PT_STORE.getMemberPtPackages(currentMember) : [];
+                    const isTr = isProfileTrainerMode();
+                    const gymRows = memberSubs.map((s) => {
+                        const actionCol = isTr
+                            ? `<span style="font-size:12px;color:var(--text-muted)">${isAr ? "للعرض فقط" : "View only"}</span>`
+                            : `<a href="${subHref}" style="color:var(--primary-btn); font-weight:600; text-decoration:none">Details</a>`;
+                        return `<tr><td>${esc(s.plan)}</td><td data-no-translate="true">${esc(
+                            s.started || s.startDate || "—"
+                        )}</td><td data-no-translate="true">${esc(s.ended || s.endDate || "—")}</td><td>${renderStatusBadge(
+                            s.status || "Active"
+                        )}</td><td>${actionCol}</td></tr>`;
+                    });
+                    const ptRows = ptList.map((pkg) => {
+                        const st = Number(pkg.sessionsRemaining || 0) > 0 ? "Active" : "Expired";
+                        return `<tr><td><strong>PT · ${esc(pkg.planName)}</strong> <span class="badge badge-blue" style="margin-inline-start:6px">${Number(pkg.sessionsRemaining || 0)}/${Number(pkg.sessionsTotal || 0)}</span><br><span style="font-size:11px;color:var(--text-muted)">${esc(pkg.trainerName || pkg.trainerId)}</span></td><td data-no-translate="true">${esc(pkg.purchasedDate || "—")}</td><td data-no-translate="true">—</td><td>${renderStatusBadge(st)}</td><td><span style="font-size:12px;color:var(--primary-btn);font-weight:600">${isAr ? "باقة مدربين" : "PT Package"}</span></td></tr>`;
+                    });
+                    const combined = [...ptRows, ...gymRows];
+                    subsTbody.innerHTML = combined.length
+                        ? combined.join("")
                         : window.GYM_DEMO.getEmptyRowHtml(5, "No subscriptions yet.", "لا توجد اشتراكات بعد.");
                 }
 
@@ -781,7 +935,7 @@
                                   (p) =>
                                       `<tr><td data-no-translate="true">${esc(p.date)}</td><td>${esc(p.plan)}</td><td>${esc(
                                           p.method
-                                      )}</td><td><strong>${esc(p.amount)}</strong></td><td>${renderStatusBadge(
+                                      )}</td><td><strong>${esc(typeof p.amount === "number" ? `${p.amount.toLocaleString()} EGP` : p.amount)}</strong></td><td>${renderStatusBadge(
                                           p.status || "Paid"
                                       )}</td></tr>`
                               )
@@ -790,11 +944,163 @@
                 }
             }
 
+            let liveCurrentUserMembership = null;
+            let liveCurrentUserDisplayName = "";
+
+            function getCurrentActorContext() {
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                if (isDemo && window.GYM_STAFF_STORE) {
+                    const prof = window.GYM_STAFF_STORE.getCurrentUserProfile();
+                    return {
+                        isDemo: true,
+                        id: prof?.id || "OWN-01",
+                        name: prof?.name || "Owner",
+                        roleKey: prof?.roleKey || "owner",
+                        isTrainer: window.GYM_STAFF_STORE.isCurrentUserTrainer()
+                    };
+                }
+                const role = String(liveCurrentUserMembership?.role || "").toLowerCase();
+                const isTr = role === "trainer" || Boolean(window.GYM_STAFF_STORE && window.GYM_STAFF_STORE.isCurrentUserTrainer());
+                return {
+                    isDemo: false,
+                    id: liveCurrentUserMembership?.staff_code || liveCurrentUserMembership?.id || "OWN-01",
+                    dbMembershipId: liveCurrentUserMembership?.id || "",
+                    name: liveCurrentUserDisplayName || liveCurrentUserMembership?.staff_code || "Trainer",
+                    roleKey: role || "owner",
+                    isTrainer: isTr
+                };
+            }
+
+            function isProfileTrainerMode() {
+                return Boolean(getCurrentActorContext().isTrainer);
+            }
+
+            function applyMemberProfileRoleRestrictions() {
+                const isTr = isProfileTrainerMode();
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const trainersEnabled = !window.GYM_MODULE_SETTINGS || window.GYM_MODULE_SETTINGS.isTrainersEnabled();
+
+                const editBtn = document.getElementById("btn-edit-member");
+                const addSubBtn = document.getElementById("btn-add-sub");
+                const buyPtBtn = document.getElementById("btn-buy-pt-package");
+                const trainerNotice = document.getElementById("trainer-readonly-notice");
+                const renewSubBtn = document.getElementById("btn-renew-sub");
+                const subDetailsLink = document.getElementById("link-sub-details");
+                const paymentsCard = document.getElementById("member-last-payments-card");
+                const paymentsTabBtn = document.getElementById("btn-tab-payments");
+                const paymentsPanel = document.getElementById("ptab-payments");
+                const viewEditMember = document.getElementById("view-edit-member");
+                const freezeBtn = document.getElementById("btn-freeze-member");
+                const deleteBtn = document.getElementById("btn-delete-member");
+
+                if (editBtn) editBtn.style.display = isTr ? "none" : "";
+                if (addSubBtn) addSubBtn.style.display = isTr ? "none" : "";
+                if (buyPtBtn) {
+                    buyPtBtn.style.display = (isTr || trainersEnabled) ? "inline-flex" : "none";
+                    buyPtBtn.textContent = isAr ? "شراء باقة مدربين جديدة" : "Buy PT Package";
+                }
+                if (trainerNotice) {
+                    trainerNotice.style.display = isTr ? "block" : "none";
+                    trainerNotice.textContent = isAr
+                        ? "وضع المدرب: استعراض حالة التدريب وإضافة باقات التدريب الشخصي (PT) فقط — لا يُسمح بتعديل بيانات العضو أو تجميد/تعديل اشتراك الجيم الأساسي."
+                        : "Trainer mode: View training status and add PT packages only — editing member info or modifying gym subscriptions is restricted.";
+                }
+                if (renewSubBtn) renewSubBtn.style.display = isTr ? "none" : "";
+                if (subDetailsLink) subDetailsLink.style.display = isTr ? "none" : "";
+                if (paymentsCard) paymentsCard.style.display = isTr ? "none" : "";
+                if (paymentsTabBtn) paymentsTabBtn.style.display = isTr ? "none" : "";
+                if (paymentsPanel && isTr) paymentsPanel.style.display = "none";
+                if (freezeBtn && isTr) freezeBtn.style.display = "none";
+                if (deleteBtn && isTr) deleteBtn.style.display = "none";
+                if (viewEditMember && isTr && viewEditMember.classList.contains("active")) {
+                    switchView("view-profile");
+                }
+            }
+
+            function renderMemberPtPackagesCard(isAr, esc) {
+                const ptCard = document.getElementById("member-pt-card");
+                if (!ptCard || !currentMember) return;
+                const trainersEnabled = !window.GYM_MODULE_SETTINGS || window.GYM_MODULE_SETTINGS.isTrainersEnabled();
+                const actor = getCurrentActorContext();
+                const isTr = actor.isTrainer;
+
+                if (!trainersEnabled && !isTr) {
+                    ptCard.style.display = "none";
+                    return;
+                }
+
+                const pkgs = window.GYM_PT_STORE
+                    ? window.GYM_PT_STORE.getMemberPtPackages(currentMember, isTr ? actor.id : "")
+                    : [];
+                const activePkgs = pkgs.filter((p) => Number(p.sessionsRemaining || 0) > 0);
+                const ptTotal = pkgs.reduce((s, p) => s + Number(p.sessionsTotal || 0), 0);
+                const ptRemaining = pkgs.reduce((s, p) => s + Number(p.sessionsRemaining || 0), 0);
+
+                // Show PT card when Trainer is viewing OR member has PT packages OR trainers module is enabled
+                ptCard.style.display = "flex";
+                const titleEl = document.getElementById("pt-card-title");
+                const trainerBadgeEl = document.getElementById("pt-trainer-badge");
+                const counterEl = document.getElementById("pt-sessions-counter");
+                const subEl = document.getElementById("pt-sessions-sub");
+                const listSummaryEl = document.getElementById("pt-packages-list-summary");
+                const lastLogEl = document.getElementById("pt-last-log");
+                const buyBtn = document.getElementById("btn-card-buy-pt-package");
+                const dashBtn = document.getElementById("btn-pt-go-dashboard");
+
+                if (titleEl) titleEl.textContent = isAr ? "باقات التدريب الشخصي (PT)" : "Personal Training (PT) Packages";
+                const trainerLabel = isTr
+                    ? actor.name
+                    : (pkgs[0]?.trainerName || currentMember.assignedTrainerName || "");
+                if (trainerBadgeEl) {
+                    trainerBadgeEl.textContent = trainerLabel
+                        ? (isAr ? `المدرب: ${trainerLabel}` : `Coach: ${trainerLabel}`)
+                        : (isAr ? "لا توجد باقة PT مفعلة" : "No PT package active");
+                }
+                if (counterEl) {
+                    counterEl.textContent = ptTotal > 0 ? `${ptRemaining} / ${ptTotal}` : (isAr ? "0 / 0" : "0 / 0");
+                }
+                if (subEl) {
+                    subEl.textContent = activePkgs.length
+                        ? (isAr ? "جلسة متبقية في باقات PT" : "PT sessions remaining")
+                        : (isAr ? "غير مشترك أو انتهت باقة التدريب" : "Not subscribed or PT package expired");
+                }
+                if (listSummaryEl) {
+                    listSummaryEl.innerHTML = pkgs.length
+                        ? pkgs
+                              .map((p) => {
+                                  const rem = Number(p.sessionsRemaining || 0);
+                                  const tot = Number(p.sessionsTotal || 0);
+                                  return `<span class="badge ${rem > 0 ? "badge-green" : "badge-red"}" style="margin-inline-end:6px;margin-bottom:4px">${esc(p.planName)} (${esc(p.trainerName || p.trainerId)}): ${rem}/${tot}</span>`;
+                              })
+                              .join("")
+                        : `<span>${isAr ? "اضغط على «شراء باقة مدربين جديدة» لإضافة باقة PT لهذا العضو." : "Click Buy PT Package to add a personal training package."}</span>`;
+                }
+                const allLogs = window.GYM_PT_STORE ? window.GYM_PT_STORE.getSessionsLog(isTr ? actor.id : "") : [];
+                const memberPtLogs = allLogs.filter((l) => l.memberId === currentMember.id || l.memberCode === currentMember.id);
+                if (lastLogEl) {
+                    if (memberPtLogs.length) {
+                        const last = memberPtLogs[0];
+                        lastLogEl.textContent = isAr
+                            ? `آخر جلسة PT: ${last.date} مع ${last.trainerName}`
+                            : `Last PT session: ${last.date} with ${last.trainerName}`;
+                    } else {
+                        lastLogEl.textContent = isAr ? "لم يتم تسجيل جلسات PT لهذا العضو بعد." : "No PT sessions logged for this member yet.";
+                    }
+                }
+                if (buyBtn) {
+                    buyBtn.textContent = isAr ? "شراء باقة مدربين جديدة" : "Buy PT Package";
+                }
+                if (dashBtn) {
+                    dashBtn.style.display = isTr && ptRemaining > 0 ? "inline-flex" : "none";
+                    dashBtn.href = window.GYM_DEMO && window.GYM_DEMO.isDemoMode() ? window.GYM_DEMO.withMode("dashboard.html") : "dashboard.html";
+                    dashBtn.textContent = isAr ? "بدء جلسة (QR / 2 ساعة)" : "Start 2h Session (QR)";
+                }
+            }
+
             async function loadMemberProfile() {
                 const isDemo = window.GYM_DEMO && window.GYM_DEMO.isDemoMode();
-                if (isDemo && !window.GYM_DEMO.getActiveWorkspace()) {
-                    window.location.href = "../signup.html?mode=demo";
-                    return;
+                if (isDemo) {
+                    window.GYM_DEMO.ensureRichDemoWorkspace();
                 }
 
                 const params = new URLSearchParams(window.location.search);
@@ -803,6 +1109,8 @@
                 if (!isDemo) {
                     try {
                         const memberResult = await window.GYMOS_LIVE_DATA.loadMembers();
+                        liveCurrentUserMembership = memberResult.context?.membership || null;
+                        liveCurrentUserDisplayName = memberResult.context?.user?.user_metadata?.full_name || memberResult.context?.user?.email || "";
                         MOCK_DATA.members = memberResult.members;
                         let operations = { plans: [], subscriptions: [], attendance: [], payments: [] };
                         try { operations = await window.GYMOS_LIVE_DATA.loadOperationalData(); }
@@ -824,6 +1132,15 @@
                             member.liveAttendance = operations.attendance.filter((row) => row.member_id === member.dbId);
                             member.livePayments = operations.payments.filter((row) => row.member_id === member.dbId);
                             member.livePlansById = plansById;
+                            if (typeof window.GYMOS_LIVE_DATA.loadPtPackages === "function") {
+                                const livePtPlans = await window.GYMOS_LIVE_DATA.loadPtPackages().catch(() => []);
+                                if (livePtPlans.length && window.GYM_PT_STORE) {
+                                    window.GYM_PT_STORE.savePtPlans(livePtPlans);
+                                }
+                            }
+                            if (typeof window.GYMOS_LIVE_DATA.loadMemberPtPackages === "function") {
+                                member.ptPackages = await window.GYMOS_LIVE_DATA.loadMemberPtPackages({ memberDbId: member.dbId, memberCode: member.id }).catch(() => []);
+                            }
                         }
                     } catch (error) {
                         console.error("Could not load real member profile records.", error);
@@ -944,16 +1261,25 @@
                     if (overviewTables[0]) overviewTables[0].innerHTML = attendanceHtml;
                     if (overviewTables[1]) overviewTables[1].innerHTML = paymentsHtml;
                     const subsBody = document.querySelector("#ptab-subs tbody");
-                    if (subsBody) subsBody.innerHTML = currentMember.subscriptions?.length ? currentMember.subscriptions.map((sub) => `<tr><td>${esc(plansById[sub.plan_id]?.name || "—")}</td><td>${window.GYMOS_LIVE_DATA.formatDate(sub.starts_on)}</td><td>${window.GYMOS_LIVE_DATA.formatDate(sub.ends_on)}</td><td>${renderStatusBadge(sub.status.charAt(0).toUpperCase() + sub.status.slice(1))}</td><td><a href="subscription-details.html?id=${encodeURIComponent(sub.id)}" style="color:var(--primary-btn);font-weight:600;text-decoration:none">${detailsLabel}</a></td></tr>`).join("") : `<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--text-muted)">${emptySubTxt}</td></tr>`;
+                    const isTr = isProfileTrainerMode();
+                    if (subsBody) {
+                        const gymRows = (currentMember.subscriptions || []).map((sub) => `<tr><td>${esc(plansById[sub.plan_id]?.name || "—")}</td><td>${window.GYMOS_LIVE_DATA.formatDate(sub.starts_on)}</td><td>${window.GYMOS_LIVE_DATA.formatDate(sub.ends_on)}</td><td>${renderStatusBadge(sub.status.charAt(0).toUpperCase() + sub.status.slice(1))}</td><td>${isTr ? `<span style="font-size:12px;color:var(--text-muted)">${isAr ? "للعرض فقط" : "View only"}</span>` : `<a href="subscription-details.html?id=${encodeURIComponent(sub.id)}" style="color:var(--primary-btn);font-weight:600;text-decoration:none">${detailsLabel}</a>`}</td></tr>`);
+                        const ptPkgs = window.GYM_PT_STORE ? window.GYM_PT_STORE.getMemberPtPackages(currentMember) : [];
+                        const ptRows = ptPkgs.map((pkg) => `<tr><td><strong>PT · ${esc(pkg.planName)}</strong> <span class="badge badge-blue" style="margin-inline-start:6px">${Number(pkg.sessionsRemaining || 0)}/${Number(pkg.sessionsTotal || 0)}</span></td><td>${esc(pkg.purchasedDate || "—")}</td><td>—</td><td>${renderStatusBadge(Number(pkg.sessionsRemaining || 0) > 0 ? "Active" : "Expired")}</td><td><span style="font-size:12px;color:var(--primary-btn);font-weight:600">${isAr ? "باقة مدربين" : "PT Package"}</span></td></tr>`);
+                        const allRows = [...ptRows, ...gymRows];
+                        subsBody.innerHTML = allRows.length ? allRows.join("") : `<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--text-muted)">${emptySubTxt}</td></tr>`;
+                    }
                     const checkinsBody = document.querySelector("#ptab-checkins tbody");
                     if (checkinsBody) checkinsBody.innerHTML = rows.length ? rows.map((row) => `<tr><td>${window.GYMOS_LIVE_DATA.formatDate(String(row.checked_in_at).slice(0, 10))}</td><td>${new Date(row.checked_in_at).toLocaleTimeString(isAr ? "ar-EG" : "en-US", { hour: "numeric", minute: "2-digit" })}</td><td>${row.method === "qr" ? "QR" : (isAr ? "يدوي" : "Manual")}</td><td>${esc(currentMember.branch)}</td></tr>`).join("") : `<tr><td colspan="4" style="text-align:center;padding:18px;color:var(--text-muted)">${emptyVisitTxt}</td></tr>`;
                     const paymentsBody = document.querySelector("#ptab-payments tbody");
                     if (paymentsBody) paymentsBody.innerHTML = paymentRows.length ? paymentRows.map((row) => `<tr><td>${window.GYMOS_LIVE_DATA.formatDate(String(row.paid_at).slice(0, 10))}</td><td>${esc(plansById[currentMember.subscriptions?.find((sub) => sub.id === row.subscription_id)?.plan_id]?.name || payFallbackLabel)}</td><td>${esc(row.method)}</td><td><strong>${Number(row.amount).toLocaleString()} EGP</strong></td><td>${renderStatusBadge(row.status.charAt(0).toUpperCase() + row.status.slice(1))}</td></tr>`).join("") : `<tr><td colspan="5" style="text-align:center;padding:18px;color:var(--text-muted)">${emptyPayTxt}</td></tr>`;
+                    renderMemberPtPackagesCard(isAr, esc);
                 }
 
                 if (isDemo) {
                     renderDemoMemberDetails();
                 }
+                applyMemberProfileRoleRestrictions();
             }
 
             function syncMemberDangerZoneAndFreezeUi() {
@@ -1027,8 +1353,12 @@
             }
 
             function openEditMode() {
-                if (!currentMember) return;
                 const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                if (isProfileTrainerMode()) {
+                    alert(isAr ? "غير مسموح للمدرب بتعديل بيانات العضو الشخصية." : "Trainers cannot edit member personal details.");
+                    return;
+                }
+                if (!currentMember) return;
                 const emergencyParts = (currentMember.emergency || "").split("·").map((s) => s.trim());
                 document.getElementById("edit-breadcrumb").textContent = `‹ ${isAr ? "الأعضاء" : "Members"} / ${currentMember.name}`;
                 document.getElementById("edit-sub-info").textContent = isAr
@@ -1077,6 +1407,11 @@
 
             async function saveMemberEdits(e) {
                 e.preventDefault();
+                if (isProfileTrainerMode()) {
+                    const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                    alert(isAr ? "غير مسموح للمدرب بتعديل بيانات العضو." : "Trainers cannot modify member data.");
+                    return;
+                }
                 if (!currentMember) return;
                 currentMember.name = document.getElementById("edit-name").value;
                 currentMember.phone = document.getElementById("edit-phone").value;
@@ -1207,16 +1542,41 @@
                 }
                 if (alertBox) alertBox.style.display = "none";
 
+                const defaultComm = window.GYM_MODULE_SETTINGS ? window.GYM_MODULE_SETTINGS.getDefaultPtCommission() : 40;
                 select.innerHTML = plans
                     .map(
                         (p) =>
                             `<option value="${esc(p.id)}" data-name="${esc(p.name)}" data-price="${Number(p.price || 0)}" data-duration="${esc(
                                 p.duration || "1 month"
-                            )}">${esc(p.name)} · ${Number(p.price || 0).toLocaleString()} EGP (${esc(
+                            )}" data-ptsessions="${Number(p.ptSessions || 0)}" data-ptcommission="${Number(p.ptCommissionPct ?? defaultComm)}">${esc(p.name)} · ${Number(p.price || 0).toLocaleString()} EGP (${esc(
                                 formatPlanDurationLabel(p.duration || "1 month")
-                            )})</option>`
+                            )})${Number(p.ptSessions || 0) > 0 ? ` · ${Number(p.ptSessions)} PT` : ""}</option>`
                     )
                     .join("");
+
+                const trainerGroup = document.getElementById("sub-trainer-group");
+                const trainerSelect = document.getElementById("sub-trainer-select");
+                const trainerLabel = document.getElementById("sub-trainer-label");
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                const trainersEnabled = !window.GYM_MODULE_SETTINGS || window.GYM_MODULE_SETTINGS.isTrainersEnabled();
+                if (trainerGroup && trainerSelect) {
+                    if (isDemo && trainersEnabled) {
+                        const ws = window.GYM_DEMO.getActiveWorkspace();
+                        const trainers = ((ws && ws.staff) || []).filter((s) => {
+                            const rk = String(s.roleKey || s.role || "").toLowerCase();
+                            return rk === "trainer" || rk.includes("train") || rk.includes("coach");
+                        });
+                        if (trainerLabel) trainerLabel.textContent = isAr ? "المدرب المخصص (اختياري / PT)" : "Assigned Trainer (Optional / PT)";
+                        trainerSelect.innerHTML = `<option value="">${isAr ? "بدون مدرب" : "No trainer"}</option>` +
+                            trainers.map((t) => `<option value="${esc(t.id)}" data-name="${esc(t.name)}">${esc(t.name)} · ${esc(t.id)}${t.commissionRate != null ? ` (${Number(t.commissionRate)}%)` : ""}</option>`).join("");
+                        if (currentMember && currentMember.assignedTrainerId) {
+                            trainerSelect.value = currentMember.assignedTrainerId;
+                        }
+                        trainerGroup.style.display = "block";
+                    } else {
+                        trainerGroup.style.display = "none";
+                    }
+                }
                 updateSubTotal();
             }
 
@@ -1224,16 +1584,20 @@
                 const select = document.getElementById("sub-plan-select");
                 const selectedOpt = select && select.options[select.selectedIndex];
                 const endsLabel = document.getElementById("sub-ends-label");
+                const ptPreview = document.getElementById("sub-pt-preview");
                 if (!selectedOpt || !selectedOpt.value) {
                     document.getElementById("sub-total-amount").textContent = "0 EGP";
                     document.getElementById("sub-initial-payment").value = "";
                     document.getElementById("sub-balance-after").textContent = "";
                     if (endsLabel) endsLabel.textContent = "—";
+                    if (ptPreview) ptPreview.textContent = "";
                     return;
                 }
                 const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
                 const price = Number(selectedOpt.getAttribute("data-price") || 0);
                 const duration = selectedOpt.getAttribute("data-duration") || "1 month";
+                const ptSessions = Number(selectedOpt.getAttribute("data-ptsessions") || 0);
+                const ptCommission = Number(selectedOpt.getAttribute("data-ptcommission") || 40);
                 document.getElementById("sub-total-amount").textContent = price.toLocaleString() + " EGP";
                 const initialPayment = document.getElementById("sub-initial-payment");
                 if (initialPayment) {
@@ -1243,6 +1607,14 @@
                 if (endsLabel) {
                     const durationTxt = formatPlanDurationLabel(duration);
                     endsLabel.textContent = isAr ? `مدة الباقة: ${durationTxt}` : `Plan duration: ${durationTxt}`;
+                }
+                if (ptPreview) {
+                    const trainersEnabled = !window.GYM_MODULE_SETTINGS || window.GYM_MODULE_SETTINGS.isTrainersEnabled();
+                    ptPreview.textContent = trainersEnabled && ptSessions > 0
+                        ? (isAr
+                            ? `تشمل ${ptSessions} جلسة PT · عمولة المدرب ${ptCommission}%`
+                            : `Includes ${ptSessions} PT sessions · ${ptCommission}% trainer commission`)
+                        : "";
                 }
                 updateSubPaymentPreview();
             }
@@ -1262,6 +1634,11 @@
 
             async function activateSubscription(e) {
                 e.preventDefault();
+                if (isProfileTrainerMode()) {
+                    const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                    alert(isAr ? "غير مسموح للمدرب بإضافة اشتراكات الجيم الأساسية." : "Trainers cannot manage core gym subscriptions.");
+                    return;
+                }
                 if (!currentMember) return;
                 const plans = getAvailableActivePlans();
                 if (!plans.length) {
@@ -1275,6 +1652,8 @@
                 const planId = selectedOpt.value;
                 const planName = selectedOpt.getAttribute("data-name") || selectedOpt.text.split("·")[0].trim();
                 const priceNum = Number(selectedOpt.getAttribute("data-price") || 0);
+                const ptSessions = Number(selectedOpt.getAttribute("data-ptsessions") || 0);
+                const ptCommissionPct = Number(selectedOpt.getAttribute("data-ptcommission") || 40);
                 const amountPaidNow = Number(document.getElementById("sub-initial-payment")?.value || 0);
                 if (amountPaidNow <= 0 || amountPaidNow > priceNum) {
                     alert(window.GYM_I18N?.getLanguage() === "ar"
@@ -1287,15 +1666,39 @@
                     (document.getElementById("sub-start-date") && document.getElementById("sub-start-date").value.trim()) ||
                     (window.GYM_DEMO ? window.GYM_DEMO.formatShortDate() : "Today");
 
+                const trainerSelect = document.getElementById("sub-trainer-select");
+                const selectedTrainerOpt = trainerSelect && trainerSelect.options[trainerSelect.selectedIndex];
+                const assignedTrainerId = selectedTrainerOpt && selectedTrainerOpt.value ? selectedTrainerOpt.value : "";
+                const assignedTrainerName = selectedTrainerOpt && assignedTrainerOpt.value ? (selectedTrainerOpt.getAttribute("data-name") || selectedTrainerOpt.textContent.split("·")[0].trim()) : "";
+
                 currentMember.status = "Active";
                 currentMember.plan = planName;
+                if (ptSessions > 0 || assignedTrainerId) {
+                    currentMember.assignedTrainerId = assignedTrainerId || currentMember.assignedTrainerId || "";
+                    currentMember.assignedTrainerName = assignedTrainerName || currentMember.assignedTrainerName || "";
+                }
+                if (ptSessions > 0) {
+                    currentMember.ptTotal = ptSessions;
+                    currentMember.ptRemaining = ptSessions;
+                    currentMember.ptCommissionPct = ptCommissionPct;
+                }
                 if (!Array.isArray(currentMember.subscriptions)) currentMember.subscriptions = [];
                 currentMember.subscriptions.unshift({
+                    id: "SUB-" + Date.now(),
                     plan: planName,
+                    price: priceNum,
+                    paidAmount: amountPaidNow,
+                    balance: Math.max(0, priceNum - amountPaidNow),
                     amount: amountVal,
                     started: startDate,
+                    startDate: new Date().toISOString().slice(0, 10),
                     ended: "—",
-                    status: "Active"
+                    status: "Active",
+                    assignedTrainerId: assignedTrainerId || "",
+                    assignedTrainerName: assignedTrainerName || "",
+                    ptTotal: ptSessions,
+                    ptRemaining: ptSessions,
+                    ptCommissionPct
                 });
 
                 const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
@@ -1355,6 +1758,12 @@
             }
 
             async function confirmFreeze() {
+                if (isProfileTrainerMode()) {
+                    const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                    alert(isAr ? "غير مسموح للمدرب بتجميد اشتراكات الجيم." : "Trainers cannot freeze gym subscriptions.");
+                    closeModal("modal-freeze-member");
+                    return;
+                }
                 if (!currentMember) return;
                 const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
                 if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
@@ -1405,6 +1814,13 @@
             }
 
             async function confirmDeleteMember(e) {
+                if (isProfileTrainerMode()) {
+                    e.preventDefault();
+                    const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                    alert(isAr ? "غير مسموح للمدرب بحذف الأعضاء." : "Trainers cannot delete members.");
+                    closeModal("modal-delete-member");
+                    return;
+                }
                 if (!currentMember) return;
                 e.preventDefault();
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
@@ -1498,6 +1914,193 @@
                 }
             }
 
+            function getAvailableTrainersForBuyModal() {
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                const staff = isDemo && window.GYM_STAFF_STORE
+                    ? window.GYM_STAFF_STORE.getStaffList()
+                    : (Object.values(MOCK_DATA?.roles || {}));
+                return staff.filter((s) => {
+                    const rk = String(s.roleKey || s.role || "").toLowerCase();
+                    return rk === "trainer" || rk.includes("train") || rk.includes("coach");
+                });
+            }
+
+            function openBuyPtPackageModal() {
+                if (!currentMember || !window.GYM_PT_STORE) return;
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v ?? "");
+                const actor = getCurrentActorContext();
+                const isTr = actor.isTrainer;
+
+                const metaEl = document.getElementById("buy-pt-member-meta");
+                if (metaEl) metaEl.textContent = `${currentMember.name} · ${currentMember.id}`;
+
+                const plans = window.GYM_PT_STORE.getActivePtPlans();
+                const planSelect = document.getElementById("buy-pt-plan-select");
+                const noPlansAlert = document.getElementById("buy-pt-no-plans-alert");
+                const submitBtn = document.getElementById("buy-pt-submit-btn");
+
+                if (planSelect) {
+                    if (!plans.length) {
+                        planSelect.innerHTML = `<option value="">${isAr ? "لا توجد باقات تدريب متاحة" : "No PT packages available"}</option>`;
+                        planSelect.disabled = true;
+                        if (submitBtn) submitBtn.disabled = true;
+                        if (noPlansAlert) {
+                            noPlansAlert.style.display = "block";
+                            noPlansAlert.textContent = isAr
+                                ? "لم يقم المالك بإضافة باقات تدريب شخصي بعد. يجب على المالك إنشاء باقة PT أولًا من صفحة الاشتراكات."
+                                : "No PT packages have been created by the owner yet.";
+                        }
+                    } else {
+                        planSelect.disabled = false;
+                        if (submitBtn) submitBtn.disabled = false;
+                        if (noPlansAlert) noPlansAlert.style.display = "none";
+                        planSelect.innerHTML = plans
+                            .map((p) => `<option value="${esc(p.id)}">${esc(p.name)} · ${Number(p.sessions || 0)} ${isAr ? "جلسة" : "sessions"} · ${Number(p.price || 0).toLocaleString()} EGP</option>`)
+                            .join("");
+                    }
+                }
+
+                const trainerSelect = document.getElementById("buy-pt-trainer-select");
+                const trainerLocked = document.getElementById("buy-pt-trainer-locked");
+                if (isTr) {
+                    if (trainerSelect) trainerSelect.style.display = "none";
+                    if (trainerLocked) {
+                        trainerLocked.style.display = "block";
+                        trainerLocked.value = `${actor.name} (${actor.id})`;
+                    }
+                } else {
+                    if (trainerLocked) trainerLocked.style.display = "none";
+                    if (trainerSelect) {
+                        trainerSelect.style.display = "block";
+                        const trainers = getAvailableTrainersForBuyModal();
+                        trainerSelect.innerHTML = trainers.length
+                            ? trainers.map((t) => `<option value="${esc(t.id)}" data-name="${esc(t.name)}">${esc(t.name)} · ${esc(t.id)}</option>`).join("")
+                            : `<option value="ST-05" data-name="Trainer">Trainer (ST-05)</option>`;
+                    }
+                }
+
+                updateBuyPtPackagePreview();
+                openModal("modal-buy-pt-package");
+            }
+
+            function updateBuyPtPackagePreview() {
+                if (!window.GYM_PT_STORE) return;
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v ?? "");
+                const planId = document.getElementById("buy-pt-plan-select")?.value || "";
+                const plan = window.GYM_PT_STORE.getActivePtPlans().find((p) => p.id === planId);
+                const paidInput = document.getElementById("buy-pt-paid-amount");
+                const summaryBox = document.getElementById("buy-pt-summary-box");
+
+                if (!plan) {
+                    if (paidInput) paidInput.value = "0";
+                    if (summaryBox) summaryBox.innerHTML = "";
+                    return;
+                }
+                const calc = window.GYM_PT_STORE.computeCommission(plan);
+                const ruleLabel = window.GYM_PT_STORE.formatCommissionRule(plan, isAr);
+                if (paidInput) {
+                    paidInput.max = String(calc.price);
+                    paidInput.value = String(calc.price);
+                }
+                if (summaryBox) {
+                    summaryBox.innerHTML = isAr
+                        ? `<div><strong>${esc(plan.name)}</strong> · ${calc.sessions} جلسة تدريبية</div>
+                           <div>سعر الباقة: <strong>${calc.price.toLocaleString()} EGP</strong></div>
+                           <div style="color:var(--primary-btn);font-weight:600">عمولة المدرب: ${esc(ruleLabel)} (${calc.perSession.toLocaleString()} EGP / جلسة)</div>`
+                        : `<div><strong>${esc(plan.name)}</strong> · ${calc.sessions} sessions</div>
+                           <div>Price: <strong>${calc.price.toLocaleString()} EGP</strong></div>
+                           <div style="color:var(--primary-btn);font-weight:600">Trainer Commission: ${esc(ruleLabel)} (${calc.perSession.toLocaleString()} EGP / session)</div>`;
+                }
+            }
+
+            async function purchaseTrainerPtPackage(e) {
+                e.preventDefault();
+                if (!currentMember || !window.GYM_PT_STORE) return;
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const ptPlanId = document.getElementById("buy-pt-plan-select")?.value || "";
+                const plan = window.GYM_PT_STORE.getActivePtPlans().find((p) => p.id === ptPlanId);
+                if (!plan) return;
+
+                const actor = getCurrentActorContext();
+                let trainerId = actor.id;
+                let trainerName = actor.name;
+                if (!actor.isTrainer) {
+                    const sel = document.getElementById("buy-pt-trainer-select");
+                    const opt = sel && sel.options[sel.selectedIndex];
+                    trainerId = opt?.value || actor.id;
+                    trainerName = opt?.getAttribute("data-name") || trainerId;
+                }
+
+                const amountPaid = Number(document.getElementById("buy-pt-paid-amount")?.value || plan.price || 0);
+                const paymentMethod = document.getElementById("buy-pt-payment-method")?.value || "Cash";
+
+                let res = null;
+                if (actor.isDemo) {
+                    res = window.GYM_PT_STORE.buyPtPackage({
+                        memberId: currentMember.id,
+                        ptPlanId: plan.id,
+                        trainerId,
+                        trainerName,
+                        amountPaid,
+                        paymentMethod
+                    });
+                } else {
+                    if (window.GYMOS_LIVE_DATA && typeof window.GYMOS_LIVE_DATA.buyMemberPtPackage === "function") {
+                        try {
+                            res = await window.GYMOS_LIVE_DATA.buyMemberPtPackage({
+                                memberId: currentMember.dbId || currentMember.id,
+                                memberName: currentMember.name,
+                                ptPlan: plan,
+                                trainerId,
+                                trainerName,
+                                amountPaid,
+                                paymentMethod
+                            });
+                        } catch (_liveErr) {
+                            res = window.GYM_PT_STORE.buyPtPackage({
+                                memberId: currentMember.dbId || currentMember.id,
+                                ptPlanId: plan.id,
+                                trainerId,
+                                trainerName,
+                                amountPaid,
+                                paymentMethod
+                            });
+                        }
+                    } else {
+                        res = window.GYM_PT_STORE.buyPtPackage({
+                            memberId: currentMember.dbId || currentMember.id,
+                            ptPlanId: plan.id,
+                            trainerId,
+                            trainerName,
+                            amountPaid,
+                            paymentMethod
+                        });
+                    }
+                }
+
+                if (!res || !res.ok) {
+                    alert(isAr ? "تعذّر تفعيل باقة التدريب الشخصي. تأكد من البيانات." : "Could not activate PT package.");
+                    return;
+                }
+
+                closeModal("modal-buy-pt-package");
+                await loadMemberProfile();
+
+                const toast = document.getElementById("pt-purchase-toast");
+                const txt = document.getElementById("pt-purchase-toast-text");
+                const link = document.getElementById("pt-purchase-dashboard-link");
+                if (toast && txt && link) {
+                    txt.textContent = isAr
+                        ? `✓ تم شراء وتفعيل «${plan.name}» (${Number(plan.sessions)} جلسة) للعضو ${currentMember.name}.`
+                        : `✓ Activated "${plan.name}" (${Number(plan.sessions)} sessions) for ${currentMember.name}.`;
+                    link.href = actor.isDemo && window.GYM_DEMO ? window.GYM_DEMO.withMode("dashboard.html") : "dashboard.html";
+                    link.textContent = isAr ? "العودة للوحة المدرب ←" : "Back to Trainer Portal →";
+                    toast.style.display = "flex";
+                }
+            }
+
             document.addEventListener("DOMContentLoaded", async () => {
                 const editPhotoInput = document.getElementById("edit-photo");
                 if (editPhotoInput) {
@@ -1514,11 +2117,20 @@
                 }
                 await loadMemberProfile();
                 populateSubscriptionPlanOptions();
+                const params = new URLSearchParams(window.location.search);
+                if (params.get("trainerPtBuy") === "1" && currentMember) {
+                    openBuyPtPackageModal();
+                }
             });
             document.addEventListener("gym:membershiploaded", () => {
                 syncMemberDangerZoneAndFreezeUi();
+                applyMemberProfileRoleRestrictions();
             });
             document.addEventListener("gym:languagechange", () => {
+                loadMemberProfile();
+                populateSubscriptionPlanOptions();
+            });
+            document.addEventListener("gym:settingschanged", () => {
                 loadMemberProfile();
                 populateSubscriptionPlanOptions();
             });

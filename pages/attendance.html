@@ -289,8 +289,7 @@
 
             async function loadAttendancePage() {
                 const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
-                if (isDemo && !window.GYM_DEMO.getActiveWorkspace()) {
-                    window.location.href = "../signup.html?mode=demo";
+                if (isDemo && !window.GYM_DEMO.ensureRichDemoWorkspace()) {
                     return;
                 }
 

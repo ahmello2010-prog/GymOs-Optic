@@ -838,6 +838,50 @@
                                 </div>
                             </div>
 
+                            <h2 class="settings-section-heading">
+                                <span class="lang-en">Modules &amp; Trainer Features</span
+                                ><span class="lang-ar" lang="ar">أقسام النظام والمدربين</span>
+                            </h2>
+                            <div class="method-row" style="margin-bottom: 12px">
+                                <div class="method-row-main">
+                                    <div class="method-icon" aria-hidden="true">🏋️</div>
+                                    <div class="method-copy">
+                                        <strong>
+                                            <span class="lang-en">Enable Trainers, Classes &amp; PT Packages</span
+                                            ><span class="lang-ar" lang="ar">تفعيل المدربين والحصص وباقات التدريب الشخصي (PT)</span>
+                                        </strong>
+                                        <span>
+                                            <span class="lang-en">Turn off if your gym operates with memberships only without trainers or PT tracking.</span
+                                            ><span class="lang-ar" lang="ar">أوقف هذا الخيار إذا كانت صالتك تعتمد على الاشتراكات فقط بدون مدربين أو متابعة حصص PT.</span>
+                                        </span>
+                                    </div>
+                                </div>
+                                <input
+                                    class="settings-switch"
+                                    type="checkbox"
+                                    id="setting-enable-trainers"
+                                    checked
+                                    data-setting="enableTrainers"
+                                    aria-label="Enable Trainers & PT" />
+                            </div>
+                            <div class="settings-grid-2" id="setting-pt-commission-row" style="margin-bottom: 16px">
+                                <div class="form-group settings-field">
+                                    <label class="settings-field-label" for="setting-default-pt-commission">
+                                        <span class="lang-en">DEFAULT TRAINER PT COMMISSION (%)</span
+                                        ><span class="lang-ar" lang="ar">نسبة عمولة المدرب الافتراضية على جلسات PT (%)</span>
+                                    </label>
+                                    <input
+                                        class="form-control"
+                                        type="number"
+                                        min="0"
+                                        max="100"
+                                        step="1"
+                                        id="setting-default-pt-commission"
+                                        data-setting="defaultPtCommission"
+                                        value="40" />
+                                </div>
+                            </div>
+
                             <div class="settings-actions">
                                 <button class="btn btn-outline" type="button" onclick="cancelSettings(this.form)">
                                     <span class="lang-en" data-i18n="Cancel">Cancel</span
@@ -2097,6 +2141,12 @@
                     savedData[control.dataset.setting] = control.type === "checkbox" ? control.checked : control.value;
                 });
                 localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(savedData));
+                const ptCommissionRow = document.getElementById("setting-pt-commission-row");
+                const trainersToggle = document.getElementById("setting-enable-trainers");
+                if (ptCommissionRow && trainersToggle) {
+                    ptCommissionRow.style.display = trainersToggle.checked ? "" : "none";
+                }
+                document.dispatchEvent(new CustomEvent("gym:settingschanged", { detail: savedData }));
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
                     window.GYM_DEMO.updateActiveWorkspace((ws) => {
                         if (savedData.gymName) ws.gymName = savedData.gymName;
@@ -2465,11 +2515,7 @@
 
             function applyDemoSettingsPage() {
                 if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return false;
-                const ws = window.GYM_DEMO.getActiveWorkspace();
-                if (!ws) {
-                    window.location.href = "../signup.html?mode=demo";
-                    return true;
-                }
+                const ws = window.GYM_DEMO.ensureRichDemoWorkspace();
                 const esc = window.GYM_DEMO.escapeHtml;
                 const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
                 const savedData = getSettingsData();
@@ -2655,6 +2701,18 @@
                 const role = MOCK_DATA.roles[roleId];
                 applySettingsTabAccess(role);
                 restoreSettings();
+                const trainersToggleEl = document.getElementById("setting-enable-trainers");
+                const ptCommissionEl = document.getElementById("setting-default-pt-commission");
+                const ptCommissionRowEl = document.getElementById("setting-pt-commission-row");
+                if (trainersToggleEl) {
+                    const s = getSettingsData();
+                    trainersToggleEl.checked = s.enableTrainers !== false;
+                    if (ptCommissionRowEl) ptCommissionRowEl.style.display = trainersToggleEl.checked ? "" : "none";
+                    trainersToggleEl.addEventListener("change", () => {
+                        if (ptCommissionRowEl) ptCommissionRowEl.style.display = trainersToggleEl.checked ? "" : "none";
+                    });
+                }
+                if (ptCommissionEl && !ptCommissionEl.value) ptCommissionEl.value = "40";
                 loadBranchHours();
                 document.querySelectorAll(".hours-table input[type='checkbox']").forEach((toggle) => {
                     toggle.addEventListener("change", () => updateHoursAvailability(toggle));

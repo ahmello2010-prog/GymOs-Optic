@@ -943,8 +943,24 @@
         return data;
     }
 
+    function isTrainerMembership(membership) {
+        if (!membership) return false;
+        const role = String(membership.role || "").trim().toLowerCase();
+        const title = String(membership.job_title || membership.jobTitle || "").trim().toLowerCase();
+        if (role === "trainer") return true;
+        return ["trainer", "coach", "مدرب", "المدرب"].includes(title) && role !== "owner" && role !== "manager";
+    }
+
+    function assertNotTrainer(context, arMsg, enMsg) {
+        if (isTrainerMembership(context?.membership)) {
+            const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+            throw new Error(isAr ? arMsg : enMsg);
+        }
+    }
+
     async function addMember(values) {
         const context = await getContext();
+        assertNotTrainer(context, "صلاحية المدرب تقتصر على متابعة التدريب وباقات المدربين فقط.", "Trainers are restricted from adding gym members.");
         if (!context.branch) throw new Error("Add an active branch before adding members.");
 
         const insertPayload = {
@@ -1004,6 +1020,7 @@
 
     async function updateMember(memberId, values) {
         const context = await getContext();
+        assertNotTrainer(context, "غير مصرح للمدرب بتعديل البيانات الشخصية للعضو.", "Trainers cannot edit member personal details.");
         const { data, error } = await context.client.from("members").update({ full_name: String(values.name || "").trim(), phone: String(values.phone || "").trim(), email: String(values.email || "").trim() || null, date_of_birth: normalizeIsoDate(values.dob), gender: values.gender || null, emergency_contact_name: String(values.emergencyName || "").trim() || null, emergency_contact_phone: String(values.emergencyPhone || "").trim() || null, notes: String(values.notes || "").trim() }).eq("gym_id", context.gym.id).eq("id", memberId).select("id, gym_id, branch_id, member_code, qr_token, full_name, phone, email, date_of_birth, gender, emergency_contact_name, emergency_contact_phone, notes, status, created_at").single();
         if (error) throw error;
         const savedQrPatch = await saveOptionalMemberQrFields(context, memberId, values);
@@ -1053,6 +1070,7 @@
 
     async function deleteMember(memberId) {
         const context = await getContext();
+        assertNotTrainer(context, "غير مصرح للمدرب بحذف الأعضاء.", "Trainers cannot delete members.");
         const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
         const { role, actorName, actorCode } = getActorDisplay(context);
         const allowedToDelete = role === "owner" || (hasMembershipPermission(context.membership, ["Members"]) && hasMembershipSensitiveAction(context.membership, "Delete a member"));
@@ -1330,6 +1348,7 @@
 
     async function savePlan(values) {
         const context = await getContext();
+        assertNotTrainer(context, "غير مصرح للمدرب بإدارة باقات اشتراك الجيم.", "Trainers cannot manage core gym plans.");
         const payload = { gym_id: context.gym.id, name: String(values.name || "").trim(), duration_days: durationInDays(values.duration), price: Number(values.price), freeze_days: Number(values.freezeDays || 0), note: values.note || "", is_active: values.status !== "Hidden" };
         const query = values.id && !String(values.id).startsWith("PL-")
             ? context.client.from("gym_plans").update(payload).eq("id", values.id).eq("gym_id", context.gym.id)
@@ -1342,6 +1361,7 @@
 
     async function sellSubscription(values) {
         const context = await getContext();
+        assertNotTrainer(context, "غير مصرح للمدرب بإضافة أو بيع باقات اشتراك الجيم الأساسية.", "Trainers cannot sell core gym subscriptions.");
         const input = String(values.member || "").split("·")[0].trim();
         const { data: exactMember, error: memberError } = await context.client.from("members").select("id, full_name, member_code").eq("gym_id", context.gym.id).eq("member_code", input).limit(1);
         if (memberError) throw memberError;
@@ -1363,6 +1383,7 @@
 
     async function recordExistingSubscriptionPayment(values) {
         const context = await getContext();
+        assertNotTrainer(context, "غير مصرح للمدرب بتحصيل دفعات اشتراكات الجيم الأساسية.", "Trainers cannot collect core gym subscription payments.");
         const { data, error } = await context.client.rpc("record_existing_subscription_payment", {
             p_subscription_id: values.subscriptionId,
             p_amount: Number(values.amount),
@@ -1385,6 +1406,7 @@
 
     async function updateSubscriptionStatus(subscriptionId, status) {
         const context = await getContext();
+        assertNotTrainer(context, "غير مصرح للمدرب بتجميد أو إلغاء أو تعديل الاشتراك الأساسي.", "Trainers cannot freeze, cancel, or modify core gym subscriptions.");
         if (!["active", "frozen", "cancelled"].includes(status)) throw new Error("Unsupported subscription status.");
         const { data, error } = await context.client.from("member_subscriptions").update({ status }).eq("id", subscriptionId).eq("gym_id", context.gym.id).select().single();
         if (error) throw error;
@@ -1411,7 +1433,328 @@
         return data;
     }
 
-    const methods = { getContext, loadMembers, loadGymMemberships, addStaffMember, updateStaffMembership, removeStaffMembership, createBranch, updateBranch, addMember, addLead, updateGym, updateMember, deleteMember, loadOperationalData, loadNotifications, markNotificationRead, markAllNotificationsRead, checkIn, checkOut, isAttendanceActive, addPayment, addExpense, addWithdrawal, savePlan, sellSubscription, recordExistingSubscriptionPayment, deleteCurrentGymAccount, updateSubscriptionStatus, formatDate };
+    function isMissingPtTableError(error) {
+        const msg = String(error?.message || "");
+        return error?.code === "42P01" || error?.code === "PGRST205" || error?.code === "42883" || error?.code === "PGRST202" || /pt_packages|member_pt_packages|pt_sessions|buy_member_pt_package|complete_pt_session|schema cache|does not exist/i.test(msg);
+    }
+
+    function mapPtPackageRow(row) {
+        return {
+            id: row.id,
+            name: row.name,
+            sessions: Number(row.sessions_count || 1),
+            price: Number(row.price || 0),
+            commissionType: row.commission_type || "percent",
+            commissionValue: Number(row.commission_value || 0),
+            note: row.note || "",
+            status: row.is_active === false ? "Hidden" : "Active"
+        };
+    }
+
+    function mapMemberPtPackageRow(row) {
+        return {
+            id: row.id,
+            memberId: row.member_id,
+            ptPlanId: row.pt_package_id,
+            planName: row.plan_name || "PT Package",
+            trainerId: row.trainer_membership_id || row.trainer_staff_code || "",
+            trainerStaffCode: row.trainer_staff_code || "",
+            trainerName: row.trainer_name || "Trainer",
+            sessionsTotal: Number(row.sessions_total || 0),
+            sessionsRemaining: Number(row.sessions_remaining || 0),
+            price: Number(row.price || 0),
+            paidAmount: Number(row.paid_amount ?? row.price ?? 0),
+            commissionType: row.commission_type || "percent",
+            commissionValue: Number(row.commission_value || 0),
+            paymentMethod: row.payment_method || "cash",
+            status: row.status || "active",
+            purchasedAt: row.created_at || new Date().toISOString()
+        };
+    }
+
+    function mapPtSessionRow(row) {
+        const startedMs = new Date(row.started_at || row.created_at || Date.now()).getTime();
+        const expiresMs = new Date(row.expires_at || (startedMs + 120 * 60 * 1000)).getTime();
+        const memberObj = row.members || row.member || null;
+        return {
+            id: row.id,
+            memberId: row.member_id,
+            memberDbId: row.member_id,
+            memberCode: row.member_code || memberObj?.member_code || "",
+            memberName: row.member_name || memberObj?.full_name || "Member",
+            ptPackageRecordId: row.member_pt_package_id,
+            planName: row.plan_name || "PT Package",
+            trainerId: row.trainer_membership_id || row.trainer_staff_code || "",
+            trainerName: row.trainer_name || "Trainer",
+            sessionsRemainingAtStart: Number(row.sessions_remaining_at_start || 0),
+            commissionAmount: Number(row.commission_amount || 0),
+            startedAtMs: startedMs,
+            expiresAtMs: expiresMs,
+            startedAt: row.started_at,
+            expiresAt: row.expires_at,
+            completedAt: row.completed_at,
+            month: String(row.completed_at || row.started_at || "").slice(0, 7),
+            mode: row.completion_mode || "manual",
+            status: row.status || "active"
+        };
+    }
+
+    async function loadPtPackages() {
+        const context = await getContext();
+        const { data, error } = await context.client
+            .from("pt_packages")
+            .select("*")
+            .eq("gym_id", context.gym.id)
+            .order("created_at", { ascending: true });
+        if (error) {
+            if (isMissingPtTableError(error)) {
+                return window.GYM_PT_STORE ? window.GYM_PT_STORE.getPtPlans() : [];
+            }
+            throw error;
+        }
+        const mapped = (data || []).map(mapPtPackageRow);
+        if (window.GYM_PT_STORE && mapped.length) {
+            window.GYM_PT_STORE.savePtPlans(mapped);
+        }
+        return mapped;
+    }
+
+    async function savePtPackage(values) {
+        const context = await getContext();
+        assertNotTrainer(context, "غير مصرح للمدرب بإنشاء أو تعديل باقات التدريب الشخصي.", "Trainers cannot create or modify PT packages.");
+        const payload = {
+            gym_id: context.gym.id,
+            name: String(values.name || "").trim(),
+            sessions_count: Math.max(1, Math.round(Number(values.sessions || 1))),
+            price: Math.max(0, Number(values.price || 0)),
+            commission_type: ["percent", "fixed_session", "fixed_package"].includes(values.commissionType) ? values.commissionType : "percent",
+            commission_value: Math.max(0, Number(values.commissionValue || 0)),
+            note: String(values.note || "").trim(),
+            is_active: values.status !== "Hidden",
+            updated_at: new Date().toISOString()
+        };
+        const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(values.id || ""));
+        const query = isUuid
+            ? context.client.from("pt_packages").update(payload).eq("id", values.id).eq("gym_id", context.gym.id)
+            : context.client.from("pt_packages").insert(payload);
+        const { data, error } = await query.select().single();
+        if (error) {
+            if (isMissingPtTableError(error)) {
+                return {
+                    id: values.id || ("PT-" + Date.now().toString(36).toUpperCase()),
+                    name: payload.name,
+                    sessions: payload.sessions_count,
+                    price: payload.price,
+                    commissionType: payload.commission_type,
+                    commissionValue: payload.commission_value,
+                    note: payload.note,
+                    status: payload.is_active ? "Active" : "Hidden"
+                };
+            }
+            throw error;
+        }
+        return mapPtPackageRow(data);
+    }
+
+    async function loadMemberPtPackages(optionsOrId = {}) {
+        const options = typeof optionsOrId === "string"
+            ? { memberDbId: optionsOrId, memberCode: optionsOrId }
+            : (optionsOrId || {});
+        const context = await getContext();
+        let query = context.client
+            .from("member_pt_packages")
+            .select("*")
+            .eq("gym_id", context.gym.id)
+            .order("created_at", { ascending: false });
+        if (context.branch?.id) query = query.eq("branch_id", context.branch.id);
+        if (options.memberDbId) query = query.eq("member_id", options.memberDbId);
+        if (isTrainerMembership(context.membership)) {
+            query = query.eq("trainer_membership_id", context.membership.id);
+        }
+        const { data, error } = await query;
+        if (error) {
+            if (isMissingPtTableError(error)) {
+                return window.GYM_PT_STORE && (options.memberCode || options.memberDbId)
+                    ? window.GYM_PT_STORE.getMemberPtPackages(options.memberCode || options.memberDbId)
+                    : [];
+            }
+            throw error;
+        }
+        return (data || []).map(mapMemberPtPackageRow);
+    }
+
+    async function buyMemberPtPackage(values) {
+        const context = await getContext();
+        const memberDbId = values.memberDbId || values.memberId;
+        const ptPackageId = values.ptPackageId || values.ptPlanId || values.ptPlan?.id;
+        const trainerMembershipId = isTrainerMembership(context.membership)
+            ? context.membership.id
+            : (values.trainerMembershipId || values.trainerId || context.membership.id);
+        const amount = values.amount !== undefined ? Number(values.amount) : (values.amountPaid !== undefined ? Number(values.amountPaid) : null);
+        const method = values.method || values.paymentMethod || "cash";
+
+        const { data, error } = await context.client.rpc("buy_member_pt_package", {
+            p_member_id: memberDbId,
+            p_pt_package_id: ptPackageId,
+            p_trainer_membership_id: trainerMembershipId,
+            p_amount: amount,
+            p_method: method
+        });
+        if (error) {
+            if (isMissingPtTableError(error) && window.GYM_PT_STORE) {
+                return window.GYM_PT_STORE.buyPtPackage({
+                    memberId: memberDbId,
+                    ptPlanId: ptPackageId,
+                    trainerId: values.trainerId || trainerMembershipId,
+                    trainerName: values.trainerName,
+                    amountPaid: amount ?? values.ptPlan?.price ?? 0,
+                    paymentMethod: method
+                });
+            }
+            throw error;
+        }
+        return { ok: true, record: data };
+    }
+
+    async function loadActivePtSessions(options = {}) {
+        const context = await getContext();
+        let query = context.client
+            .from("pt_sessions")
+            .select("*, members(member_code, full_name)")
+            .eq("gym_id", context.gym.id)
+            .eq("status", "active")
+            .order("started_at", { ascending: false });
+        if (context.branch?.id) query = query.eq("branch_id", context.branch.id);
+        if (options.trainerMembershipId) {
+            query = query.eq("trainer_membership_id", options.trainerMembershipId);
+        } else if (isTrainerMembership(context.membership)) {
+            query = query.eq("trainer_membership_id", context.membership.id);
+        }
+        const { data, error } = await query;
+        if (error) {
+            if (isMissingPtTableError(error)) {
+                return window.GYM_PT_STORE ? window.GYM_PT_STORE.getActiveSessions() : [];
+            }
+            throw error;
+        }
+        return (data || []).map(mapPtSessionRow);
+    }
+
+    async function startMemberPtSession(values) {
+        const context = await getContext();
+        if (!context.branch) throw new Error("Add an active branch before starting a PT session.");
+        const memberObj = values.member || null;
+        const pkgObj = values.ptPackage || null;
+        const memberDbId = values.memberDbId || memberObj?.dbId || values.memberId;
+        const memberCode = values.memberCode || memberObj?.id || "";
+        const memberName = values.memberName || memberObj?.name || "Member";
+        const ptPackageRecordId = values.ptPackageRecordId || pkgObj?.id;
+        const planName = values.planName || pkgObj?.planName || "PT Package";
+        const sessionsRemaining = Number(values.sessionsRemaining ?? pkgObj?.sessionsRemaining ?? 0);
+
+        const startedAt = new Date();
+        const expiresAt = new Date(startedAt.getTime() + 120 * 60 * 1000);
+        const trainerMembershipId = isTrainerMembership(context.membership)
+            ? context.membership.id
+            : (values.trainerMembershipId || context.membership.id);
+        const trainerName = isTrainerMembership(context.membership)
+            ? (context.membership.staff_name || context.user?.email || "Trainer")
+            : (values.trainerName || context.membership.staff_name || "Trainer");
+
+        const { data: existingActive, error: existingErr } = await context.client
+            .from("pt_sessions")
+            .select("id")
+            .eq("gym_id", context.gym.id)
+            .eq("member_id", memberDbId)
+            .eq("trainer_membership_id", trainerMembershipId)
+            .eq("status", "active")
+            .limit(1);
+        if (!existingErr && existingActive && existingActive.length) {
+            return { ok: false, errorCode: "already_active" };
+        }
+
+        const { data, error } = await context.client
+            .from("pt_sessions")
+            .insert({
+                gym_id: context.gym.id,
+                branch_id: context.branch.id,
+                member_id: memberDbId,
+                member_pt_package_id: ptPackageRecordId,
+                trainer_membership_id: trainerMembershipId,
+                trainer_staff_code: values.trainerStaffCode || context.membership.staff_code || "",
+                trainer_name: trainerName,
+                plan_name: planName,
+                sessions_remaining_at_start: sessionsRemaining,
+                started_at: startedAt.toISOString(),
+                expires_at: expiresAt.toISOString(),
+                status: "active"
+            })
+            .select("*, members(member_code, full_name)")
+            .single();
+        if (error) {
+            if (isMissingPtTableError(error) && window.GYM_PT_STORE) {
+                return window.GYM_PT_STORE.startSession({
+                    member: memberObj,
+                    memberId: memberCode || memberDbId,
+                    trainerId: values.trainerId,
+                    trainerName
+                });
+            }
+            throw error;
+        }
+        const mapped = mapPtSessionRow(data);
+        if (!mapped.memberCode) mapped.memberCode = memberCode;
+        if (!mapped.memberName || mapped.memberName === "Member") mapped.memberName = memberName;
+        return { ok: true, session: mapped };
+    }
+
+    async function completeMemberPtSession(sessionId, mode = "manual") {
+        const context = await getContext();
+        const { data, error } = await context.client.rpc("complete_pt_session", {
+            p_session_id: sessionId,
+            p_mode: mode === "auto_timeout" ? "auto_timeout" : "manual"
+        });
+        if (error) {
+            if (isMissingPtTableError(error) && window.GYM_PT_STORE) {
+                return window.GYM_PT_STORE.completeSession(sessionId, mode);
+            }
+            throw error;
+        }
+        return {
+            ok: true,
+            ptRemaining: Number(data?.sessions_remaining ?? 0),
+            entry: {
+                id: data?.id || sessionId,
+                commissionAmount: Number(data?.commission_amount ?? 0),
+                mode: data?.completion_mode || mode,
+                memberName: ""
+            }
+        };
+    }
+
+    async function loadPtSessionsLog() {
+        const context = await getContext();
+        let query = context.client
+            .from("pt_sessions")
+            .select("*, members(member_code, full_name)")
+            .eq("gym_id", context.gym.id)
+            .eq("status", "completed")
+            .order("completed_at", { ascending: false });
+        if (context.branch?.id) query = query.eq("branch_id", context.branch.id);
+        if (isTrainerMembership(context.membership)) {
+            query = query.eq("trainer_membership_id", context.membership.id);
+        }
+        const { data, error } = await query;
+        if (error) {
+            if (isMissingPtTableError(error)) {
+                return window.GYM_PT_STORE ? window.GYM_PT_STORE.getSessionsLog() : [];
+            }
+            throw error;
+        }
+        return (data || []).map(mapPtSessionRow);
+    }
+
+    const methods = { getContext, loadMembers, loadGymMemberships, addStaffMember, updateStaffMembership, removeStaffMembership, createBranch, updateBranch, addMember, addLead, updateGym, updateMember, deleteMember, loadOperationalData, loadNotifications, markNotificationRead, markAllNotificationsRead, checkIn, checkOut, isAttendanceActive, addPayment, addExpense, addWithdrawal, savePlan, sellSubscription, recordExistingSubscriptionPayment, deleteCurrentGymAccount, updateSubscriptionStatus, loadPtPackages, savePtPackage, loadMemberPtPackages, buyMemberPtPackage, loadActivePtSessions, startMemberPtSession, completeMemberPtSession, loadPtSessionsLog, formatDate };
     const trackedMethods = {};
     Object.entries(methods).forEach(([name, method]) => {
         if (name === "formatDate" || name === "isAttendanceActive") {

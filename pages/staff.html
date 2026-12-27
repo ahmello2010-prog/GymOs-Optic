@@ -285,13 +285,13 @@
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="st-title">Job Title</label>
-                            <input type="text" id="st-title" class="form-control" value="Receptionist" data-no-translate="true" />
+                            <input type="text" id="st-title" class="form-control" value="Receptionist" data-no-translate="true" oninput="syncTrainerCommissionField()" />
                         </div>
                         <div class="quick-titles">
                             <span class="title-pill active" onclick="applyPreset(this, 'Receptionist')"
                                 >Receptionist</span
                             >
-                            <span class="title-pill" onclick="applyPreset(this, 'Trainer')">Trainer</span>
+                            <span class="title-pill" id="pill-preset-trainer" onclick="applyPreset(this, 'Trainer')">Trainer</span>
                             <span class="title-pill" onclick="applyPreset(this, 'Accountant')">Accountant</span>
                             <span class="title-pill" onclick="applyPreset(this, 'Cleaner')">Cleaner</span>
                             <span class="title-pill" onclick="applyPreset(this, 'Manager')">Manager</span>
@@ -353,6 +353,19 @@
                                 <option value="suspended">Suspended</option>
                             </select>
                         </div>
+                        <div class="form-group" id="st-commission-group" style="display: none">
+                            <label class="form-label" for="st-commission-input" id="st-commission-label">PT Commission (%)</label>
+                            <input
+                                type="number"
+                                id="st-commission-input"
+                                class="form-control"
+                                min="0"
+                                max="100"
+                                step="1"
+                                value="40"
+                                data-no-translate="true" />
+                            <small class="staff-form-hint" id="st-commission-hint" data-no-translate="true"></small>
+                        </div>
                         <div id="st-edit-meta" style="margin-bottom: 14px">
                             <div class="form-group" style="margin-bottom: 10px">
                                 <label class="form-label">Last Sign-In</label>
@@ -403,7 +416,7 @@
                                 <span style="font-size: 11px; color: var(--text-muted); font-weight: 600">START FROM</span>
                                 <span class="title-pill" onclick="applyStartPreset('Blank')">Blank</span>
                                 <span class="title-pill" onclick="applyStartPreset('Front desk')">Front desk</span>
-                                <span class="title-pill" onclick="applyStartPreset('Trainer')">Trainer</span>
+                                <span class="title-pill" id="start-preset-trainer" onclick="applyStartPreset('Trainer')">Trainer</span>
                                 <span class="title-pill" onclick="applyStartPreset('Finance')">Finance</span>
                             </div>
                         </div>
@@ -682,6 +695,11 @@
                         const branchBadge = liveStaffMode && st.branchName
                             ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">${esc(st.branchName)}</div>`
                             : "";
+                        const isTrainerRow = String(st.roleKey || "").toLowerCase() === "trainer" || /train|coach/i.test(String(st.role || ""));
+                        const ptCommissionBadge =
+                            isTrainerRow && (!window.GYM_MODULE_SETTINGS || window.GYM_MODULE_SETTINGS.isTrainersEnabled())
+                                ? `<div style="font-size:11px; color:var(--primary-btn); font-weight:600; margin-top:2px;">PT ${Number(st.commissionRate != null ? st.commissionRate : 40)}%</div>`
+                                : "";
                         const actionLinks = isOwnerRow
                             ? ""
                             : `<div style="display:inline-flex; align-items:center; gap:12px;">
@@ -697,7 +715,7 @@
                 <strong data-no-translate="true">${esc(st.name)}</strong>
               </div>
             </td>
-            <td data-no-translate="true">${esc(formatStaffRoleLabel(st.role, isAr))}</td>
+            <td data-no-translate="true">${esc(formatStaffRoleLabel(st.role, isAr))}${ptCommissionBadge}</td>
             <td style="font-size:13px; color:var(--text-muted);" data-no-translate="true"><div>${esc(permsLabel)}</div>${branchBadge}</td>
             <td>${renderStatusBadge(st.status || "Active")}</td>
             <td style="text-align:right;">${actionLinks}</td>
@@ -745,6 +763,39 @@
                     passHint.textContent = isAr
                         ? "اكتب كلمة المرور الجديدة ثم اضغط «حفظ الصلاحيات» لتحديثها فورًا."
                         : "Enter the new password above, then click Save access to apply it.";
+                }
+            }
+
+            function isTrainerTitle(val) {
+                const lower = String(val || "").trim().toLowerCase();
+                return lower.includes("train") || lower.includes("coach") || lower.includes("مدرب");
+            }
+
+            function syncTrainerCommissionField() {
+                const trainersEnabled = !window.GYM_MODULE_SETTINGS || window.GYM_MODULE_SETTINGS.isTrainersEnabled();
+                const pillTrainer = document.getElementById("pill-preset-trainer");
+                const startTrainer = document.getElementById("start-preset-trainer");
+                if (pillTrainer) pillTrainer.style.display = trainersEnabled ? "" : "none";
+                if (startTrainer) startTrainer.style.display = trainersEnabled ? "" : "none";
+
+                ["My classes", "Classes & trainers"].forEach((pageName) => {
+                    const chk = document.querySelector(`.perm-check[data-page="${pageName}"]`);
+                    const row = chk ? chk.closest(".toggle-row") : null;
+                    if (row) row.style.display = trainersEnabled || (chk && chk.checked) ? "" : "none";
+                });
+
+                const commGroup = document.getElementById("st-commission-group");
+                const commLabel = document.getElementById("st-commission-label");
+                const commHint = document.getElementById("st-commission-hint");
+                const titleVal = document.getElementById("st-title")?.value || "";
+                const showCommission = trainersEnabled && isTrainerTitle(titleVal);
+                if (commGroup) commGroup.style.display = showCommission ? "block" : "none";
+                const isAr = isArabicUI();
+                if (commLabel) commLabel.textContent = isAr ? "نسبة عمولة جلسات PT (%)" : "PT Commission (%)";
+                if (commHint) {
+                    commHint.textContent = isAr
+                        ? "تُحدد عمولات الباقات من صفحة الاشتراكات (باقات المدربين). يقتصر وصول المدرب في ملف العضو على استعراض التدريب وشراء باقة PT فقط دون تعديل بيانات العضو أو اشتراك الجيم."
+                        : "PT package commissions are configured in Subscriptions → PT Packages. Trainers can only view training status and sell PT packages without editing member profiles or gym memberships.";
                 }
             }
 
@@ -918,7 +969,13 @@
                 document.querySelectorAll(".perm-check, .sensitive-check").forEach((chk) => {
                     chk.disabled = false;
                 });
+                const defaultComm = window.GYM_MODULE_SETTINGS ? window.GYM_MODULE_SETTINGS.getDefaultPtCommission() : 40;
+                const commInput = document.getElementById("st-commission-input");
+                if (commInput) {
+                    commInput.value = isEdit && staffList[idx].commissionRate != null ? staffList[idx].commissionRate : defaultComm;
+                }
                 syncEditorStaticCopy();
+                syncTrainerCommissionField();
                 handleStaffIdInputChange();
                 updateLivePreview();
                 switchView("view-staff-editor");
@@ -953,6 +1010,7 @@
                 document.querySelectorAll(".sensitive-check").forEach((chk) => {
                     chk.checked = allowedSensitive.includes(chk.getAttribute("data-action"));
                 });
+                syncTrainerCommissionField();
                 updateLivePreview();
             }
 
@@ -1176,15 +1234,22 @@
                 const roleLower = roleVal.toLowerCase();
                 const roleKey = roleLower.includes("account")
                     ? "accountant"
-                    : roleLower.includes("train") || roleLower.includes("coach")
+                    : roleLower.includes("train") || roleLower.includes("coach") || roleLower.includes("مدرب")
                       ? "trainer"
                       : "reception";
+                const commRateInput = document.getElementById("st-commission-input");
+                const defaultComm = window.GYM_MODULE_SETTINGS ? window.GYM_MODULE_SETTINGS.getDefaultPtCommission() : 40;
+                const commissionRate =
+                    roleKey === "trainer" && commRateInput
+                        ? Math.max(0, Math.min(100, Number(commRateInput.value || defaultComm)))
+                        : existingStaff?.commissionRate;
 
                 const staffObj = {
                     id: idVal,
                     name: nameVal,
                     role: roleVal,
                     roleKey,
+                    commissionRate,
                     password: finalPassword,
                     access: selectedAccess,
                     sensitiveActions: selectedSensitiveActions,
@@ -1314,11 +1379,7 @@
 
             document.addEventListener("DOMContentLoaded", () => {
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
-                    const ws = window.GYM_DEMO.getActiveWorkspace();
-                    if (!ws) {
-                        window.location.href = "../signup.html?mode=demo";
-                        return;
-                    }
+                    window.GYM_DEMO.ensureRichDemoWorkspace();
                 }
                 liveStaffMode = !(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
                 if (liveStaffMode) {
@@ -1332,12 +1393,18 @@
                 } else {
                     loadStaffList();
                 }
+                syncTrainerCommissionField();
                 renderStaffTable();
                 syncEditorStaticCopy();
+            });
+            document.addEventListener("gym:settingschanged", () => {
+                syncTrainerCommissionField();
+                renderStaffTable();
             });
             document.addEventListener("gym:languagechange", () => {
                 renderStaffTable();
                 syncEditorStaticCopy();
+                syncTrainerCommissionField();
                 if (document.getElementById("view-staff-editor").classList.contains("active")) {
                     handleStaffIdInputChange();
                     updateLivePreview();

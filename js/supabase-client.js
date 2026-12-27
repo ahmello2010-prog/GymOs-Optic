@@ -3,6 +3,11 @@
  * The only key used here must be the project's publishable key.
  */
 (function initializeGymOsSupabase() {
+    if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+        window.GYMOS_SUPABASE_CLIENT = null;
+        return;
+    }
+
     const config = window.GYMOS_SUPABASE_CONFIG;
     const sdk = window.supabase;
 

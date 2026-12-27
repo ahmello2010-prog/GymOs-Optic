@@ -86,7 +86,7 @@
                                 id="playDemoModeBtn"
                                 class="cta cta--demo"
                                 data-no-translate="true"
-                                onclick="window.GYM_DEMO.startDemoLoadingFlow('index.html?mode=demo', 3800)">
+                                onclick="window.GYM_DEMO.startDemoLoadingFlow('pages/dashboard.html?mode=demo', 2400)">
                                 Play on Demo Mode
                             </button>
                         </div>
@@ -399,6 +399,9 @@
                 updateActiveOnScroll();
 
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    if (typeof window.GYM_DEMO.ensureRichDemoWorkspace === "function") {
+                        window.GYM_DEMO.ensureRichDemoWorkspace();
+                    }
                     const demoBadge = document.getElementById("demoNavBadge");
                     const exitBtn = document.getElementById("navExitDemoBtn");
                     const playDemoBtn = document.getElementById("playDemoModeBtn");
@@ -416,9 +419,9 @@
                         navLogin.href = "login.html?mode=demo";
                     }
                     if (navSignup) navSignup.href = "signup.html?mode=demo";
-                    if (heroBtn) heroBtn.href = "signup.html?mode=demo";
-                    if (bottomBtn) bottomBtn.href = "signup.html?mode=demo";
-                    if (footerLink) footerLink.href = "signup.html?mode=demo";
+                    if (heroBtn) heroBtn.href = "pages/dashboard.html?mode=demo";
+                    if (bottomBtn) bottomBtn.href = "pages/dashboard.html?mode=demo";
+                    if (footerLink) footerLink.href = "pages/dashboard.html?mode=demo";
                 }
             })();
         </script>
