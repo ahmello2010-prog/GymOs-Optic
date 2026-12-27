@@ -78,7 +78,42 @@
                             </tr>
                         </thead>
                         <tbody id="plans-table-body">
-                            <!-- يتم تعبئة البيانات تلقائياً من mock-data.js -->
+                            <tr>
+                                <td><strong data-no-translate="true">Standard Plan (Monthly)</strong></td>
+                                <td>1 month</td>
+                                <td><strong>450 EGP</strong></td>
+                                <td>7 days</td>
+                                <td>112</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;"><a href="#" onclick="openPlanModal('edit', 0); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Edit</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong data-no-translate="true">3-Month Plan</strong></td>
+                                <td>3 months</td>
+                                <td><strong>1,200 EGP</strong></td>
+                                <td>14 days</td>
+                                <td>74</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;"><a href="#" onclick="openPlanModal('edit', 1); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Edit</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong data-no-translate="true">6-Month Plan</strong></td>
+                                <td>6 months</td>
+                                <td><strong>2,400 EGP</strong></td>
+                                <td>21 days</td>
+                                <td>41</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;"><a href="#" onclick="openPlanModal('edit', 2); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Edit</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong data-no-translate="true">Annual Plan</strong></td>
+                                <td>12 months</td>
+                                <td><strong>4,200 EGP</strong></td>
+                                <td>30 days</td>
+                                <td>21</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;"><a href="#" onclick="openPlanModal('edit', 3); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Edit</a></td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
@@ -108,7 +143,35 @@
                                 <th></th>
                             </tr>
                         </thead>
-                        <tbody id="pt-plans-table-body"></tbody>
+                        <tbody id="pt-plans-table-body">
+                            <tr>
+                                <td><strong>PT 8 Sessions + Gym</strong><div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">باقة شهرية مع دخول الجيم</div></td>
+                                <td><strong>8</strong> جلسة</td>
+                                <td><strong>1,600 EGP</strong></td>
+                                <td>40% من قيمة الجلسة</td>
+                                <td style="color:var(--green-text); font-weight:700;">+80 EGP</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:end; white-space:nowrap;"><a href="#" onclick="openPtPlanModal('edit', 0); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">تعديل</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong>PT 12 Sessions + Gym</strong><div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">الأكثر مبيعًا للمشتركين</div></td>
+                                <td><strong>12</strong> جلسة</td>
+                                <td><strong>2,160 EGP</strong></td>
+                                <td>50% من قيمة الجلسة</td>
+                                <td style="color:var(--green-text); font-weight:700;">+90 EGP</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:end; white-space:nowrap;"><a href="#" onclick="openPtPlanModal('edit', 1); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">تعديل</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong>PT 20 Sessions + Gym</strong><div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">باقة تحول متكاملة</div></td>
+                                <td><strong>20</strong> جلسة</td>
+                                <td><strong>3,200 EGP</strong></td>
+                                <td>50% من قيمة الجلسة</td>
+                                <td style="color:var(--green-text); font-weight:700;">+80 EGP</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:end; white-space:nowrap;"><a href="#" onclick="openPtPlanModal('edit', 2); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">تعديل</a></td>
+                            </tr>
+                        </tbody>
                     </table>
                 </div>
                 <p id="pt-plans-footnote" style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
@@ -149,7 +212,53 @@
                                 <th></th>
                             </tr>
                         </thead>
-                        <tbody></tbody>
+                        <tbody>
+                            <tr>
+                                <td><strong data-no-translate="true">Salma Adel</strong><br /><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">0115 902 3345</span></td>
+                                <td data-no-translate="true">PT 12 Sessions + Gym</td>
+                                <td data-no-translate="true">30 Nov 2026</td>
+                                <td>3 days</td>
+                                <td data-no-translate="true">0 EGP</td>
+                                <td><span class="badge badge-yellow">Expiring soon</span></td>
+                                <td style="text-align:right"><a href="member-profile.html?id=M-1088&mode=demo" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Renew</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong data-no-translate="true">Karim Nabil</strong><br /><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">0102 887 1190</span></td>
+                                <td data-no-translate="true">PT 8 Sessions + Gym</td>
+                                <td data-no-translate="true">1 Dec 2026</td>
+                                <td>4 days</td>
+                                <td style="color:var(--yellow-text); font-weight:700;" data-no-translate="true">400 EGP</td>
+                                <td><span class="badge badge-yellow">Expiring soon</span></td>
+                                <td style="text-align:right"><a href="member-profile.html?id=M-1050&mode=demo" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Renew</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong data-no-translate="true">Menna Samy</strong><br /><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">0109 663 2210</span></td>
+                                <td data-no-translate="true">3-Month Plan</td>
+                                <td data-no-translate="true">2 Dec 2026</td>
+                                <td>5 days</td>
+                                <td data-no-translate="true">0 EGP</td>
+                                <td><span class="badge badge-yellow">Expiring soon</span></td>
+                                <td style="text-align:right"><a href="member-profile.html?id=M-1093&mode=demo" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Renew</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong data-no-translate="true">Omar Tarek</strong><br /><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">0114 210 9876</span></td>
+                                <td data-no-translate="true">Standard Plan</td>
+                                <td data-no-translate="true">3 Nov 2026</td>
+                                <td>Expired</td>
+                                <td data-no-translate="true">0 EGP</td>
+                                <td><span class="badge badge-red">Expired</span></td>
+                                <td style="text-align:right"><a href="member-profile.html?id=M-0412&mode=demo" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Renew</a></td>
+                            </tr>
+                            <tr>
+                                <td><strong data-no-translate="true">Huda Ali</strong><br /><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">0120 778 4412</span></td>
+                                <td data-no-translate="true">Standard Plan</td>
+                                <td data-no-translate="true">10 Nov 2026</td>
+                                <td>Expired</td>
+                                <td data-no-translate="true">0 EGP</td>
+                                <td><span class="badge badge-red">Expired</span></td>
+                                <td style="text-align:right"><a href="member-profile.html?id=M-0619&mode=demo" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Renew</a></td>
+                            </tr>
+                        </tbody>
                     </table>
                 </div>
                 <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
@@ -609,6 +718,7 @@
                 } else {
                     plans.push(planObj);
                 }
+                window.__gymDemoDirty = true;
                 if (window.GYM_PLANS_STORE) {
                     window.GYM_PLANS_STORE.savePlans(plans);
                 } else {
@@ -726,6 +836,7 @@
                         return;
                     }
                 } else {
+                    window.__gymDemoDirty = true;
                     if (editingPtPlanIndex >= 0) ptPlans[editingPtPlanIndex] = ptObj;
                     else ptPlans.push(ptObj);
                     window.GYM_PT_STORE.savePtPlans(ptPlans);
@@ -736,9 +847,9 @@
             }
 
             document.addEventListener("DOMContentLoaded", async () => {
-                renderDemoSubscriptionsPage();
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
                 syncPlanManagementPermissions();
-                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                if (!isDemo) {
                     try {
                         const { plans, subscriptions } = await window.GYMOS_LIVE_DATA.loadOperationalData();
                         MOCK_DATA.plans = plans.map((plan) => {
@@ -790,6 +901,13 @@
                         const renewalsBody = document.querySelector("#tab-renewals tbody");
                         if (renewalsBody) renewalsBody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text-muted)">${window.GYM_I18N?.getLanguage() === "ar" ? "لا توجد اشتراكات مسجلة بعد." : "No subscriptions saved yet."}</td></tr>`;
                     }
+                    syncPlanManagementPermissions();
+                    renderPlansTable();
+                    renderPtPlansTable();
+                } else if (window.__gymDemoDirty) {
+                    renderDemoSubscriptionsPage();
+                    renderPlansTable();
+                    renderPtPlansTable();
                 }
                 const tabParam = new URLSearchParams(window.location.search).get("tab");
                 if (tabParam === "pt-plans") {
@@ -798,25 +916,29 @@
                     switchSubsTab(document.getElementById("tab-btn-renewals"), "tab-renewals");
                 }
                 syncPlanManagementPermissions();
-                renderPlansTable();
-                renderPtPlansTable();
             });
             document.addEventListener("gym:membershiploaded", () => {
                 syncPlanManagementPermissions();
-                renderPlansTable();
-                renderPtPlansTable();
+                if (!window.GYM_DEMO?.isDemoMode() || window.__gymDemoDirty) {
+                    renderPlansTable();
+                    renderPtPlansTable();
+                }
             });
             document.addEventListener("gym:languagechange", () => {
-                renderDemoSubscriptionsPage();
                 syncPlanManagementPermissions();
-                renderPlansTable();
-                renderPtPlansTable();
+                if (!window.GYM_DEMO?.isDemoMode() || window.__gymDemoDirty) {
+                    renderDemoSubscriptionsPage();
+                    renderPlansTable();
+                    renderPtPlansTable();
+                }
             });
             document.addEventListener("gym:settingschanged", () => {
-                renderDemoSubscriptionsPage();
                 syncPlanManagementPermissions();
-                renderPlansTable();
-                renderPtPlansTable();
+                if (!window.GYM_DEMO?.isDemoMode() || window.__gymDemoDirty) {
+                    renderDemoSubscriptionsPage();
+                    renderPlansTable();
+                    renderPtPlansTable();
+                }
             });
         </script>
     </body>

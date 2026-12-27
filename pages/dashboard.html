@@ -370,9 +370,10 @@
             <!-- شريط تجربة الصلاحيات -->
             <div class="role-switcher">
                 <strong>Preview Role:</strong>
-                <button onclick="changeDashboardRole('OWN-01')" id="btn-OWN-01">Owner</button>
-                <button onclick="changeDashboardRole('REC-01')" id="btn-REC-01">Reception</button>
-                <button onclick="changeDashboardRole('ST-04')" id="btn-ST-04">Accountant</button>
+                <button onclick="changeDashboardRole('OWN-01')" id="btn-OWN-01">Owner (Ahmed)</button>
+                <button onclick="changeDashboardRole('ST-01')" id="btn-ST-01">Receptionist (Mariam)</button>
+                <button onclick="changeDashboardRole('ST-02')" id="btn-ST-02">Sales &amp; Front Desk (Omar)</button>
+                <button onclick="changeDashboardRole('ST-04')" id="btn-ST-04">Accountant (Dina)</button>
                 <button onclick="changeDashboardRole('ST-05')" id="btn-ST-05">Trainer (Hany)</button>
                 <button onclick="switchView('view-denied')" style="margin-left: auto; color: var(--red-text)">
                     Test Access Denied
@@ -514,14 +515,33 @@
                                 <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                             </svg>
                             <strong id="owner-notifications-heading" data-no-translate="true">إشعارات نشاط الموظفين</strong>
-                            <span class="badge badge-yellow" id="owner-notifications-badge" data-no-translate="true">0</span>
+                            <span class="badge badge-yellow" id="owner-notifications-badge" data-no-translate="true">2 غير مقروء</span>
                         </div>
-                        <button type="button" class="btn btn-outline" id="owner-notifications-markall" style="font-size: 12px; padding: 6px 12px; display: none" data-no-translate="true">
+                        <button type="button" class="btn btn-outline" id="owner-notifications-markall" style="font-size: 12px; padding: 6px 12px" data-no-translate="true" onclick="markStaticDemoNotificationsRead()">
                             تحديد الكل كمقروء
                         </button>
                     </div>
                     <table id="owner-notifications-table">
-                        <tbody></tbody>
+                        <tbody>
+                            <tr style="background:rgba(184,122,30,0.06);" data-no-translate="true">
+                                <td>
+                                    <strong>سجّلت مريم (ST-01) دفعة بقيمة 1,800 ج.م للعضوة سلمى عادل (باقة PT).</strong><br />
+                                    <span style="font-size:12px; color:var(--text-muted)">منذ 35 دقيقة</span>
+                                </td>
+                                <td style="text-align:end; white-space:nowrap;">
+                                    <button type="button" class="btn btn-outline owner-notif-read-btn" style="font-size:12px; padding:4px 10px;" onclick="markStaticDemoNotificationRow(this)">تحديد كمقروء</button>
+                                </td>
+                            </tr>
+                            <tr style="background:rgba(184,122,30,0.06);" data-no-translate="true">
+                                <td>
+                                    <strong>طلب دخول استثنائي من مريم (ST-01) للعضو عمر طارق.</strong><br />
+                                    <span style="font-size:12px; color:var(--text-muted)">منذ ساعة</span>
+                                </td>
+                                <td style="text-align:end; white-space:nowrap;">
+                                    <button type="button" class="btn btn-outline owner-notif-read-btn" style="font-size:12px; padding:4px 10px;" onclick="markStaticDemoNotificationRow(this)">تحديد كمقروء</button>
+                                </td>
+                            </tr>
+                        </tbody>
                     </table>
                 </div>
 
@@ -796,17 +816,17 @@
                     <div class="card stat-card">
                         <div class="stat-label" id="trainer-stat-active-label" data-no-translate="true">الجلسات النشطة الآن</div>
                         <div class="stat-value">0</div>
-                        <div class="stat-sub" data-no-translate="true">عدّاد ساعتين تلقائي</div>
+                        <div class="stat-sub" data-no-translate="true">لا توجد جلسات جارية الآن</div>
                     </div>
                     <div class="card stat-card">
-                        <div class="stat-label" id="trainer-stat-members-label" data-no-translate="true">أعضاء التدريب الشخصي</div>
-                        <div class="stat-value">0</div>
-                        <div class="stat-sub" data-no-translate="true">مشتركون معك</div>
+                        <div class="stat-label" id="trainer-stat-members-label" data-no-translate="true">أعضاء باقات PT</div>
+                        <div class="stat-value">2</div>
+                        <div class="stat-sub" data-no-translate="true">15 جلسة متبقية معك</div>
                     </div>
                     <div class="card stat-card">
                         <div class="stat-label" id="trainer-stat-comm-label" data-no-translate="true">عمولة PT هذا الشهر</div>
-                        <div class="stat-value">0 EGP</div>
-                        <div class="stat-sub" data-no-translate="true">0 جلسة مكتملة</div>
+                        <div class="stat-value">180 EGP</div>
+                        <div class="stat-sub" data-no-translate="true">1 جلسة منتهية ومحتسبة</div>
                     </div>
                 </div>
 
@@ -901,7 +921,11 @@
                                 <th style="text-align: end" data-no-translate="true">الوقت المتبقي / إنهاء الجلسة</th>
                             </tr>
                         </thead>
-                        <tbody></tbody>
+                        <tbody>
+                            <tr>
+                                <td colspan="4" style="text-align:center;padding:22px;color:var(--text-muted);font-size:13px" data-no-translate="true">لا توجد جلسات PT نشطة حاليًا. امسح QR Code الخاص بالعضو لبدء جلسة تدريبية.</td>
+                            </tr>
+                        </tbody>
                     </table>
                 </div>
 
@@ -909,18 +933,37 @@
                     <!-- أعضاء التدريب الشخصي المشتركين مع المدرب -->
                     <div class="card table-container" id="trainer-pt-members-card">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap">
-                            <strong id="trainer-pt-members-title" data-no-translate="true">أعضاء التدريب الشخصي (PT)</strong>
-                            <a id="trainer-open-members-link" href="members.html" style="font-size: 13px; color: var(--primary-btn); font-weight: 600; text-decoration: none">Open Members</a>
+                            <strong id="trainer-pt-members-title" data-no-translate="true">أعضاء باقات التدريب الشخصي (PT)</strong>
+                            <a id="trainer-open-members-link" href="members.html?mode=demo" style="font-size: 13px; color: var(--primary-btn); font-weight: 600; text-decoration: none">صفحة الأعضاء</a>
                         </div>
                         <table id="trainer-pt-members-table">
-                            <tbody></tbody>
+                            <tbody>
+                                <tr data-no-translate="true">
+                                    <td>
+                                        <a href="member-profile.html?id=M-1088&mode=demo" style="color:inherit;text-decoration:none"><strong>Salma Adel</strong></a><br />
+                                        <span style="font-size:12px;color:var(--text-muted)">PT 12 Sessions + Gym · <strong>10/12</strong> متبقية</span>
+                                    </td>
+                                    <td style="text-align:end;white-space:nowrap">
+                                        <button type="button" class="btn btn-primary" style="padding:5px 12px;font-size:12px" onclick="verifyAndStartTrainerPtSessionById('M-1088')">بدء جلسة (2 ساعة)</button>
+                                    </td>
+                                </tr>
+                                <tr data-no-translate="true">
+                                    <td>
+                                        <a href="member-profile.html?id=M-1050&mode=demo" style="color:inherit;text-decoration:none"><strong>Karim Nabil</strong></a><br />
+                                        <span style="font-size:12px;color:var(--text-muted)">PT 8 Sessions + Gym · <strong>5/8</strong> متبقية</span>
+                                    </td>
+                                    <td style="text-align:end;white-space:nowrap">
+                                        <button type="button" class="btn btn-primary" style="padding:5px 12px;font-size:12px" onclick="verifyAndStartTrainerPtSessionById('M-1050')">بدء جلسة (2 ساعة)</button>
+                                    </td>
+                                </tr>
+                            </tbody>
                         </table>
                     </div>
 
                     <!-- باقات التدريب المتاحة التي حددها المالك (للعرض فقط) -->
                     <div class="card table-container" id="trainer-pt-packages-card">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap">
-                            <strong id="trainer-pt-packages-title" data-no-translate="true">باقات التدريب المتاحة (أسعار المالك)</strong>
+                            <strong id="trainer-pt-packages-title" data-no-translate="true">باقات التدريب الشخصي المتاحة (أسعار المالك)</strong>
                             <span class="badge badge-blue" id="trainer-pt-packages-readonly-badge" data-no-translate="true">للعرض فقط</span>
                         </div>
                         <table id="trainer-pt-packages-table">
@@ -932,7 +975,26 @@
                                     <th style="text-align: end" data-no-translate="true">عمولتك</th>
                                 </tr>
                             </thead>
-                            <tbody></tbody>
+                            <tbody>
+                                <tr data-no-translate="true">
+                                    <td><strong>PT 8 Sessions + Gym</strong><br /><span style="font-size:11px;color:var(--text-muted)">باقة شهرية مع دخول الجيم</span></td>
+                                    <td>8 جلسة</td>
+                                    <td><strong>1,600 EGP</strong></td>
+                                    <td style="text-align:end"><span class="badge badge-blue">40%</span><br /><span style="font-size:11px;color:var(--green-text);font-weight:600">80 EGP / جلسة</span></td>
+                                </tr>
+                                <tr data-no-translate="true">
+                                    <td><strong>PT 12 Sessions + Gym</strong><br /><span style="font-size:11px;color:var(--text-muted)">الأكثر مبيعًا للمشتركين</span></td>
+                                    <td>12 جلسة</td>
+                                    <td><strong>2,160 EGP</strong></td>
+                                    <td style="text-align:end"><span class="badge badge-blue">50%</span><br /><span style="font-size:11px;color:var(--green-text);font-weight:600">90 EGP / جلسة</span></td>
+                                </tr>
+                                <tr data-no-translate="true">
+                                    <td><strong>PT 20 Sessions + Gym</strong><br /><span style="font-size:11px;color:var(--text-muted)">باقة تحول متكاملة</span></td>
+                                    <td>20 جلسة</td>
+                                    <td><strong>3,200 EGP</strong></td>
+                                    <td style="text-align:end"><span class="badge badge-blue">50%</span><br /><span style="font-size:11px;color:var(--green-text);font-weight:600">80 EGP / جلسة</span></td>
+                                </tr>
+                            </tbody>
                         </table>
                     </div>
                 </div>
@@ -1134,6 +1196,8 @@
         <script>
             const viewMap = {
                 "OWN-01": "view-owner",
+                "ST-01": "view-reception",
+                "ST-02": "view-reception",
                 "REC-01": "view-reception",
                 "ST-04": "view-accountant",
                 "ST-05": "view-trainer"
@@ -1543,7 +1607,8 @@
                         messageEn: `${decision}: ${item.type} (${item.memberName || ""})`
                     });
                 }
-                applyDemoDashboard();
+                window.__gymDemoDirty = true;
+                applyDemoDashboard(true);
             }
 
             let liveTrainerState = null;
@@ -1765,6 +1830,13 @@
             }
 
             function startTrainerPtCountdownLoop() {
+                if (!document.querySelector("#trainer-active-sessions-table .session-timer[data-expires-at]")) {
+                    if (trainerPtTimerInterval) {
+                        clearInterval(trainerPtTimerInterval);
+                        trainerPtTimerInterval = null;
+                    }
+                    return;
+                }
                 if (trainerPtTimerInterval) return;
                 const tickCountdowns = async () => {
                     if (document.hidden || (window.frameElement && window.frameElement.hidden)) return;
@@ -1804,7 +1876,8 @@
 
             function refreshCurrentTrainerDashboard() {
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
-                    applyDemoDashboard();
+                    window.__gymDemoDirty = true;
+                    applyDemoDashboard(true);
                 } else {
                     renderTrainerPortalView(getTrainerPortalContext());
                 }
@@ -2368,15 +2441,67 @@
                 }
             }
 
-            function applyDemoDashboard() {
+            function markStaticDemoNotificationRow(btn) {
+                const tr = btn && btn.closest("tr");
+                if (tr) tr.style.background = "";
+                if (btn) btn.outerHTML = '<span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">مقروء</span>';
+                const remaining = document.querySelectorAll("#owner-notifications-table .owner-notif-read-btn").length;
+                const badgeEl = document.getElementById("owner-notifications-badge");
+                const markAllBtn = document.getElementById("owner-notifications-markall");
+                if (badgeEl) badgeEl.textContent = remaining + " غير مقروء";
+                if (markAllBtn && !remaining) markAllBtn.style.display = "none";
+            }
+
+            function markStaticDemoNotificationsRead() {
+                document.querySelectorAll("#owner-notifications-table .owner-notif-read-btn").forEach((btn) => {
+                    markStaticDemoNotificationRow(btn);
+                });
+            }
+
+            function applyDemoDashboard(forceDynamic = false) {
                 if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return false;
+                const trainersEnabled = !window.GYM_MODULE_SETTINGS || window.GYM_MODULE_SETTINGS.isTrainersEnabled();
+
+                if (!forceDynamic && !window.__gymDemoDirty) {
+                    const rolesMap = window.GYM_DEMO.getDemoRolesMap ? window.GYM_DEMO.getDemoRolesMap() : {};
+                    const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
+                    const trBtn = document.getElementById("btn-ST-05");
+                    if (trBtn) trBtn.style.display = trainersEnabled ? "" : "none";
+                    const ownerPtQuickLink = document.getElementById("owner-manage-pt-link");
+                    if (ownerPtQuickLink) {
+                        ownerPtQuickLink.style.display = trainersEnabled ? "inline-flex" : "none";
+                        ownerPtQuickLink.href = window.GYM_DEMO.withMode("subscriptions.html?tab=pt-plans");
+                    }
+                    const openBtn = document.getElementById("gym-website-open");
+                    const copyBtn = document.getElementById("gym-website-copy");
+                    const landingUrl = new URL("../Gyms/galaxy-gym-landing/index.html", window.location.href).href;
+                    if (openBtn) openBtn.onclick = () => { window.location.href = landingUrl; };
+                    if (copyBtn) {
+                        copyBtn.onclick = async () => {
+                            try {
+                                await navigator.clipboard.writeText(landingUrl);
+                                copyBtn.textContent = isAr ? "تم النسخ" : "Copied";
+                                setTimeout(() => { copyBtn.textContent = isAr ? "نسخ الرابط" : "Copy link"; }, 2000);
+                            } catch (_err) { /* ignore */ }
+                        };
+                    }
+                    let currentRoleId = getSavedDashboardRole();
+                    if (currentRoleId === "REC-01") currentRoleId = "ST-01";
+                    const roleObj = rolesMap[currentRoleId];
+                    if (!trainersEnabled && roleObj && roleObj.roleKey === "trainer") {
+                        currentRoleId = "OWN-01";
+                        localStorage.setItem(getRoleStorageKey(), currentRoleId);
+                    }
+                    changeDashboardRole(currentRoleId);
+                    return false;
+                }
+
                 const ws = window.GYM_DEMO.ensureRichDemoWorkspace();
 
                 const esc = window.GYM_DEMO.escapeHtml;
                 const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
                 const todayLabel = window.GYM_DEMO.formatToday();
                 const staffList = Array.isArray(ws.staff) ? ws.staff : [];
-                const trainersEnabled = !window.GYM_MODULE_SETTINGS || window.GYM_MODULE_SETTINGS.isTrainersEnabled();
 
                 const visibleRoleStaff = trainersEnabled
                     ? staffList
@@ -2862,6 +2987,7 @@
                 const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
                 const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
                 if (isDemo && window.GYM_DEMO) {
+                    window.__gymDemoDirty = true;
                     renderOwnerNotificationsCard(window.GYM_DEMO.getDemoNotifications(), isAr, true);
                 } else if (window.GYMOS_LIVE_DATA) {
                     const res = await window.GYMOS_LIVE_DATA.loadNotifications().catch(() => ({ notifications: [] }));
@@ -2869,11 +2995,11 @@
                 }
             });
             document.addEventListener("gym:languagechange", () => {
-                if (window.GYM_DEMO?.isDemoMode()) applyDemoDashboard();
+                if (window.GYM_DEMO?.isDemoMode()) applyDemoDashboard(Boolean(window.__gymDemoDirty));
                 else applyLiveDashboard();
             });
             document.addEventListener("gym:settingschanged", () => {
-                if (window.GYM_DEMO?.isDemoMode()) applyDemoDashboard();
+                if (window.GYM_DEMO?.isDemoMode()) applyDemoDashboard(Boolean(window.__gymDemoDirty));
             });
         </script>
     </body>

@@ -129,7 +129,60 @@
                             </tr>
                         </thead>
                         <tbody id="gyms-table-body">
-                            <!-- يتم تعبئتها عبر JS -->
+                            <tr data-status="Active" style="cursor:pointer;" onclick="openGymDetails(0)">
+                                <td><strong>Iron House Gym</strong></td>
+                                <td>Ahmed Samir</td>
+                                <td>2 branches</td>
+                                <td>Pro</td>
+                                <td>03 Nov 2026</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;"><a href="#" onclick="event.stopPropagation(); toggleGymStatus(0); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Suspend</a></td>
+                            </tr>
+                            <tr data-status="Active" style="cursor:pointer;" onclick="openGymDetails(1)">
+                                <td><strong>Peak Fitness</strong></td>
+                                <td>Mona Khaled</td>
+                                <td>1 branch</td>
+                                <td>Basic</td>
+                                <td>17 Oct 2026</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;"><a href="#" onclick="event.stopPropagation(); toggleGymStatus(1); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Suspend</a></td>
+                            </tr>
+                            <tr data-status="Active" style="cursor:pointer;" onclick="openGymDetails(2)">
+                                <td><strong>Nile Fit Club</strong></td>
+                                <td>Omar Hassan</td>
+                                <td>3 branches</td>
+                                <td>Pro</td>
+                                <td>02 Oct 2026</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;"><a href="#" onclick="event.stopPropagation(); toggleGymStatus(2); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Suspend</a></td>
+                            </tr>
+                            <tr data-status="Suspended" style="cursor:pointer;" onclick="openGymDetails(3)">
+                                <td><strong>Atlas Gym</strong></td>
+                                <td>Sara Adel</td>
+                                <td>1 branch</td>
+                                <td>Basic</td>
+                                <td>21 Sep 2026</td>
+                                <td><span class="badge badge-red">Suspended</span></td>
+                                <td style="text-align:right;"><a href="#" onclick="event.stopPropagation(); toggleGymStatus(3); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Activate</a></td>
+                            </tr>
+                            <tr data-status="Active" style="cursor:pointer;" onclick="openGymDetails(4)">
+                                <td><strong>Core Studio</strong></td>
+                                <td>Karim Nabil</td>
+                                <td>1 branch</td>
+                                <td>Pro</td>
+                                <td>08 Sep 2026</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;"><a href="#" onclick="event.stopPropagation(); toggleGymStatus(4); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Suspend</a></td>
+                            </tr>
+                            <tr data-status="Suspended" style="cursor:pointer;" onclick="openGymDetails(5)">
+                                <td><strong>Delta Strength</strong></td>
+                                <td>Hana Youssef</td>
+                                <td>2 branches</td>
+                                <td>Basic</td>
+                                <td>15 Aug 2026</td>
+                                <td><span class="badge badge-red">Suspended</span></td>
+                                <td style="text-align:right;"><a href="#" onclick="event.stopPropagation(); toggleGymStatus(5); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Activate</a></td>
+                            </tr>
                         </tbody>
                     </table>
                     <div id="gyms-empty-state" style="display: none; text-align: center; padding: 36px 16px">
@@ -379,7 +432,54 @@
                             </tr>
                         </thead>
                         <tbody id="subs-table-body">
-                            <!-- يتم تعبئتها عبر JS -->
+                            <tr data-status="Active" style="cursor:pointer;" onclick="openPlanDetails('Pro', '2,000 EGP', 'Active')">
+                                <td><strong>Iron House Gym</strong></td>
+                                <td>Ahmed Samir</td>
+                                <td><strong>2,000 EGP</strong></td>
+                                <td>Pro</td>
+                                <td>03 Nov 2026</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                            </tr>
+                            <tr data-status="Active" style="cursor:pointer;" onclick="openPlanDetails('Basic', '1,000 EGP', 'Active')">
+                                <td><strong>Peak Fitness</strong></td>
+                                <td>Mona Khaled</td>
+                                <td><strong>1,000 EGP</strong></td>
+                                <td>Basic</td>
+                                <td>17 Oct 2026</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                            </tr>
+                            <tr data-status="Active" style="cursor:pointer;" onclick="openPlanDetails('Pro', '2,000 EGP', 'Active')">
+                                <td><strong>Nile Fit Club</strong></td>
+                                <td>Omar Hassan</td>
+                                <td><strong>2,000 EGP</strong></td>
+                                <td>Pro</td>
+                                <td>02 Oct 2026</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                            </tr>
+                            <tr data-status="Expired" style="cursor:pointer;" onclick="openPlanDetails('Basic', '2,000 EGP', 'Expired')">
+                                <td><strong>Atlas Gym</strong></td>
+                                <td>Sara Adel</td>
+                                <td><strong>2,000 EGP</strong></td>
+                                <td>Basic</td>
+                                <td>21 Sep 2026</td>
+                                <td><span class="badge badge-red">Expired</span></td>
+                            </tr>
+                            <tr data-status="Active" style="cursor:pointer;" onclick="openPlanDetails('Pro', '2,000 EGP', 'Active')">
+                                <td><strong>Core Studio</strong></td>
+                                <td>Karim Nabil</td>
+                                <td><strong>2,000 EGP</strong></td>
+                                <td>Pro</td>
+                                <td>08 Sep 2026</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                            </tr>
+                            <tr data-status="Expired" style="cursor:pointer;" onclick="openPlanDetails('Basic', '1,000 EGP', 'Expired')">
+                                <td><strong>Delta Strength</strong></td>
+                                <td>Hana Youssef</td>
+                                <td><strong>1,000 EGP</strong></td>
+                                <td>Basic</td>
+                                <td>15 Aug 2026</td>
+                                <td><span class="badge badge-red">Expired</span></td>
+                            </tr>
                         </tbody>
                     </table>
                     <div id="subs-empty-state" style="display: none; text-align: center; padding: 36px 16px">
@@ -1013,6 +1113,18 @@
                 currentGymFilter = status;
                 btn.parentElement.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
                 btn.classList.add("active");
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && !window.__gymDemoDirty) {
+                    const rows = document.querySelectorAll("#gyms-table-body tr[data-status]");
+                    let shown = 0;
+                    rows.forEach((tr) => {
+                        const match = status === "all" || tr.dataset.status === status;
+                        tr.style.display = match ? "" : "none";
+                        if (match) shown += 1;
+                    });
+                    document.getElementById("gyms-table").style.display = shown ? "" : "none";
+                    document.getElementById("gyms-empty-state").style.display = shown ? "none" : "block";
+                    return;
+                }
                 const filtered = status === "all" ? platformGyms : platformGyms.filter((g) => g.status === status);
                 renderGymsTable(filtered);
             }
@@ -1032,6 +1144,7 @@
 
             function saveEditedGym(e) {
                 e.preventDefault();
+                window.__gymDemoDirty = true;
                 const name = document.getElementById("edit-gym-name").value;
                 platformGyms[selectedGymIndex].name = name;
                 document.getElementById("gd-name").textContent = name;
@@ -1040,6 +1153,7 @@
             }
 
             function confirmSuspendGym() {
+                window.__gymDemoDirty = true;
                 platformGyms[selectedGymIndex].status = "Suspended";
                 document.getElementById("gd-status-badge").className = "badge badge-red";
                 document.getElementById("gd-status-badge").textContent = "Suspended";
@@ -1048,6 +1162,7 @@
             }
 
             function toggleGymStatus(idx) {
+                window.__gymDemoDirty = true;
                 platformGyms[idx].status = platformGyms[idx].status === "Active" ? "Suspended" : "Active";
                 const filtered = currentGymFilter === "all" ? platformGyms : platformGyms.filter((g) => g.status === currentGymFilter);
                 renderGymsTable(filtered);
@@ -1055,6 +1170,7 @@
 
             function saveNewGym(e) {
                 e.preventDefault();
+                window.__gymDemoDirty = true;
                 platformGyms.unshift({
                     name: document.getElementById("gym-name").value,
                     owner: document.getElementById("gym-owner").value,
@@ -1108,6 +1224,18 @@
                 currentSubFilter = status;
                 btn.parentElement.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
                 btn.classList.add("active");
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && !window.__gymDemoDirty) {
+                    const rows = document.querySelectorAll("#subs-table-body tr[data-status]");
+                    let shown = 0;
+                    rows.forEach((tr) => {
+                        const match = status === "all" || tr.dataset.status === status;
+                        tr.style.display = match ? "" : "none";
+                        if (match) shown += 1;
+                    });
+                    document.getElementById("subs-table").style.display = shown ? "" : "none";
+                    document.getElementById("subs-empty-state").style.display = shown ? "none" : "block";
+                    return;
+                }
                 const filtered = status === "all" ? platformSubs : platformSubs.filter((s) => s.status === status);
                 renderSubsTable(filtered);
             }
@@ -1123,6 +1251,7 @@
 
             function saveNewPlatformSub(e) {
                 e.preventDefault();
+                window.__gymDemoDirty = true;
                 platformSubs.unshift({
                     gym: document.getElementById("sub-gym-select").value,
                     owner: "Ahmed Samir",
@@ -1271,9 +1400,12 @@
             document.addEventListener("gym:themechange", updatePlatformPreferenceButtons);
 
             document.addEventListener("DOMContentLoaded", () => {
-                applyDemoSuperAdmin();
-                renderGymsTable(platformGyms);
-                renderSubsTable(platformSubs);
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                if (!isDemo || window.__gymDemoDirty) {
+                    applyDemoSuperAdmin();
+                    renderGymsTable(platformGyms);
+                    renderSubsTable(platformSubs);
+                }
                 updatePlatformPreferenceButtons();
             });
         </script>

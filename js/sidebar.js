@@ -2,10 +2,15 @@
 let liveSidebarHydrated = false;
 let liveSidebarPromise = null;
 let liveRoleProfile = null;
+let isRenderingSidebar = false;
+let lastSidebarChromeArgs = null;
 
 function renderSidebar() {
+    if (isRenderingSidebar) return;
     const sidebarEl = document.getElementById("app-sidebar");
     if (!sidebarEl) return;
+    isRenderingSidebar = true;
+    try {
 
     const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
     if (window.GYM_STAFF_STORE && typeof window.GYM_STAFF_STORE.syncRoles === "function") {
@@ -162,10 +167,15 @@ function renderSidebar() {
           }</a>`
         : "";
 
+    const existingBrandVideo = sidebarEl.querySelector(".brand > video.brand-logo");
+    const brandMediaHtml = existingBrandVideo
+        ? `<span id="gymos-brand-slot"></span>`
+        : `<video class="brand-logo brand-motion" src="../assets/gymos-logo-animated-alpha.webm" autoplay muted playsinline disablepictureinpicture preload="metadata" aria-label="Optic GymOS"></video>`;
+
     sidebarEl.innerHTML = `
     <div>
       <div class="brand">
-        <video class="brand-logo brand-motion" src="../assets/gymos-logo-animated-alpha.webm" autoplay muted playsinline disablepictureinpicture preload="metadata" aria-label="Optic GymOS"></video>
+        ${brandMediaHtml}
         ${demoHeaderMarkup}
       </div>
       <ul class="nav-links">${linksMarkup}</ul>
@@ -186,12 +196,21 @@ function renderSidebar() {
     </div>
   `;
 
+    if (existingBrandVideo) {
+        const slot = sidebarEl.querySelector("#gymos-brand-slot");
+        if (slot) slot.replaceWith(existingBrandVideo);
+    }
+
     ensureSignOutDialog(isAr);
     if (isDemo || liveSidebarHydrated) {
         enforceStaffPageAccess(currentUser, isOwner, userAccess, currentPage, currentSearch, isAr, withMode, escapeHtml);
         renderNotificationBell(currentUser, isOwner, isDemo, isAr, escapeHtml);
     }
-    syncTrainerMobileChrome(currentUser, currentPage, isAr, withMode, escapeHtml);
+    lastSidebarChromeArgs = [currentUser, currentPage, isAr, withMode, escapeHtml];
+    applyTrainerMobileChrome(currentUser, currentPage, isAr, withMode, escapeHtml);
+    } finally {
+        isRenderingSidebar = false;
+    }
 }
 
 function toggleTrainerMobileDrawer(forceOpen) {
@@ -201,7 +220,7 @@ function toggleTrainerMobileDrawer(forceOpen) {
     document.body.classList.toggle("trainer-drawer-open", next);
 }
 
-function syncTrainerMobileChrome(currentUser, currentPage, isAr, withMode, escapeHtml) {
+function applyTrainerMobileChrome(currentUser, currentPage, isAr, withMode, escapeHtml) {
     if (!document.body) return;
     const isTrainerViewActive = Boolean(document.getElementById("view-trainer")?.classList.contains("active"));
     const isTrainerRole =
@@ -353,7 +372,13 @@ function syncTrainerMobileChrome(currentUser, currentPage, isAr, withMode, escap
     }
 }
 
-window.syncTrainerMobileChrome = renderSidebar;
+window.syncTrainerMobileChrome = function syncTrainerMobileChrome() {
+    if (Array.isArray(lastSidebarChromeArgs) && document.querySelector("#app-sidebar .nav-links")) {
+        applyTrainerMobileChrome(...lastSidebarChromeArgs);
+    } else {
+        renderSidebar();
+    }
+};
 window.toggleTrainerMobileDrawer = toggleTrainerMobileDrawer;
 
 let cachedNotificationsList = [];

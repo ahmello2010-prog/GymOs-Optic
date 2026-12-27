@@ -226,17 +226,17 @@
             <div class="stats-grid-3">
                 <div class="card stat-card">
                     <div class="stat-label">Checked in today</div>
-                    <div class="stat-value">0</div>
+                    <div class="stat-value">3</div>
                     <div class="stat-sub" style="color: var(--green-text)">Today</div>
                 </div>
                 <div class="card stat-card">
                     <div class="stat-label">In the gym now</div>
-                    <div class="stat-value">0</div>
-                    <div class="stat-sub">Peak 6–9 PM</div>
+                    <div class="stat-value">3</div>
+                    <div class="stat-sub">Currently in gym</div>
                 </div>
                 <div class="card stat-card">
                     <div class="stat-label">Exceptions today</div>
-                    <div class="stat-value">0</div>
+                    <div class="stat-value">1</div>
                     <div class="stat-sub" style="color: var(--yellow-text)">Needs owner review</div>
                 </div>
             </div>
@@ -261,9 +261,48 @@
                             <th id="checkin-session-th" data-no-translate="true">الوقت المتبقي / خروج</th>
                         </tr>
                     </thead>
-                    <tbody id="recent-checkins-tbody"></tbody>
+                    <tbody id="recent-checkins-tbody">
+                        <tr data-static-status="Active">
+                            <td><strong data-no-translate="true">Omar Tarek</strong><br><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">M-0412</span></td>
+                            <td data-no-translate="true">7:40 PM</td>
+                            <td>QR</td>
+                            <td><span class="badge badge-green">Active</span></td>
+                            <td>
+                                <div class="session-cell" data-no-translate="true">
+                                    <span class="badge badge-blue">نشط بالصالة</span>
+                                    <button type="button" class="btn btn-outline btn-checkout-sm" data-static-row="1" data-member-id="M-0412" data-member-name="Omar Tarek" onclick="handleRowCheckout(this)">تسجيل خروج</button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr data-static-status="Active">
+                            <td><strong data-no-translate="true">Sara Mahmoud</strong><br><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">M-0418</span></td>
+                            <td data-no-translate="true">6:55 PM</td>
+                            <td>QR</td>
+                            <td><span class="badge badge-green">Active</span></td>
+                            <td>
+                                <div class="session-cell" data-no-translate="true">
+                                    <span class="badge badge-blue">نشط بالصالة</span>
+                                    <button type="button" class="btn btn-outline btn-checkout-sm" data-static-row="1" data-member-id="M-0418" data-member-name="Sara Mahmoud" onclick="handleRowCheckout(this)">تسجيل خروج</button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr data-static-status="Exception">
+                            <td><strong data-no-translate="true">Salma Adel</strong><br><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">M-0425</span></td>
+                            <td data-no-translate="true">6:15 PM</td>
+                            <td>Manual</td>
+                            <td><span class="badge badge-blue">Exception</span></td>
+                            <td>
+                                <div class="session-cell" data-no-translate="true">
+                                    <span class="badge badge-blue">نشط بالصالة</span>
+                                    <button type="button" class="btn btn-outline btn-checkout-sm" data-static-row="1" data-member-id="M-0425" data-member-name="Salma Adel" onclick="handleRowCheckout(this)">تسجيل خروج</button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
                 </table>
-                <p id="recent-checkins-footer" style="font-size: 12px; color: var(--text-muted); margin-top: 12px"></p>
+                <p id="recent-checkins-footer" style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                    Showing 3 of 3 active check-ins
+                </p>
             </div>
         </main>
         <!-- النافذة 1: مسح رمز QR بالكاميرا -->
@@ -670,6 +709,30 @@
                     }
                 }
                 if (isDemo) {
+                    if (!window.__gymDemoDirty) {
+                        const isAr = isArabicUi();
+                        const viewAllLink = document.getElementById("checkin-view-attendance");
+                        if (viewAllLink) viewAllLink.href = withModeHref("attendance.html");
+                        const addLink = document.getElementById("notfound-add-link");
+                        if (addLink) addLink.href = withModeHref("members.html");
+                        const sessionTh = document.getElementById("checkin-session-th");
+                        if (sessionTh) sessionTh.textContent = isAr ? "الوقت المتبقي / خروج" : "Session / Check-out";
+                        const headerSub = document.querySelector(".page-header p");
+                        if (headerSub && window.GYM_DEMO.formatToday) {
+                            const gymName = window.GYM_DEMO.getDemoSettings?.()?.gymName || "Optic Demo Gym";
+                            headerSub.setAttribute("data-no-translate", "true");
+                            headerSub.textContent = `${window.GYM_DEMO.formatToday()} · ${gymName}`;
+                        }
+                        const footerP = document.getElementById("recent-checkins-footer");
+                        if (footerP) {
+                            const rowsCount = document.querySelectorAll("#recent-checkins-tbody tr[data-static-status]").length;
+                            footerP.setAttribute("data-no-translate", "true");
+                            footerP.textContent = isAr
+                                ? `عرض ${rowsCount} من ${rowsCount} عملية دخول نشطة`
+                                : `Showing ${rowsCount} of ${rowsCount} active check-ins`;
+                        }
+                        return;
+                    }
                     const ws = window.GYM_DEMO.ensureRichDemoWorkspace();
                     if (!ws) return;
                     const headerSub = document.querySelector(".page-header p");
@@ -772,11 +835,23 @@
             }
 
             function startCheckinCountdownLoop() {
+                const hasTimers = Boolean(document.querySelector("#recent-checkins-tbody .session-timer[data-expires-at]"));
+                if (!hasTimers) {
+                    if (checkinCountdownTimerId) {
+                        clearInterval(checkinCountdownTimerId);
+                        checkinCountdownTimerId = null;
+                    }
+                    return;
+                }
                 if (checkinCountdownTimerId) return;
                 const tickCheckins = () => {
                     if (document.hidden || (window.frameElement && window.frameElement.hidden)) return;
                     const badges = document.querySelectorAll("#recent-checkins-tbody .session-timer[data-expires-at]");
-                    if (!badges.length) return;
+                    if (!badges.length) {
+                        clearInterval(checkinCountdownTimerId);
+                        checkinCountdownTimerId = null;
+                        return;
+                    }
                     const nowMs = Date.now();
                     let expiredFound = false;
                     badges.forEach((badge) => {
@@ -812,15 +887,48 @@
                 const recordId = buttonEl?.dataset?.recordId || "";
                 const memberId = buttonEl?.dataset?.memberId || "";
                 const memberName = buttonEl?.dataset?.memberName || "";
+                const isStaticDemo = Boolean(
+                    window.GYM_DEMO &&
+                        window.GYM_DEMO.isDemoMode() &&
+                        !window.__gymDemoDirty &&
+                        buttonEl?.dataset?.staticRow === "1"
+                );
                 const runAction = async () => {
                     const isAr = isArabicUi();
-                    if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && window.GYM_ATTENDANCE_STORE) {
-                        window.GYM_ATTENDANCE_STORE.checkOut(recordId, memberId);
-                    } else if (window.GYMOS_LIVE_DATA && typeof window.GYMOS_LIVE_DATA.checkOut === "function") {
-                        await window.GYMOS_LIVE_DATA.checkOut(recordId);
-                        liveCheckinRows = liveCheckinRows.filter((row) => row.id !== recordId);
+                    if (isStaticDemo) {
+                        const row = buttonEl.closest("tr");
+                        if (row) row.remove();
+                        const remainingRows = Array.from(document.querySelectorAll("#recent-checkins-tbody tr[data-static-status]"));
+                        const exceptionsCount = remainingRows.filter((r) => r.dataset.staticStatus === "Exception").length;
+                        const stats = document.querySelectorAll(".stat-card");
+                        if (stats.length >= 3) {
+                            stats[0].querySelector(".stat-value").textContent = String(remainingRows.length);
+                            stats[1].querySelector(".stat-value").textContent = String(remainingRows.length);
+                            stats[2].querySelector(".stat-value").textContent = String(exceptionsCount);
+                        }
+                        const tbody = document.getElementById("recent-checkins-tbody");
+                        if (tbody && !remainingRows.length) {
+                            tbody.innerHTML = window.GYM_DEMO.getEmptyRowHtml(
+                                5,
+                                "No check-ins active in the gym right now. Scan QR or search a registered member above to check them in.",
+                                "لا يوجد أعضاء حاضرون في الجيم حاليًا. امسح رمز QR أو ابحث عن عضو مسجل بالأعلى لتسجيل دخوله."
+                            );
+                        }
+                        const footerP = document.getElementById("recent-checkins-footer");
+                        if (footerP) {
+                            footerP.textContent = isAr
+                                ? `عرض ${remainingRows.length} من ${remainingRows.length} عملية دخول نشطة`
+                                : `Showing ${remainingRows.length} of ${remainingRows.length} active check-ins`;
+                        }
+                    } else {
+                        if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && window.GYM_ATTENDANCE_STORE) {
+                            window.GYM_ATTENDANCE_STORE.checkOut(recordId, memberId);
+                        } else if (window.GYMOS_LIVE_DATA && typeof window.GYMOS_LIVE_DATA.checkOut === "function") {
+                            await window.GYMOS_LIVE_DATA.checkOut(recordId);
+                            liveCheckinRows = liveCheckinRows.filter((row) => row.id !== recordId);
+                        }
+                        renderCheckinTableAndStats();
                     }
-                    renderCheckinTableAndStats();
                     const toast = document.getElementById("checkin-toast");
                     const textEl = document.getElementById("checkin-toast-text");
                     const linkEl = document.getElementById("checkin-toast-link");
@@ -1815,6 +1923,8 @@
 
                         let result = null;
                         if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && window.GYM_ATTENDANCE_STORE) {
+                            window.__gymDemoDirty = true;
+                            window.GYM_DEMO.ensureRichDemoWorkspace();
                             result = window.GYM_ATTENDANCE_STORE.recordCheckin(member, {
                                 method,
                                 isException: Boolean(isException),

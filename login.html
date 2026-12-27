@@ -428,7 +428,7 @@
                     type="button"
                     class="btn-demo-mode"
                     data-no-translate="true"
-                    onclick="window.GYM_DEMO.startDemoLoadingFlow('pages/dashboard.html?mode=demo', 900)">
+                    onclick="window.GYM_DEMO.startDemoLoadingFlow('pages/dashboard.html?mode=demo', 4000)">
                     Play on Demo Mode
                 </button>
             </div>
@@ -499,9 +499,6 @@
                 const quickStaff = document.getElementById("demo-quick-staff");
 
                 if (isDemo) {
-                    if (typeof window.GYM_DEMO.ensureRichDemoWorkspace === "function") {
-                        window.GYM_DEMO.ensureRichDemoWorkspace();
-                    }
                     if (demoBanner) demoBanner.style.display = "flex";
                     if (demoBannerText) {
                         demoBannerText.textContent = isAr

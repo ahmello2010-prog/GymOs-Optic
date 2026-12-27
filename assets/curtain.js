@@ -90,15 +90,15 @@
 
     for (var k = 0; k < orbCount; k++) {
       var orb = document.createElement("div");
-      var size = 220 + k * 45;
+      var size = 260 + k * 55;
       orb.style.position = "absolute";
       orb.style.width = size + "px";
       orb.style.height = size + "px";
       orb.style.borderRadius = "50%";
-      orb.style.background = "radial-gradient(circle, rgba(255, 204, 60, 0.3) 0%, transparent 70%)";
-      orb.style.filter = "blur(75px)";
+      orb.style.background = "radial-gradient(circle, rgba(255, 204, 60, 0.2) 0%, rgba(255, 204, 60, 0.06) 42%, transparent 72%)";
       orb.style.pointerEvents = "none";
       orb.style.zIndex = "0";
+      orb.style.willChange = "transform";
       orb.style.transition = "transform " + (6 + k * 1.5) + "s ease-in-out";
       welcome.appendChild(orb);
       orbs.push(orb);
@@ -466,6 +466,7 @@
   let rafId = 0;
   let manuallyPaused = false;
   let stageInView = true;
+  let lastSettledPaint = 0;
 
   function shouldRunCurtain() {
     return !manuallyPaused && !document.hidden && stageInView;
@@ -476,7 +477,10 @@
       rafId = 0;
       return;
     }
-    render(now);
+    if (!settled || shading || sweeping || needsDraw || now - lastSettledPaint >= 32) {
+      if (settled && !shading && !sweeping) lastSettledPaint = now;
+      render(now);
+    }
     rafId = window.requestAnimationFrame(tick);
   }
 
@@ -496,7 +500,7 @@
 
   function resize() {
     const rect = stage.getBoundingClientRect();
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.25);
     const w = Math.max(1, Math.round(rect.width * dpr));
     const h = Math.max(1, Math.round(rect.height * dpr));
     const n = stripCount();

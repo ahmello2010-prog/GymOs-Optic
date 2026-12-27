@@ -2515,16 +2515,16 @@
 
             function applyDemoSettingsPage() {
                 if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return false;
-                const ws = window.GYM_DEMO.ensureRichDemoWorkspace();
+                const savedData = getSettingsData();
+                const ws = window.GYM_DEMO.getActiveWorkspace ? window.GYM_DEMO.getActiveWorkspace() : null;
                 const esc = window.GYM_DEMO.escapeHtml;
                 const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
-                const savedData = getSettingsData();
 
-                // Populate gym identity from Demo signup/settings without touching Normal Mode defaults
-                const gymNameVal = savedData.gymName || ws.gymName || "";
-                const gymPhoneVal = savedData.gymPhone || (ws.contactNumbers || [ws.phone]).filter(Boolean).join(" · ");
-                const gymEmailVal = savedData.gymEmail || ws.email || "";
-                const gymAddressVal = savedData.gymAddress || ws.address || "";
+                // Populate gym identity from lightweight demo settings/active workspace without allocating full rich workspace
+                const gymNameVal = savedData.gymName || ws?.gymName || "Optic Demo Gym";
+                const gymPhoneVal = savedData.gymPhone || (ws?.contactNumbers || [ws?.phone]).filter(Boolean).join(" · ") || "0100 200 4500 · 0111 334 7800";
+                const gymEmailVal = savedData.gymEmail || ws?.email || "demo@opticgym.local";
+                const gymAddressVal = savedData.gymAddress || ws?.address || "12 El Gomhoria St, Mansoura";
                 const receiptVal = savedData.receiptFooter !== undefined ? savedData.receiptFooter : "";
 
                 const nameEl = document.getElementById("gym-name");
@@ -2541,7 +2541,7 @@
                     nameEl.dataset.userEdited = "true";
                 }
                 if (ownerEl) {
-                    ownerEl.value = `${ws.managerName} · OWN-01`;
+                    ownerEl.value = `${ws?.managerName || "Ahmed Tarek"} · OWN-01`;
                     ownerEl.setAttribute("data-no-translate", "true");
                 }
                 if (phoneEl) {
@@ -2577,7 +2577,7 @@
                 // Render only demo workspace branches (no hardcoded Mansoura/El Mashaya branches)
                 const branchGrid = document.getElementById("branch-grid");
                 const branches =
-                    Array.isArray(ws.branches) && ws.branches.length
+                    Array.isArray(ws?.branches) && ws.branches.length
                         ? ws.branches
                         : [{ id: "BR-1", name: "Branch 1", nameAr: "الفرع 1", address: gymAddressVal }];
                 if (branchGrid) {
@@ -2624,7 +2624,7 @@
 
                 const twofaPhone = document.getElementById("twofa-phone");
                 if (twofaPhone && !localStorage.getItem(TWOFA_PHONE_KEY)) {
-                    twofaPhone.value = ws.phone || "";
+                    twofaPhone.value = ws?.phone || gymPhoneVal || "";
                 }
 
                 return false;

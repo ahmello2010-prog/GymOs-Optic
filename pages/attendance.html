@@ -64,11 +64,60 @@
                             <th id="att-session-th" data-no-translate="true">الوقت المتبقي / خروج</th>
                         </tr>
                     </thead>
-                    <tbody id="attendance-table-body"></tbody>
+                    <tbody id="attendance-table-body">
+                        <tr data-period="today week month">
+                            <td><strong data-no-translate="true">Omar Tarek</strong></td>
+                            <td data-no-translate="true">0102 345 6789</td>
+                            <td data-no-translate="true">Annual VIP</td>
+                            <td data-no-translate="true">Today · 7:40 PM</td>
+                            <td><span class="badge badge-green">Present</span></td>
+                            <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
+                        </tr>
+                        <tr data-period="today week month">
+                            <td><strong data-no-translate="true">Sara Mahmoud</strong></td>
+                            <td data-no-translate="true">0100 982 1144</td>
+                            <td data-no-translate="true">3 Months</td>
+                            <td data-no-translate="true">Today · 6:55 PM</td>
+                            <td><span class="badge badge-green">Present</span></td>
+                            <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
+                        </tr>
+                        <tr data-period="today week month">
+                            <td><strong data-no-translate="true">Youssef Adel</strong></td>
+                            <td data-no-translate="true">0111 452 8890</td>
+                            <td data-no-translate="true">Monthly</td>
+                            <td data-no-translate="true">Today · 9:15 PM</td>
+                            <td><span class="badge badge-yellow">Late</span></td>
+                            <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
+                        </tr>
+                        <tr data-period="week month" style="display: none">
+                            <td><strong data-no-translate="true">Huda Ali</strong></td>
+                            <td data-no-translate="true">0101 221 9087</td>
+                            <td data-no-translate="true">Standard Plan</td>
+                            <td data-no-translate="true">26 Nov · 8:10 PM</td>
+                            <td><span class="badge badge-green">Present</span></td>
+                            <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
+                        </tr>
+                        <tr data-period="week month" style="display: none">
+                            <td><strong data-no-translate="true">Karim Nabil</strong></td>
+                            <td data-no-translate="true">0102 887 1190</td>
+                            <td data-no-translate="true">Monthly</td>
+                            <td data-no-translate="true">24 Nov · 5:30 PM</td>
+                            <td><span class="badge badge-green">Present</span></td>
+                            <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
+                        </tr>
+                        <tr data-period="month" style="display: none">
+                            <td><strong data-no-translate="true">Salma Adel</strong></td>
+                            <td data-no-translate="true">0109 331 7742</td>
+                            <td data-no-translate="true">Annual VIP</td>
+                            <td data-no-translate="true">12 Nov · 7:05 PM</td>
+                            <td><span class="badge badge-blue">Exception</span></td>
+                            <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
+                        </tr>
+                    </tbody>
                 </table>
             </div>
-            <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
-                Showing 8 of 37 check-ins · 27 Nov 2026
+            <p id="attendance-footer" style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                Showing 3 of 6 check-ins · 27 Nov 2026
             </p>
         </main>
 
@@ -129,13 +178,32 @@
             }
 
             function exportAttendanceCsv() {
-                const filtered = getAttendanceRowsForPeriod(currentAttendancePeriod);
                 const header = ["Member", "Mobile", "Plan", "Check-in", "Status"];
                 const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
-                const lines = [
-                    header.map(escapeCsv).join(","),
-                    ...filtered.map((r) => [r.member, r.mobile, r.plan, r.checkin, r.status].map(escapeCsv).join(","))
-                ];
+                let exportRows;
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && !window.__gymDemoDirty && !allAttendanceRows.length) {
+                    exportRows = Array.from(document.querySelectorAll("#attendance-table-body tr[data-period]"))
+                        .filter((tr) => tr.style.display !== "none")
+                        .map((tr) => {
+                            const cells = tr.querySelectorAll("td");
+                            return [
+                                cells[0]?.textContent?.trim() || "",
+                                cells[1]?.textContent?.trim() || "",
+                                cells[2]?.textContent?.trim() || "",
+                                cells[3]?.textContent?.trim() || "",
+                                cells[4]?.textContent?.trim() || ""
+                            ];
+                        });
+                } else {
+                    exportRows = getAttendanceRowsForPeriod(currentAttendancePeriod).map((r) => [
+                        r.member,
+                        r.mobile,
+                        r.plan,
+                        r.checkin,
+                        r.status
+                    ]);
+                }
+                const lines = [header.map(escapeCsv).join(","), ...exportRows.map((cols) => cols.map(escapeCsv).join(","))];
                 const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement("a");
@@ -223,11 +291,23 @@
             }
 
             function startAttendanceCountdownLoop() {
+                const hasTimers = Boolean(document.querySelector("#attendance-table-body .session-timer[data-expires-at]"));
+                if (!hasTimers) {
+                    if (attendanceTimerIntervalId) {
+                        clearInterval(attendanceTimerIntervalId);
+                        attendanceTimerIntervalId = null;
+                    }
+                    return;
+                }
                 if (attendanceTimerIntervalId) return;
                 const tickAttendance = () => {
                     if (document.hidden || (window.frameElement && window.frameElement.hidden)) return;
                     const badges = document.querySelectorAll("#attendance-table-body .session-timer[data-expires-at]");
-                    if (!badges.length) return;
+                    if (!badges.length) {
+                        clearInterval(attendanceTimerIntervalId);
+                        attendanceTimerIntervalId = null;
+                        return;
+                    }
                     const nowMs = Date.now();
                     let expiredAny = false;
                     badges.forEach((badge) => {
@@ -287,20 +367,51 @@
                 }
             }
 
+            function applyStaticDemoAttendanceFilter(period) {
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const rows = Array.from(document.querySelectorAll("#attendance-table-body tr[data-period]"));
+                let shown = 0;
+                rows.forEach((tr) => {
+                    const periods = (tr.dataset.period || "").split(/\s+/);
+                    const match = period === "all" || periods.includes(period);
+                    tr.style.display = match ? "" : "none";
+                    if (match) shown += 1;
+                });
+                const footerP = document.getElementById("attendance-footer") || document.querySelector("main.main-content > p");
+                if (footerP) {
+                    const dateTxt = window.GYM_DEMO ? window.GYM_DEMO.formatShortDate() : "27 Nov 2026";
+                    footerP.setAttribute("data-no-translate", "true");
+                    footerP.textContent = isAr
+                        ? `عرض ${shown} من ${rows.length} عملية حضور · ${dateTxt}`
+                        : `Showing ${shown} of ${rows.length} check-ins · ${dateTxt}`;
+                }
+            }
+
             function filterAttendance(btn, period = "today") {
                 document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
                 if (btn) btn.classList.add("active");
                 currentAttendancePeriod = period || "today";
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && !window.__gymDemoDirty) {
+                    applyStaticDemoAttendanceFilter(currentAttendancePeriod);
+                    return;
+                }
                 refreshAttendanceView();
             }
 
             async function loadAttendancePage() {
                 const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
-                if (isDemo && !window.GYM_DEMO.ensureRichDemoWorkspace()) {
+                if (isDemo && !window.__gymDemoDirty) {
+                    const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                    const sessionTh = document.getElementById("att-session-th");
+                    if (sessionTh) {
+                        sessionTh.textContent = isAr ? "الوقت المتبقي / خروج" : "Session / Check-out";
+                    }
+                    applyStaticDemoAttendanceFilter(currentAttendancePeriod);
                     return;
                 }
 
                 if (isDemo) {
+                    if (!window.GYM_DEMO.ensureRichDemoWorkspace()) return;
                     const demoRows = window.GYM_ATTENDANCE_STORE ? window.GYM_ATTENDANCE_STORE.getAttendance() : [];
                     allAttendanceRows = demoRows.map((row) => ({ ...row, checkedInAt: row.checkedInAt ? new Date(row.checkedInAt) : new Date() }));
                     attendanceMembers = window.GYM_ATTENDANCE_STORE ? window.GYM_ATTENDANCE_STORE.getMembers() : MOCK_DATA.members || [];

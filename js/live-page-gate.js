@@ -1,9 +1,6 @@
 // Keep live pages hidden until authentication is verified and real workspace data is loaded.
 (function initializeLivePageGate() {
     if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
-        if (!window.GYM_DEMO.getActiveWorkspace() && typeof window.GYM_DEMO.ensureRichDemoWorkspace === "function") {
-            window.GYM_DEMO.ensureRichDemoWorkspace();
-        }
         return;
     }
 

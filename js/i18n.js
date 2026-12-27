@@ -1190,6 +1190,33 @@
         return null;
     }
 
+    const COMPOUND_PATTERNS = [
+        [/\blog\s+in\b/gi, "تسجيل الدخول"],
+        [/\blog\s+out\b/gi, "تسجيل الخروج"],
+        [/\bsign\s+in\b/gi, "تسجيل الدخول"],
+        [/\bsign\s+out\b/gi, "تسجيل الخروج"],
+        [/\bsign\s+up\b/gi, "إنشاء حساب"],
+        [/\bcheck[-\s]+ins\b/gi, "تسجيلات الحضور"],
+        [/\bcheck[-\s]+in\b/gi, "تسجيل الحضور"],
+        [/\bfollow[-\s]+ups\b/gi, "المتابعات"],
+        [/\bfollow[-\s]+up\b/gi, "متابعة"],
+        [/\bfront\s+desk\b/gi, "الاستقبال"],
+        [/\bturn\s+on\b/gi, "تفعيل"],
+        [/\bturn\s+off\b/gi, "إيقاف"],
+        [/\bwalk[-\s]+in\b/gi, "حضور مباشر"],
+        [/\ball\s+rights\s+reserved\b/gi, "جميع الحقوق محفوظة"]
+    ];
+    const POSSESSIVE_WORDS = {
+        owner: "المالك",
+        member: "العضو",
+        gym: "الصالة الرياضية",
+        plan: "الباقة",
+        subscription: "الاشتراك",
+        profile: "الملف",
+        name: "الاسم"
+    };
+    const translateCache = new Map();
+
     function translate(key, language) {
         const selectedLanguage = language || getLanguage();
         const rawKey = String(key ?? "");
@@ -1200,19 +1227,34 @@
         if (translations[selectedLanguage][normalized]) return translations[selectedLanguage][normalized];
         if (selectedLanguage === "en") return rawKey;
 
+        const cacheKey = `${selectedLanguage}\0${normalized}`;
+        const cached = translateCache.get(cacheKey);
+        if (cached !== undefined) return cached;
+
         const phrase = phrases[rawKey] || phrases[normalized] || phrasesLower[normalized.toLowerCase()];
-        if (phrase) return phrase;
+        if (phrase) {
+            if (translateCache.size < 4000) translateCache.set(cacheKey, phrase);
+            return phrase;
+        }
 
         // If the string already contains Arabic text, never run literal word-by-word English replacement over it.
         if (/[\u0600-\u06FF]/.test(normalized)) {
+            if (translateCache.size < 4000) translateCache.set(cacheKey, rawKey);
             return rawKey;
         }
 
-        if (/^e\.g\.\s*/i.test(normalized)) return `مثال: ${translate(normalized.replace(/^e\.g\.\s*/i, ""), selectedLanguage)}`;
+        if (/^e\.g\.\s*/i.test(normalized)) {
+            const egOut = `مثال: ${translate(normalized.replace(/^e\.g\.\s*/i, ""), selectedLanguage)}`;
+            if (translateCache.size < 4000) translateCache.set(cacheKey, egOut);
+            return egOut;
+        }
         if (/^EN\s*\/\s*AR$/i.test(normalized)) return "الإنجليزية / العربية";
 
         const dynamicOut = translateDynamicPattern(normalized);
-        if (dynamicOut) return dynamicOut;
+        if (dynamicOut) {
+            if (translateCache.size < 4000) translateCache.set(cacheKey, dynamicOut);
+            return dynamicOut;
+        }
 
         const protectedCodes = [];
         let prepared = normalized.replace(/\b[A-Z]{1,5}-\d{1,6}\b/g, (code) => {
@@ -1221,36 +1263,18 @@
             return marker;
         });
 
-        // Pre-replace common multi-word English idioms before token fallback
-        const compoundPatterns = [
-            [/\blog\s+in\b/gi, "تسجيل الدخول"],
-            [/\blog\s+out\b/gi, "تسجيل الخروج"],
-            [/\bsign\s+in\b/gi, "تسجيل الدخول"],
-            [/\bsign\s+out\b/gi, "تسجيل الخروج"],
-            [/\bsign\s+up\b/gi, "إنشاء حساب"],
-            [/\bcheck[-\s]+ins\b/gi, "تسجيلات الحضور"],
-            [/\bcheck[-\s]+in\b/gi, "تسجيل الحضور"],
-            [/\bfollow[-\s]+ups\b/gi, "المتابعات"],
-            [/\bfollow[-\s]+up\b/gi, "متابعة"],
-            [/\bfront\s+desk\b/gi, "الاستقبال"],
-            [/\bturn\s+on\b/gi, "تفعيل"],
-            [/\bturn\s+off\b/gi, "إيقاف"],
-            [/\bwalk[-\s]+in\b/gi, "حضور مباشر"],
-            [/\ball\s+rights\s+reserved\b/gi, "جميع الحقوق محفوظة"]
-        ];
-        for (const [pattern, replacement] of compoundPatterns) {
-            prepared = prepared.replace(pattern, replacement);
+        for (let i = 0; i < COMPOUND_PATTERNS.length; i += 1) {
+            prepared = prepared.replace(COMPOUND_PATTERNS[i][0], COMPOUND_PATTERNS[i][1]);
         }
 
-        return prepared.replace(/[A-Za-z0-9]+(?:['’][A-Za-z]+)?/g, (token) => {
+        const finalOut = prepared.replace(/[A-Za-z0-9]+(?:['’][A-Za-z]+)?/g, (token) => {
             if (/^\d+$/.test(token) || (/^[A-Za-z]+\d+$/.test(token) && !words[token.toLowerCase()])) {
                 return token;
             }
             const possessive = token.match(/^([A-Za-z]+)['’]s$/i);
             if (possessive) {
                 const root = possessive[1].toLowerCase();
-                const possessiveWords = { owner: "المالك", member: "العضو", gym: "الصالة الرياضية", plan: "الباقة", subscription: "الاشتراك", profile: "الملف", name: "الاسم" };
-                if (possessiveWords[root]) return possessiveWords[root];
+                if (POSSESSIVE_WORDS[root]) return POSSESSIVE_WORDS[root];
                 if (root === "it") return "إنه";
                 if (Object.prototype.hasOwnProperty.call(words, root)) return words[root];
                 return possessive[1];
@@ -1258,6 +1282,9 @@
             const lower = token.toLowerCase().replace(/[’']/g, "");
             return Object.prototype.hasOwnProperty.call(words, lower) ? words[lower] : token;
         }).replace(/\u0000(\d+)\u0000/g, (_match, index) => protectedCodes[Number(index)]);
+
+        if (translateCache.size < 4000) translateCache.set(cacheKey, finalOut);
+        return finalOut;
     }
 
     const SKIP_TRANSLATION_SELECTOR = '[translate="no"], [data-no-translate], #gymos-demo-loader, #gymos-spa-host, #trainer-qr-reader, #qr-reader';
@@ -1465,15 +1492,6 @@
         if (document.body) translatePage();
         document.dispatchEvent(new CustomEvent("gym:languagechange", { detail: { language } }));
     });
-    // اضبط الاتجاه فوراً في الرأس، ثم ترجم المحتوى بعد اكتمال بناء الصفحة.
-    const initialLanguage = getLanguage();
-    document.documentElement.lang = initialLanguage;
-    document.documentElement.dir = initialLanguage === "ar" ? "rtl" : "ltr";
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", () => translatePage(), { once: true });
-    } else {
-        translatePage();
-    }
     const translationObserver = new MutationObserver((mutations) => {
         if (isTranslating) return;
         let queued = false;
@@ -1494,11 +1512,31 @@
                         queued = true;
                     }
                 }
+                if (pendingTranslationRoots.size > 400) {
+                    pendingTranslationRoots.clear();
+                    if (document.body) pendingTranslationRoots.add(document.body);
+                    queued = true;
+                    break;
+                }
             }
+            if (pendingTranslationRoots.has(document.body)) break;
         }
         if (queued) scheduleTranslationFlush();
     });
-    document.addEventListener("DOMContentLoaded", () => {
-        translationObserver.observe(document.body, { childList: true, subtree: true });
-    }, { once: true });
+
+    // اضبط الاتجاه فوراً في الرأس، ثم ترجم المحتوى بعد اكتمال بناء الصفحة.
+    const initialLanguage = getLanguage();
+    document.documentElement.lang = initialLanguage;
+    document.documentElement.dir = initialLanguage === "ar" ? "rtl" : "ltr";
+    const startTranslationRuntime = () => {
+        translatePage();
+        if (document.body) {
+            translationObserver.observe(document.body, { childList: true, subtree: true });
+        }
+    };
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", startTranslationRuntime, { once: true });
+    } else {
+        startTranslationRuntime();
+    }
 })();

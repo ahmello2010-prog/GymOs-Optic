@@ -1105,6 +1105,8 @@
                     method: "Cash"
                 };
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    window.__gymDemoDirty = true;
+                    window.GYM_DEMO.ensureRichDemoWorkspace();
                     window.GYM_DEMO.updateActiveWorkspace((ws) => {
                         ws.expenses.unshift(entry);
                     });
@@ -1133,6 +1135,8 @@
                     amount: Number(document.getElementById("wd-amount").value || 0)
                 };
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    window.__gymDemoDirty = true;
+                    window.GYM_DEMO.ensureRichDemoWorkspace();
                     window.GYM_DEMO.updateActiveWorkspace((ws) => {
                         ws.withdrawals.unshift(entry);
                     });
@@ -1153,6 +1157,8 @@
             async function paySalary(e) {
                 e.preventDefault();
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    window.__gymDemoDirty = true;
+                    window.GYM_DEMO.ensureRichDemoWorkspace();
                     const base = parseFinAmount(document.getElementById("sal-base").value);
                     const bonus = parseFinAmount(document.getElementById("sal-bonus").value);
                     const net = Math.max(0, base + bonus);
@@ -1194,9 +1200,62 @@
                 closeModal("modal-pay-salary");
             }
 
+            function renderStaticDemoProfitChart() {
+                const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
+                const months = [
+                    { label: isAr ? "يونيو" : "Jun", revenue: 62000, cost: 41000, profit: 21000 },
+                    { label: isAr ? "يوليو" : "Jul", revenue: 68400, cost: 41200, profit: 27200 },
+                    { label: isAr ? "أغسطس" : "Aug", revenue: 71900, cost: 42500, profit: 29400 },
+                    { label: isAr ? "سبتمبر" : "Sep", revenue: 74200, cost: 43000, profit: 31200 },
+                    { label: isAr ? "أكتوبر" : "Oct", revenue: 79100, cost: 44800, profit: 34300 },
+                    { label: isAr ? "نوفمبر" : "Nov", revenue: 86400, cost: 45150, profit: 41250 }
+                ];
+                const series = [
+                    { key: "revenue", color: "#20a875", label: isAr ? "الإيرادات" : "Revenue" },
+                    { key: "cost", color: "#e09a36", label: isAr ? "التكاليف" : "Costs" },
+                    { key: "profit", color: "#5a8dee", label: isAr ? "صافي الربح" : "Net profit" }
+                ];
+                const legend = document.getElementById("profit-chart-legend");
+                const svg = document.getElementById("profit-chart");
+                if (legend && svg) {
+                    legend.innerHTML = series.map((it) => `<span><i class="profit-chart-dot" style="background:${it.color}"></i>${esc(it.label)}</span>`).join("");
+                    const left = 58, right = 744, top = 20, bottom = 226, maxVal = 92000;
+                    const y = (v) => top + ((maxVal - v) / maxVal) * (bottom - top);
+                    const x = (i) => left + (i * (right - left)) / (months.length - 1);
+                    const grid = [0, 23000, 46000, 69000, 92000].map((v) => `<line x1="${left}" y1="${y(v)}" x2="${right}" y2="${y(v)}" stroke="var(--border-color)" stroke-width="1"/><text x="${left - 9}" y="${y(v) + 4}" text-anchor="end">${v ? (v / 1000).toFixed(0) + "k" : "0"}</text>`).join("");
+                    const paths = series.map((it) => {
+                        const pts = months.map((m, i) => `${x(i)},${y(m[it.key])}`).join(" ");
+                        const dots = months.map((m, i) => `<circle cx="${x(i)}" cy="${y(m[it.key])}" r="4" fill="${it.color}"></circle>`).join("");
+                        return `<polyline points="${pts}" fill="none" stroke="${it.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${dots}`;
+                    }).join("");
+                    const labels = months.map((m, i) => `<text x="${x(i)}" y="${bottom + 27}" text-anchor="middle">${esc(m.label)}</text>`).join("");
+                    svg.innerHTML = `${grid}${paths}${labels}`;
+                }
+                const rolesMap = window.GYM_DEMO && window.GYM_DEMO.getDemoRolesMap ? window.GYM_DEMO.getDemoRolesMap() : {};
+                const staticStaff = Object.values(rolesMap);
+                if (staticStaff.length) {
+                    const opts = staticStaff.map((s) => `<option value="${esc(s.name)} · ${esc(s.id)}">${esc(s.name)} · ${esc(s.id)}</option>`).join("");
+                    const expPaidBy = document.getElementById("exp-paidby");
+                    if (expPaidBy) expPaidBy.innerHTML = staticStaff.map((s) => `<option value="${esc(s.id)}">${esc(s.name)} · ${esc(s.id)}</option>`).join("");
+                    const wdBy = document.getElementById("wd-by");
+                    if (wdBy) wdBy.innerHTML = opts;
+                    const salStaff = document.getElementById("sal-staff");
+                    if (salStaff) salStaff.innerHTML = opts;
+                }
+            }
+
             document.addEventListener("DOMContentLoaded", () => {
-                renderDemoReportsPage();
-                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                if (isDemo) {
+                    if (window.__gymDemoDirty) {
+                        renderDemoReportsPage();
+                    } else {
+                        renderStaticDemoProfitChart();
+                    }
+                    const today = new Date().toISOString().slice(0, 10);
+                    ["exp-date", "wd-date", "sal-date"].forEach((id) => { const input = document.getElementById(id); if (input) input.value = today; });
+                } else {
                     const today = localDateIsoReports();
                     ["exp-date", "wd-date", "sal-date"].forEach((id) => { const input = document.getElementById(id); if (input) input.value = today; });
                     ["exp-amount", "wd-amount"].forEach((id) => { const input = document.getElementById(id); if (input) input.value = ""; });
@@ -1221,22 +1280,23 @@
                         choices("wd-approved", "No accounts");
                         choices("sal-staff", "No staff accounts");
                     }).catch((error) => console.error("Could not load real finance accounts.", error));
-                } else {
-                    const today = new Date().toISOString().slice(0, 10);
-                    ["exp-date", "wd-date", "sal-date"].forEach((id) => { const input = document.getElementById(id); if (input) input.value = today; });
                 }
                 const tab = new URLSearchParams(window.location.search).get("tab");
                 if (tab === "expenses") switchReportTab(document.getElementById("tab-btn-expenses"), "rep-expenses", "expense");
                 else if (tab === "withdrawals") switchReportTab(document.getElementById("tab-btn-withdrawals"), "rep-withdrawals", "withdrawal");
                 else if (tab === "salaries") switchReportTab(document.getElementById("tab-btn-salaries"), "rep-salaries", "salary");
-                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) loadLiveReports();
+                if (!isDemo) loadLiveReports();
             });
             document.addEventListener("gym:languagechange", () => {
-                if (window.GYM_DEMO?.isDemoMode()) renderDemoReportsPage();
-                else loadLiveReports();
+                if (window.GYM_DEMO?.isDemoMode()) {
+                    if (window.__gymDemoDirty) renderDemoReportsPage();
+                    else renderStaticDemoProfitChart();
+                } else {
+                    loadLiveReports();
+                }
             });
             document.addEventListener("gym:settingschanged", () => {
-                if (window.GYM_DEMO?.isDemoMode()) renderDemoReportsPage();
+                if (window.GYM_DEMO?.isDemoMode() && window.__gymDemoDirty) renderDemoReportsPage();
             });
 
             async function loadLiveReports() {

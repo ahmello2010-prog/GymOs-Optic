@@ -234,7 +234,91 @@
                             </tr>
                         </thead>
                         <tbody id="staff-table-body">
-                            <!-- يتم تعبئة الصفوف عبر الجافاسكريبت -->
+                            <tr>
+                                <td><strong data-no-translate="true">OWN-01</strong></td>
+                                <td>
+                                    <div style="display:flex; align-items:center; gap:10px;">
+                                        <div style="width:32px; height:32px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;" data-no-translate="true">A</div>
+                                        <strong data-no-translate="true">Ahmed</strong>
+                                    </div>
+                                </td>
+                                <td data-no-translate="true">Owner</td>
+                                <td style="font-size:13px; color:var(--text-muted);" data-no-translate="true"><div>Everything</div></td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;"></td>
+                            </tr>
+                            <tr>
+                                <td><strong data-no-translate="true">ST-01</strong></td>
+                                <td>
+                                    <div style="display:flex; align-items:center; gap:10px;">
+                                        <div style="width:32px; height:32px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;" data-no-translate="true">M</div>
+                                        <strong data-no-translate="true">Mariam</strong>
+                                    </div>
+                                </td>
+                                <td data-no-translate="true">Receptionist</td>
+                                <td style="font-size:13px; color:var(--text-muted);" data-no-translate="true"><div>Dashboard, Members, Subscriptions, Payments, Check-in, Renewals</div></td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;">
+                                    <div style="display:inline-flex; align-items:center; gap:12px;">
+                                        <a href="#" onclick="openStaffEditor('edit', 1); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;" data-no-translate="true">Edit access</a>
+                                        <a href="#" onclick="openDeleteStaffModal(1); return false;" style="color:var(--red-text); font-weight:600; font-size:12.5px; text-decoration:none;" data-no-translate="true">Remove</a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong data-no-translate="true">ST-02</strong></td>
+                                <td>
+                                    <div style="display:flex; align-items:center; gap:10px;">
+                                        <div style="width:32px; height:32px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;" data-no-translate="true">O</div>
+                                        <strong data-no-translate="true">Omar</strong>
+                                    </div>
+                                </td>
+                                <td data-no-translate="true">Sales &amp; Front Desk</td>
+                                <td style="font-size:13px; color:var(--text-muted);" data-no-translate="true"><div>Dashboard, Members, Subscriptions, Renewals, Check-in</div></td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;">
+                                    <div style="display:inline-flex; align-items:center; gap:12px;">
+                                        <a href="#" onclick="openStaffEditor('edit', 2); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;" data-no-translate="true">Edit access</a>
+                                        <a href="#" onclick="openDeleteStaffModal(2); return false;" style="color:var(--red-text); font-weight:600; font-size:12.5px; text-decoration:none;" data-no-translate="true">Remove</a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong data-no-translate="true">ST-04</strong></td>
+                                <td>
+                                    <div style="display:flex; align-items:center; gap:10px;">
+                                        <div style="width:32px; height:32px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;" data-no-translate="true">D</div>
+                                        <strong data-no-translate="true">Dina</strong>
+                                    </div>
+                                </td>
+                                <td data-no-translate="true">Accountant</td>
+                                <td style="font-size:13px; color:var(--text-muted);" data-no-translate="true"><div>Dashboard, Reports, Expenses, Withdrawals, Salaries</div></td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;">
+                                    <div style="display:inline-flex; align-items:center; gap:12px;">
+                                        <a href="#" onclick="openStaffEditor('edit', 3); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;" data-no-translate="true">Edit access</a>
+                                        <a href="#" onclick="openDeleteStaffModal(3); return false;" style="color:var(--red-text); font-weight:600; font-size:12.5px; text-decoration:none;" data-no-translate="true">Remove</a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong data-no-translate="true">ST-05</strong></td>
+                                <td>
+                                    <div style="display:flex; align-items:center; gap:10px;">
+                                        <div style="width:32px; height:32px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;" data-no-translate="true">H</div>
+                                        <strong data-no-translate="true">Hany</strong>
+                                    </div>
+                                </td>
+                                <td data-no-translate="true">Trainer<div style="font-size:11px; color:var(--primary-btn); font-weight:600; margin-top:2px;">PT 40%</div></td>
+                                <td style="font-size:13px; color:var(--text-muted);" data-no-translate="true"><div>Dashboard, My classes, Members, Check-in</div></td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;">
+                                    <div style="display:inline-flex; align-items:center; gap:12px;">
+                                        <a href="#" onclick="openStaffEditor('edit', 4); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;" data-no-translate="true">Edit access</a>
+                                        <a href="#" onclick="openDeleteStaffModal(4); return false;" style="color:var(--red-text); font-weight:600; font-size:12.5px; text-decoration:none;" data-no-translate="true">Remove</a>
+                                    </div>
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
@@ -652,6 +736,7 @@
             }
 
             function persistStaffList() {
+                window.__gymDemoDirty = true;
                 if (window.GYM_STAFF_STORE) {
                     window.GYM_STAFF_STORE.saveStaffList(staffList);
                 }
@@ -1343,6 +1428,7 @@
                     switchView("view-staff-list");
                     return;
                 }
+                window.__gymDemoDirty = true;
                 if (window.GYM_STAFF_STORE) {
                     window.GYM_STAFF_STORE.deleteStaffById(idToDelete);
                     loadStaffList();
@@ -1378,9 +1464,6 @@
             }
 
             document.addEventListener("DOMContentLoaded", () => {
-                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
-                    window.GYM_DEMO.ensureRichDemoWorkspace();
-                }
                 liveStaffMode = !(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
                 if (liveStaffMode) {
                     const description = document.querySelector("#view-staff-list .page-header p");
@@ -1390,19 +1473,20 @@
                         const body = document.getElementById("staff-table-body");
                         if (body) body.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--red-text)">${isArabicUI() ? "تعذّر تحميل الحسابات. تأكد من تحديث قاعدة البيانات." : "Could not load accounts. Apply the database migration."}</td></tr>`;
                     });
+                    syncTrainerCommissionField();
+                    renderStaffTable();
                 } else {
                     loadStaffList();
+                    syncTrainerCommissionField();
                 }
-                syncTrainerCommissionField();
-                renderStaffTable();
                 syncEditorStaticCopy();
             });
             document.addEventListener("gym:settingschanged", () => {
                 syncTrainerCommissionField();
-                renderStaffTable();
+                if (liveStaffMode || window.__gymDemoDirty) renderStaffTable();
             });
             document.addEventListener("gym:languagechange", () => {
-                renderStaffTable();
+                if (liveStaffMode || window.__gymDemoDirty) renderStaffTable();
                 syncEditorStaticCopy();
                 syncTrainerCommissionField();
                 if (document.getElementById("view-staff-editor").classList.contains("active")) {

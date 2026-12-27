@@ -194,7 +194,32 @@
                                 <th>Paid On</th>
                             </tr>
                         </thead>
-                        <tbody id="exp-salaries-body"></tbody>
+                        <tbody id="exp-salaries-body">
+                            <tr data-status="Paid">
+                                <td><strong data-no-translate="true">Omar Tarek</strong></td>
+                                <td>Trainer</td>
+                                <td data-no-translate="true">Nov 2026</td>
+                                <td><strong>4,500 EGP</strong></td>
+                                <td><span class="badge badge-green">Paid</span></td>
+                                <td data-no-translate="true">28 Nov</td>
+                            </tr>
+                            <tr data-status="Paid">
+                                <td><strong data-no-translate="true">Sample Staff B</strong></td>
+                                <td>Reception</td>
+                                <td data-no-translate="true">Nov 2026</td>
+                                <td><strong>3,500 EGP</strong></td>
+                                <td><span class="badge badge-green">Paid</span></td>
+                                <td data-no-translate="true">28 Nov</td>
+                            </tr>
+                            <tr data-status="Pending">
+                                <td><strong data-no-translate="true">Sample Staff C</strong></td>
+                                <td>Trainer</td>
+                                <td data-no-translate="true">Nov 2026</td>
+                                <td><strong>4,000 EGP</strong></td>
+                                <td><span class="badge badge-yellow">Pending</span></td>
+                                <td data-no-translate="true">—</td>
+                            </tr>
+                        </tbody>
                     </table>
                 </div>
             </div>
@@ -373,6 +398,7 @@
                 btn.classList.add("active");
                 currentExpensePeriod = period || "this_month";
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    if (!window.__gymDemoDirty) return;
                     renderDemoExpensesPage();
                 } else {
                     renderLiveExpensesView();
@@ -398,6 +424,8 @@
                 const dateStr = String(document.getElementById("new-exp-date").value || "").trim();
 
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    window.__gymDemoDirty = true;
+                    window.GYM_DEMO.ensureRichDemoWorkspace();
                     window.GYM_DEMO.updateActiveWorkspace((ws) => {
                         ws.expenses.unshift({
                             date: dateStr,
@@ -467,6 +495,12 @@
                 currentSalaryFilter = status;
                 btn.parentElement.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
                 btn.classList.add("active");
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && !window.__gymDemoDirty) {
+                    document.querySelectorAll("#exp-salaries-body tr[data-status]").forEach((tr) => {
+                        tr.style.display = status === "all" || tr.dataset.status === status ? "" : "none";
+                    });
+                    return;
+                }
                 renderSalaries();
             }
 
@@ -503,6 +537,8 @@
                         return;
                     }
                 } else {
+                    window.__gymDemoDirty = true;
+                    window.GYM_DEMO.ensureRichDemoWorkspace();
                     window.GYM_DEMO.updateActiveWorkspace((ws) => {
                         ws.salaries = Array.isArray(ws.salaries) ? ws.salaries : [];
                         ws.salaries.unshift(entry);
@@ -549,20 +585,33 @@
             }
 
             document.addEventListener("DOMContentLoaded", () => {
-                renderDemoExpensesPage();
-                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
-                    salaryRows = [];
-                    const dateInput = document.getElementById("new-exp-date");
-                    if (dateInput) dateInput.value = localDateIsoExp();
-                    const periodInput = document.getElementById("rec-sal-period");
-                    if (periodInput) periodInput.value = new Date().toLocaleDateString(window.GYM_I18N?.getLanguage() === "ar" ? "ar-EG" : "en-GB", { month: "short", year: "numeric" });
-                    loadLiveExpenses();
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                const dateInput = document.getElementById("new-exp-date");
+                if (dateInput) dateInput.value = localDateIsoExp();
+                const periodInput = document.getElementById("rec-sal-period");
+                if (periodInput) {
+                    periodInput.value = new Date().toLocaleDateString(window.GYM_I18N?.getLanguage() === "ar" ? "ar-EG" : "en-GB", { month: "short", year: "numeric" });
                 }
+                if (isDemo) {
+                    if (window.__gymDemoDirty) {
+                        renderDemoExpensesPage();
+                        renderSalaries();
+                    }
+                    return;
+                }
+                salaryRows = [];
+                loadLiveExpenses();
                 renderSalaries();
             });
             document.addEventListener("gym:languagechange", () => {
-                if (window.GYM_DEMO?.isDemoMode()) renderDemoExpensesPage();
-                else loadLiveExpenses();
+                if (window.GYM_DEMO?.isDemoMode()) {
+                    if (window.__gymDemoDirty) {
+                        renderDemoExpensesPage();
+                        renderSalaries();
+                    }
+                    return;
+                }
+                loadLiveExpenses();
                 renderSalaries();
             });
         </script>
