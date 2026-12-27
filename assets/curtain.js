@@ -104,7 +104,10 @@
       orbs.push(orb);
     }
 
+    var orbTimerId = null;
+    var isWelcomeVisible = true;
     var moveOrbs = function () {
+      if (document.hidden || !isWelcomeVisible) return;
       for (var m = 0; m < orbs.length; m++) {
         var maxX = window.innerWidth - 150;
         var maxY = window.innerHeight - 150;
@@ -115,7 +118,7 @@
     };
 
     moveOrbs();
-    setInterval(moveOrbs, 6500);
+    orbTimerId = setInterval(moveOrbs, 6500);
 
     welcome.addEventListener("mousemove", function (e) {
       if (orbs[0]) {
@@ -460,14 +463,40 @@
     needsDraw = false;
   }
 
+  let rafId = 0;
+  let manuallyPaused = false;
+  let stageInView = true;
+
+  function shouldRunCurtain() {
+    return !manuallyPaused && !document.hidden && stageInView;
+  }
+
   function tick(now) {
-    window.requestAnimationFrame(tick);
+    if (!shouldRunCurtain()) {
+      rafId = 0;
+      return;
+    }
     render(now);
+    rafId = window.requestAnimationFrame(tick);
+  }
+
+  function startLoop() {
+    if (!rafId && shouldRunCurtain()) {
+      rafId = window.requestAnimationFrame(tick);
+    }
+  }
+
+  function stopLoop() {
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    if (!video.paused) video.pause();
   }
 
   function resize() {
     const rect = stage.getBoundingClientRect();
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const w = Math.max(1, Math.round(rect.width * dpr));
     const h = Math.max(1, Math.round(rect.height * dpr));
     const n = stripCount();
@@ -485,21 +514,27 @@
   }
 
   function play() {
+    if (!shouldRunCurtain()) return;
     const p = video.play();
     if (p && typeof p.catch === "function") {
       p.catch(() => {
-        stage.addEventListener("click", () => video.play().catch(() => {}), { once: true });
+        stage.addEventListener("click", () => {
+          if (shouldRunCurtain()) video.play().catch(() => {});
+        }, { once: true });
       });
     }
   }
 
   function applyMotionPreference() {
     if (reduceMotion.matches) {
-      video.pause();
+      stopLoop();
       introStart = -1e9;
       revealCards(true);
-    } else {
+      needsDraw = true;
+      render(performance.now());
+    } else if (shouldRunCurtain()) {
       play();
+      startLoop();
     }
     needsDraw = true;
   }
@@ -517,6 +552,30 @@
   } else {
     window.addEventListener("resize", resize);
   }
+  if (window.IntersectionObserver && welcome) {
+    new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting);
+        stageInView = visible;
+        isWelcomeVisible = visible;
+        if (visible && shouldRunCurtain() && !reduceMotion.matches) {
+          play();
+          startLoop();
+        } else {
+          stopLoop();
+        }
+      },
+      { threshold: 0.05 }
+    ).observe(welcome);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      stopLoop();
+    } else if (shouldRunCurtain() && !reduceMotion.matches) {
+      play();
+      startLoop();
+    }
+  });
   window.addEventListener("orientationchange", () => setTimeout(resize, 250));
 
   if (reduceMotion.addEventListener) {
@@ -531,8 +590,10 @@
   }
   resize();
   if (reduceMotion.matches) video.pause();
-  else play();
-  window.requestAnimationFrame(tick);
+  else {
+    play();
+    startLoop();
+  }
 
   window.gymosCurtain = {
     redraw() {
@@ -543,6 +604,27 @@
       introStart = null;
       setSettled(false);
       needsDraw = true;
+      startLoop();
+    },
+    pause() {
+      manuallyPaused = true;
+      isWelcomeVisible = false;
+      if (orbTimerId) {
+        clearInterval(orbTimerId);
+        orbTimerId = null;
+      }
+      stopLoop();
+    },
+    resume() {
+      manuallyPaused = false;
+      isWelcomeVisible = stageInView;
+      if (!orbTimerId && typeof moveOrbs === "function") {
+        orbTimerId = setInterval(moveOrbs, 6500);
+      }
+      if (shouldRunCurtain() && !reduceMotion.matches) {
+        play();
+        startLoop();
+      }
     },
     offsets: OFFSETS
   };

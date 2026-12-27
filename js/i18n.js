@@ -1260,63 +1260,90 @@
         }).replace(/\u0000(\d+)\u0000/g, (_match, index) => protectedCodes[Number(index)]);
     }
 
+    const SKIP_TRANSLATION_SELECTOR = '[translate="no"], [data-no-translate], #gymos-demo-loader, #gymos-spa-host, #trainer-qr-reader, #qr-reader';
+    const SKIP_WALKER_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "SVG", "TEXTAREA"]);
+    let isTranslating = false;
+    let translationFlushScheduled = false;
+    const pendingTranslationRoots = new Set();
+
     function shouldSkipTranslation(element) {
-        return Boolean(element && element.closest('[translate="no"], [data-no-translate]'));
+        return Boolean(element && element.closest && element.closest(SKIP_TRANSLATION_SELECTOR));
     }
 
-    function translatePage() {
-        const language = getLanguage();
-        document.documentElement.lang = language;
-        document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
-        if (sourceDocumentTitle === null && document.title) sourceDocumentTitle = document.title;
-        if (sourceDocumentTitle) document.title = translate(sourceDocumentTitle, language);
-
-        document.querySelectorAll("[data-i18n]").forEach((element) => {
-            if (shouldSkipTranslation(element)) return;
-            if (element.dataset.i18n.startsWith("auto-")) return;
-            const value = translate(element.dataset.i18n, language);
-            if (element.hasAttribute("data-i18n-html")) {
-                if (element.innerHTML !== value) element.innerHTML = value;
-            } else if (element.textContent !== value) {
-                element.textContent = value;
+    function translateRoot(root, language) {
+        if (!root || (root !== document.body && shouldSkipTranslation(root))) return;
+        if (root.nodeType === Node.TEXT_NODE) {
+            const parent = root.parentElement;
+            if (!parent || SKIP_WALKER_TAGS.has(parent.tagName) || shouldSkipTranslation(parent)) return;
+            if (!root.nodeValue || !root.nodeValue.trim()) return;
+            if (parent.closest('[data-i18n]:not([data-i18n^="auto-"])')) return;
+            if (!originalText.has(root)) originalText.set(root, root.nodeValue);
+            const source = originalText.get(root);
+            const trimmed = source.trim();
+            const leading = source.match(/^\s*/)[0];
+            const trailing = source.match(/\s*$/)[0];
+            if (!parent.hasAttribute("data-i18n")) {
+                parent.setAttribute("data-i18n", `auto-${++runtimeKey}`);
             }
-        });
+            const translated = language === "ar" ? translate(trimmed, language) : trimmed;
+            const result = leading + translated + trailing;
+            if (root.nodeValue !== result) root.nodeValue = result;
+            return;
+        }
+        if (root.nodeType !== Node.ELEMENT_NODE) return;
 
-        document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
-            if (shouldSkipTranslation(element)) return;
-            element.placeholder = translate(element.dataset.i18nPlaceholder, language);
-        });
+        const applyAttr = (el) => {
+            if (shouldSkipTranslation(el)) return;
+            if (el.hasAttribute("data-i18n")) {
+                const key = el.dataset.i18n;
+                if (key && !key.startsWith("auto-")) {
+                    const value = translate(key, language);
+                    if (el.hasAttribute("data-i18n-html")) {
+                        if (el.innerHTML !== value) el.innerHTML = value;
+                    } else if (el.textContent !== value) {
+                        el.textContent = value;
+                    }
+                }
+            }
+            if (el.hasAttribute("data-i18n-placeholder")) {
+                const nextPh = translate(el.dataset.i18nPlaceholder, language);
+                if (el.placeholder !== nextPh) el.placeholder = nextPh;
+            } else if (el.hasAttribute("placeholder")) {
+                el.dataset.i18nPlaceholder = el.getAttribute("placeholder");
+                const nextPh = translate(el.dataset.i18nPlaceholder, language);
+                if (el.placeholder !== nextPh) el.placeholder = nextPh;
+            }
+            if (el.hasAttribute("data-i18n-title")) {
+                const nextTitle = translate(el.dataset.i18nTitle, language);
+                if (el.title !== nextTitle) el.title = nextTitle;
+            } else if (el.hasAttribute("title")) {
+                el.dataset.i18nTitle = el.title;
+                const nextTitle = translate(el.dataset.i18nTitle, language);
+                if (el.title !== nextTitle) el.title = nextTitle;
+            }
+            if (el.hasAttribute("aria-label")) {
+                if (!el.dataset.i18nAriaLabel) el.dataset.i18nAriaLabel = el.getAttribute("aria-label");
+                const nextAria = translate(el.dataset.i18nAriaLabel, language);
+                if (el.getAttribute("aria-label") !== nextAria) el.setAttribute("aria-label", nextAria);
+            }
+            if (el.hasAttribute("alt")) {
+                if (!el.dataset.i18nAlt) el.dataset.i18nAlt = el.getAttribute("alt");
+                const nextAlt = translate(el.dataset.i18nAlt, language);
+                if (el.getAttribute("alt") !== nextAlt) el.setAttribute("alt", nextAlt);
+            }
+        };
 
-        document.querySelectorAll("[data-i18n-title]").forEach((element) => {
-            if (shouldSkipTranslation(element)) return;
-            element.title = translate(element.dataset.i18nTitle, language);
-        });
+        if (root !== document.body) applyAttr(root);
+        root.querySelectorAll("[data-i18n], [data-i18n-placeholder], [data-i18n-title], [title], [aria-label], [alt], [placeholder]").forEach(applyAttr);
 
-        document.querySelectorAll("[title]:not([data-i18n-title])").forEach((element) => {
-            if (shouldSkipTranslation(element)) return;
-            if (!element.dataset.i18nTitle) element.dataset.i18nTitle = element.title;
-            element.title = translate(element.dataset.i18nTitle, language);
-        });
-
-        document.querySelectorAll("[aria-label]").forEach((element) => {
-            if (shouldSkipTranslation(element)) return;
-            if (!element.dataset.i18nAriaLabel) element.dataset.i18nAriaLabel = element.getAttribute("aria-label");
-            element.setAttribute("aria-label", translate(element.dataset.i18nAriaLabel, language));
-        });
-
-        document.querySelectorAll("[alt]").forEach((element) => {
-            if (shouldSkipTranslation(element)) return;
-            if (!element.dataset.i18nAlt) element.dataset.i18nAlt = element.getAttribute("alt");
-            element.setAttribute("alt", translate(element.dataset.i18nAlt, language));
-        });
-
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
             acceptNode(node) {
-                const parentTag = node.parentElement && node.parentElement.tagName;
-                if (!node.nodeValue.trim() || ["SCRIPT", "STYLE", "NOSCRIPT"].includes(parentTag)) {
+                const parent = node.parentElement;
+                const parentTag = parent && parent.tagName;
+                if (!node.nodeValue || !node.nodeValue.trim() || SKIP_WALKER_TAGS.has(parentTag)) {
                     return NodeFilter.FILTER_REJECT;
                 }
-                if (shouldSkipTranslation(node.parentElement)) {
+                if (shouldSkipTranslation(parent)) {
                     return NodeFilter.FILTER_REJECT;
                 }
                 return NodeFilter.FILTER_ACCEPT;
@@ -1324,28 +1351,90 @@
         });
         let textNode;
         while ((textNode = walker.nextNode())) {
-            if (textNode.parentElement.closest('[data-i18n]:not([data-i18n^="auto-"])')) continue;
+            const owner = textNode.parentElement;
+            if (!owner || owner.closest('[data-i18n]:not([data-i18n^="auto-"])')) continue;
             if (!originalText.has(textNode)) originalText.set(textNode, textNode.nodeValue);
             const source = originalText.get(textNode);
             const trimmed = source.trim();
             const leading = source.match(/^\s*/)[0];
             const trailing = source.match(/\s*$/)[0];
-            const owner = textNode.parentElement;
-            if (owner && !owner.hasAttribute("data-i18n")) {
+            if (!owner.hasAttribute("data-i18n")) {
                 owner.setAttribute("data-i18n", `auto-${++runtimeKey}`);
             }
             const translated = language === "ar" ? translate(trimmed, language) : trimmed;
             const result = leading + translated + trailing;
             if (textNode.nodeValue !== result) textNode.nodeValue = result;
         }
+    }
 
-        document.querySelectorAll("[placeholder]").forEach((element) => {
-            if (shouldSkipTranslation(element)) return;
-            if (!element.hasAttribute("data-i18n-placeholder")) {
-                element.dataset.i18nPlaceholder = element.getAttribute("placeholder");
+    function translatePage(targetRoot) {
+        if (!document.body && !targetRoot) return;
+        const wasTranslating = isTranslating;
+        isTranslating = true;
+        try {
+            const language = getLanguage();
+            if (!targetRoot || targetRoot === document.body) {
+                if (document.documentElement.lang !== language) document.documentElement.lang = language;
+                const nextDir = language === "ar" ? "rtl" : "ltr";
+                if (document.documentElement.dir !== nextDir) document.documentElement.dir = nextDir;
+                if (sourceDocumentTitle === null && document.title) sourceDocumentTitle = document.title;
+                if (sourceDocumentTitle) {
+                    const nextDocTitle = translate(sourceDocumentTitle, language);
+                    if (document.title !== nextDocTitle) document.title = nextDocTitle;
+                }
             }
-            element.placeholder = translate(element.dataset.i18nPlaceholder, language);
+            translateRoot(targetRoot || document.body, language);
+        } finally {
+            if (!wasTranslating) {
+                if (typeof translationObserver !== "undefined") translationObserver.takeRecords();
+                isTranslating = false;
+            }
+        }
+    }
+
+    function flushPendingTranslations() {
+        translationFlushScheduled = false;
+        if (!document.body || pendingTranslationRoots.size === 0) return;
+        const roots = Array.from(pendingTranslationRoots);
+        pendingTranslationRoots.clear();
+
+        if (roots.includes(document.body)) {
+            translatePage(document.body);
+            return;
+        }
+
+        const rootSet = new Set(roots);
+        const topRoots = roots.filter((node) => {
+            if (!node || !node.isConnected) return false;
+            let p = node.parentNode;
+            while (p) {
+                if (rootSet.has(p)) return false;
+                p = p.parentNode;
+            }
+            return true;
         });
+
+        if (!topRoots.length) return;
+        isTranslating = true;
+        try {
+            const language = getLanguage();
+            for (let i = 0; i < topRoots.length; i += 1) {
+                translateRoot(topRoots[i], language);
+            }
+        } finally {
+            translationObserver.takeRecords();
+            isTranslating = false;
+        }
+    }
+
+    function scheduleTranslationFlush() {
+        if (translationFlushScheduled) return;
+        translationFlushScheduled = true;
+        if (typeof window.requestAnimationFrame === "function" && !document.hidden) {
+            window.requestAnimationFrame(flushPendingTranslations);
+        } else {
+            window.setTimeout(flushPendingTranslations, 16);
+        }
     }
 
     function getInitials(name) {
@@ -1361,6 +1450,7 @@
         const rawKey = isPlatformAdminPage() ? "gym_admin_lang" : "gym_lang";
         const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey(rawKey) : rawKey;
         localStorage.setItem(key, selectedLanguage);
+        pendingTranslationRoots.clear();
         translatePage();
         document.dispatchEvent(new CustomEvent("gym:languagechange", { detail: { language: selectedLanguage } }));
     }
@@ -1380,11 +1470,34 @@
     document.documentElement.lang = initialLanguage;
     document.documentElement.dir = initialLanguage === "ar" ? "rtl" : "ltr";
     if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", translatePage, { once: true });
+        document.addEventListener("DOMContentLoaded", () => translatePage(), { once: true });
     } else {
         translatePage();
     }
-    const translationObserver = new MutationObserver(() => translatePage());
+    const translationObserver = new MutationObserver((mutations) => {
+        if (isTranslating) return;
+        let queued = false;
+        for (let i = 0; i < mutations.length; i += 1) {
+            const m = mutations[i];
+            if (!m.addedNodes || m.addedNodes.length === 0) continue;
+            const target = m.target;
+            if (target && target.nodeType === Node.ELEMENT_NODE && shouldSkipTranslation(target)) continue;
+            for (let j = 0; j < m.addedNodes.length; j += 1) {
+                const node = m.addedNodes[j];
+                if (node.nodeType === Node.ELEMENT_NODE) {
+                    if (shouldSkipTranslation(node) || SKIP_WALKER_TAGS.has(node.tagName)) continue;
+                    pendingTranslationRoots.add(node);
+                    queued = true;
+                } else if (node.nodeType === Node.TEXT_NODE && node.nodeValue && node.nodeValue.trim()) {
+                    if (target && target.nodeType === Node.ELEMENT_NODE && !SKIP_WALKER_TAGS.has(target.tagName)) {
+                        pendingTranslationRoots.add(node);
+                        queued = true;
+                    }
+                }
+            }
+        }
+        if (queued) scheduleTranslationFlush();
+    });
     document.addEventListener("DOMContentLoaded", () => {
         translationObserver.observe(document.body, { childList: true, subtree: true });
     }, { once: true });

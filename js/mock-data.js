@@ -764,6 +764,9 @@ window.GYM_ATTENDANCE_STORE = {
 window.GYM_MODULE_SETTINGS = {
     getSettings() {
         try {
+            if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && typeof window.GYM_DEMO.getDemoSettings === "function") {
+                return window.GYM_DEMO.getDemoSettings();
+            }
             const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey("gym_settings_data") : "gym_settings_data";
             const raw = localStorage.getItem(key);
             if (raw) {

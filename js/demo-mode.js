@@ -59,28 +59,53 @@
         };
     }
 
+    let cachedStoreRaw = null;
+    let cachedStoreObj = null;
+    let cachedSettingsRaw = null;
+    let cachedSettingsObj = null;
+
     function getStore() {
         try {
             const raw = localStorage.getItem(DEMO_STORE_KEY);
-            if (!raw) return createEmptyStore();
+            if (!raw) {
+                cachedStoreRaw = null;
+                cachedStoreObj = null;
+                return createEmptyStore();
+            }
+            if (raw === cachedStoreRaw && cachedStoreObj) {
+                return cachedStoreObj;
+            }
             const parsed = JSON.parse(raw);
-            if (!parsed || typeof parsed !== "object") return createEmptyStore();
-            return {
+            if (!parsed || typeof parsed !== "object") {
+                cachedStoreRaw = null;
+                cachedStoreObj = null;
+                return createEmptyStore();
+            }
+            const normalized = {
                 version: 1,
                 accounts: Array.isArray(parsed.accounts) ? parsed.accounts : [],
                 activeAccountId: parsed.activeAccountId || null,
                 workspaces: parsed.workspaces && typeof parsed.workspaces === "object" ? parsed.workspaces : {}
             };
+            cachedStoreRaw = raw;
+            cachedStoreObj = normalized;
+            return normalized;
         } catch (_err) {
+            cachedStoreRaw = null;
+            cachedStoreObj = null;
             return createEmptyStore();
         }
     }
 
     function saveStore(store) {
         try {
-            localStorage.setItem(DEMO_STORE_KEY, JSON.stringify(store));
+            const serialized = JSON.stringify(store);
+            cachedStoreRaw = serialized;
+            cachedStoreObj = store;
+            localStorage.setItem(DEMO_STORE_KEY, serialized);
         } catch (_err) {
-            // Ignore quota errors
+            cachedStoreRaw = null;
+            cachedStoreObj = null;
         }
     }
 
@@ -89,9 +114,19 @@
     function getDemoSettings() {
         try {
             const raw = localStorage.getItem(DEMO_SETTINGS_KEY);
-            if (raw) {
-                const parsed = JSON.parse(raw);
-                if (parsed && typeof parsed === "object") return parsed;
+            if (!raw) {
+                cachedSettingsRaw = null;
+                cachedSettingsObj = null;
+                return {};
+            }
+            if (raw === cachedSettingsRaw && cachedSettingsObj) {
+                return cachedSettingsObj;
+            }
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+                cachedSettingsRaw = raw;
+                cachedSettingsObj = parsed;
+                return parsed;
             }
         } catch (_err) {
             // Ignore
@@ -103,12 +138,28 @@
         try {
             const current = getDemoSettings();
             const merged = Object.assign({}, current, patch || {});
-            localStorage.setItem(DEMO_SETTINGS_KEY, JSON.stringify(merged));
+            const serialized = JSON.stringify(merged);
+            cachedSettingsRaw = serialized;
+            cachedSettingsObj = merged;
+            localStorage.setItem(DEMO_SETTINGS_KEY, serialized);
             return merged;
         } catch (_err) {
+            cachedSettingsRaw = null;
+            cachedSettingsObj = null;
             return patch || {};
         }
     }
+
+    window.addEventListener("storage", (ev) => {
+        if (ev.key === DEMO_STORE_KEY || ev.key === null) {
+            cachedStoreRaw = null;
+            cachedStoreObj = null;
+        }
+        if (ev.key === DEMO_SETTINGS_KEY || ev.key === null) {
+            cachedSettingsRaw = null;
+            cachedSettingsObj = null;
+        }
+    });
 
     function isTrainersEnabled() {
         const s = getDemoSettings();
@@ -968,7 +1019,8 @@
             notifications,
             classes,
             activePtSessions: [],
-            ptSessionsLog
+            ptSessionsLog,
+            _ptShapeVersion: 1
         };
     }
 
@@ -979,8 +1031,9 @@
             ? store.workspaces[store.activeAccountId]
             : null;
         if (existingActive && !opts.forceReset) {
-            ensureWorkspacePtShape(existingActive);
-            saveStore(store);
+            if (ensureWorkspacePtShape(existingActive)) {
+                saveStore(store);
+            }
             return existingActive;
         }
 
@@ -1033,6 +1086,14 @@
 
     function ensureWorkspacePtShape(ws) {
         if (!ws || typeof ws !== "object") return false;
+        if (
+            ws._ptShapeVersion === 1 &&
+            Array.isArray(ws.ptPlans) &&
+            Array.isArray(ws.activePtSessions) &&
+            Array.isArray(ws.ptSessionsLog)
+        ) {
+            return false;
+        }
         let mutated = false;
         if (!Array.isArray(ws.ptPlans)) {
             ws.ptPlans = [
@@ -1095,6 +1156,10 @@
                 }
             });
         }
+        if (ws._ptShapeVersion !== 1) {
+            ws._ptShapeVersion = 1;
+            mutated = true;
+        }
         return mutated;
     }
 
@@ -1104,7 +1169,7 @@
             if (ensureWorkspacePtShape(ws)) {
                 updateActiveWorkspace((cur) => ensureWorkspacePtShape(cur));
             }
-            return getActiveWorkspace() || ws;
+            return ws;
         }
         const store = getStore();
         if (store.accounts.length > 0 && !store.activeAccountId) {
@@ -1983,45 +2048,6 @@
         }
     }
 
-    const LOTTIE_LOCAL_PLAYER_URL = "/vendor/lottie.min.js";
-    const LOTTIE_CDN_PLAYER_URL =
-        "https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie_light.min.js";
-
-    let lottieLoaderPromise = null;
-
-    function getDemoLoaderJsonUrl() {
-        return window.location.pathname.includes("/pages/")
-            ? "../assets/demo-loader.json"
-            : "assets/demo-loader.json";
-    }
-
-    function loadLottiePlayer() {
-        if (window.lottie && typeof window.lottie.loadAnimation === "function") {
-            return Promise.resolve(window.lottie);
-        }
-        if (lottieLoaderPromise) return lottieLoaderPromise;
-
-        lottieLoaderPromise = new Promise((resolve) => {
-            function injectScript(src, onFail) {
-                const script = document.createElement("script");
-                script.src = src;
-                script.async = true;
-                script.onload = () => resolve(window.lottie || null);
-                script.onerror = () => {
-                    if (onFail) onFail();
-                    else resolve(null);
-                };
-                (document.head || document.documentElement).appendChild(script);
-            }
-
-            injectScript(LOTTIE_LOCAL_PLAYER_URL, () => {
-                injectScript(LOTTIE_CDN_PLAYER_URL, null);
-            });
-        });
-
-        return lottieLoaderPromise;
-    }
-
     function ensureLoadingOverlayStyles() {
         if (document.getElementById("gymos-demo-loader-styles")) return;
         const style = document.createElement("style");
@@ -2035,47 +2061,36 @@
                 align-items: center;
                 justify-content: center;
                 padding: 24px;
-                background: radial-gradient(circle at 50% 30%, rgba(235, 189, 75, 0.16), rgba(8, 8, 9, 0.98) 65%);
-                backdrop-filter: blur(18px);
-                -webkit-backdrop-filter: blur(18px);
+                background: radial-gradient(circle at 50% 30%, rgba(235, 189, 75, 0.14), rgba(8, 8, 9, 0.97) 68%);
                 color: #f8f8f8;
                 font-family: "Readex Pro", "Segoe UI", Tahoma, system-ui, sans-serif;
-                animation: demoLoaderFadeIn 0.28s ease forwards;
+                animation: demoLoaderFadeIn 0.18s ease forwards;
             }
             @keyframes demoLoaderFadeIn {
                 from { opacity: 0; }
                 to { opacity: 1; }
             }
+            @keyframes demoDumbbellPulse {
+                0%, 100% { transform: scale(0.96); opacity: 0.92; }
+                50% { transform: scale(1.04); opacity: 1; }
+            }
             .demo-loader-card {
-                width: min(460px, 100%);
-                padding: 28px 32px 32px;
+                width: min(440px, 100%);
+                padding: 26px 28px 28px;
                 border-radius: 18px;
                 border: 1px solid rgba(235, 189, 75, 0.35);
-                background: rgba(16, 16, 20, 0.92);
-                box-shadow: 0 30px 70px rgba(0, 0, 0, 0.75), 0 0 40px rgba(235, 189, 75, 0.12);
+                background: #121216;
+                box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
                 text-align: center;
             }
             .demo-loader-lottie-wrap {
-                width: 150px;
-                height: 150px;
+                width: 96px;
+                height: 96px;
                 margin: 0 auto 12px;
                 display: flex;
                 align-items: center;
                 justify-content: center;
-                background: transparent;
-                overflow: hidden;
-            }
-            .demo-loader-lottie {
-                width: 150px;
-                height: 150px;
-                background: transparent;
-                pointer-events: none;
-            }
-            .demo-loader-lottie svg {
-                width: 100% !important;
-                height: 100% !important;
-                background: transparent !important;
-                display: block;
+                animation: demoDumbbellPulse 1.1s ease-in-out infinite;
             }
             .demo-loader-badge {
                 display: inline-block;
@@ -2092,12 +2107,12 @@
             }
             .demo-loader-title {
                 margin: 0 0 8px;
-                font-size: 22px;
+                font-size: 21px;
                 font-weight: 700;
                 color: #ffffff;
             }
             .demo-loader-step {
-                margin: 0 0 22px;
+                margin: 0 0 20px;
                 font-size: 13.5px;
                 color: rgba(248, 248, 248, 0.74);
                 min-height: 22px;
@@ -2111,11 +2126,16 @@
                 margin-bottom: 10px;
             }
             .demo-loader-fill {
-                width: 0%;
+                width: 100%;
                 height: 100%;
                 border-radius: 999px;
                 background: linear-gradient(90deg, #c99a2e, #f7d374);
-                transition: width 0.12s linear;
+                transform-origin: left center;
+                transform: scaleX(0);
+                will-change: transform;
+            }
+            [dir="rtl"] .demo-loader-fill {
+                transform-origin: right center;
             }
             .demo-loader-meta {
                 display: flex;
@@ -2127,13 +2147,24 @@
         document.head.appendChild(style);
     }
 
-    // Preload lightweight Lottie player when on landing/login pages so animation starts instantly
-    if (!window.location.pathname.includes("/pages/")) {
-        loadLottiePlayer();
+    function pauseBackgroundAnimationsForDemoLaunch() {
+        try {
+            if (window.gymosCurtain && typeof window.gymosCurtain.pause === "function") {
+                window.gymosCurtain.pause();
+            }
+            document.querySelectorAll("video").forEach((vid) => {
+                if (vid && typeof vid.pause === "function" && !vid.paused) {
+                    vid.pause();
+                }
+            });
+        } catch (_err) {
+            // Ignore
+        }
     }
 
     function startDemoLoadingFlow(targetUrl, durationMs) {
-        const totalMs = Math.min(3500, Math.max(1600, Number(durationMs) || 2400));
+        const totalMs = Math.min(1200, Math.max(550, Number(durationMs) || 850));
+        pauseBackgroundAnimationsForDemoLaunch();
         ensureLoadingOverlayStyles();
 
         const existing = document.getElementById("gymos-demo-loader");
@@ -2146,12 +2177,12 @@
         const steps = isAr
             ? [
                   "جارٍ فصل الوضع التجريبي تمامًا عن قاعدة البيانات...",
-                  "جارٍ تجهيز بيانات محلية متكاملة (أعضاء، اشتراكات، مدربين، تقارير)...",
-                  "بيئة تجريبية محلية جاهزة بالكامل للدخول..."
+                  "جارٍ تجهيز بيانات محلية متكاملة...",
+                  "بيئة تجريبية محلية جاهزة للدخول..."
               ]
             : [
                   "Isolating Demo Mode from live database...",
-                  "Preparing local demo workspace (members, plans, trainers, reports)...",
+                  "Preparing local demo workspace...",
                   "Offline Demo workspace is ready..."
               ];
 
@@ -2164,7 +2195,13 @@
         overlay.innerHTML = `
             <div class="demo-loader-card" data-no-translate="true">
                 <div class="demo-loader-lottie-wrap" aria-hidden="true">
-                    <div id="demo-loader-lottie" class="demo-loader-lottie"></div>
+                    <svg viewBox="0 0 120 120" width="84" height="84" fill="none">
+                        <rect x="24" y="54" width="72" height="12" rx="6" fill="#ebbd4b" />
+                        <rect x="16" y="34" width="12" height="52" rx="6" fill="#f7d374" />
+                        <rect x="30" y="24" width="14" height="72" rx="7" fill="#c99a2e" />
+                        <rect x="76" y="24" width="14" height="72" rx="7" fill="#c99a2e" />
+                        <rect x="92" y="34" width="12" height="52" rx="6" fill="#f7d374" />
+                    </svg>
                 </div>
                 <div class="demo-loader-badge" data-no-translate="true">LOCAL DEMO MODE</div>
                 <h2 class="demo-loader-title" data-no-translate="true">${
@@ -2180,20 +2217,6 @@
         `;
         document.body.appendChild(overlay);
 
-        const lottieContainer = document.getElementById("demo-loader-lottie");
-        if (lottieContainer) {
-            loadLottiePlayer().then((lottieLib) => {
-                if (!lottieLib || !document.body.contains(lottieContainer)) return;
-                lottieLib.loadAnimation({
-                    container: lottieContainer,
-                    renderer: "svg",
-                    loop: true,
-                    autoplay: true,
-                    path: getDemoLoaderJsonUrl()
-                });
-            });
-        }
-
         const fillEl = document.getElementById("demo-loader-fill");
         const pctEl = document.getElementById("demo-loader-pct");
         const stepEl = document.getElementById("demo-loader-step");
@@ -2201,20 +2224,31 @@
         const inPages = window.location.pathname.includes("/pages/");
         const fallbackDashboard = inPages ? "dashboard.html?mode=demo" : "pages/dashboard.html?mode=demo";
 
+        let demoInitialized = false;
+        let lastPct = -1;
+        let lastStepIdx = 0;
+
         function tick(now) {
+            if (!demoInitialized) {
+                demoInitialized = true;
+                enterDemoMode();
+            }
             const elapsed = now - start;
             const progress = Math.min(1, elapsed / totalMs);
             const pct = Math.round(progress * 100);
-            if (fillEl) fillEl.style.width = pct + "%";
-            if (pctEl) pctEl.textContent = pct + "%";
-            if (stepEl) {
-                const idx = Math.min(steps.length - 1, Math.floor(progress * steps.length));
-                stepEl.textContent = steps[idx];
+            if (fillEl) fillEl.style.transform = `scaleX(${progress})`;
+            if (pct !== lastPct) {
+                lastPct = pct;
+                if (pctEl) pctEl.textContent = pct + "%";
+            }
+            const idx = Math.min(steps.length - 1, Math.floor(progress * steps.length));
+            if (idx !== lastStepIdx) {
+                lastStepIdx = idx;
+                if (stepEl) stepEl.textContent = steps[idx];
             }
             if (progress < 1) {
                 window.requestAnimationFrame(tick);
             } else {
-                enterDemoMode();
                 window.location.href = targetUrl || fallbackDashboard;
             }
         }

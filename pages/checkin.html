@@ -773,7 +773,8 @@
 
             function startCheckinCountdownLoop() {
                 if (checkinCountdownTimerId) return;
-                checkinCountdownTimerId = setInterval(() => {
+                const tickCheckins = () => {
+                    if (document.hidden || (window.frameElement && window.frameElement.hidden)) return;
                     const badges = document.querySelectorAll("#recent-checkins-tbody .session-timer[data-expires-at]");
                     if (!badges.length) return;
                     const nowMs = Date.now();
@@ -792,13 +793,19 @@
                             }
                             return;
                         }
-                        badge.textContent = window.GYMOS_SESSION_CONFIG.formatRemaining(remainingMs);
-                        badge.classList.toggle("is-ending", remainingMs <= 10 * 60 * 1000);
+                        const nextText = window.GYMOS_SESSION_CONFIG.formatRemaining(remainingMs);
+                        if (badge.textContent !== nextText) badge.textContent = nextText;
+                        const isEnding = remainingMs <= 10 * 60 * 1000;
+                        if (badge.classList.contains("is-ending") !== isEnding) {
+                            badge.classList.toggle("is-ending", isEnding);
+                        }
                     });
                     if (expiredFound) {
                         renderCheckinTableAndStats();
                     }
-                }, 1000);
+                };
+                checkinCountdownTimerId = setInterval(tickCheckins, 1000);
+                document.addEventListener("gym:pageactivated", tickCheckins);
             }
 
             async function handleRowCheckout(buttonEl) {
@@ -1944,6 +1951,7 @@
                 }
             });
             window.addEventListener("pagehide", stopQrCameraScanner);
+            document.addEventListener("gym:pagedeactivated", stopQrCameraScanner);
             document.addEventListener("gym:languagechange", () => {
                 renderCheckinPage();
                 syncQrModalCopy();

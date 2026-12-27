@@ -165,7 +165,7 @@ function renderSidebar() {
     sidebarEl.innerHTML = `
     <div>
       <div class="brand">
-        <video class="brand-logo brand-motion" src="../assets/gymos-logo-animated-alpha.webm" autoplay muted loop playsinline disablepictureinpicture preload="auto" aria-label="Optic GymOS"></video>
+        <video class="brand-logo brand-motion" src="../assets/gymos-logo-animated-alpha.webm" autoplay muted playsinline disablepictureinpicture preload="metadata" aria-label="Optic GymOS"></video>
         ${demoHeaderMarkup}
       </div>
       <ul class="nav-links">${linksMarkup}</ul>

@@ -57,13 +57,34 @@
     let activeFrame = null;
     let routeSerial = 0;
 
+    function setDocMediaActive(doc, active) {
+        if (!doc) return;
+        try {
+            doc.querySelectorAll("video.brand-motion").forEach((vid) => {
+                if (active) {
+                    if (vid.paused && !vid.ended) vid.play().catch(() => {});
+                } else if (!vid.paused) {
+                    vid.pause();
+                }
+            });
+            doc.dispatchEvent(new CustomEvent(active ? "gym:pageactivated" : "gym:pagedeactivated"));
+        } catch (_err) {
+            // Ignore cross-frame access issues
+        }
+    }
+
     function showRoot() {
         activeFrame = null;
         host.classList.remove("is-active");
-        host.querySelectorAll("iframe").forEach((frame) => { frame.hidden = true; });
+        host.querySelectorAll("iframe").forEach((frame) => {
+            if (!frame.hidden) {
+                frame.hidden = true;
+                setDocMediaActive(frame.contentDocument, false);
+            }
+        });
         document.body.classList.remove("gym-spa-active");
         document.title = initialTitle;
-        document.dispatchEvent(new CustomEvent("gym:pageactivated"));
+        setDocMediaActive(document, true);
     }
 
     function showFrame(url) {
@@ -72,16 +93,23 @@
             return;
         }
 
+        setDocMediaActive(document, false);
         let frame = frameByRoute.get(routeKey(url));
         if (frame) {
             activeFrame = frame;
-            host.querySelectorAll("iframe").forEach((item) => { item.hidden = item !== frame; });
+            host.querySelectorAll("iframe").forEach((item) => {
+                const showThis = item === frame;
+                if (item.hidden !== !showThis) {
+                    item.hidden = !showThis;
+                    if (!showThis) setDocMediaActive(item.contentDocument, false);
+                }
+            });
             frame.hidden = false;
             host.classList.add("is-active");
             document.body.classList.add("gym-spa-active");
             if (url.hash && frame.contentWindow.location.hash !== url.hash) frame.contentWindow.location.hash = url.hash;
             if (frame.contentDocument?.readyState === "complete") document.title = frame.contentDocument.title || initialTitle;
-            frame.contentDocument?.dispatchEvent(new CustomEvent("gym:pageactivated"));
+            setDocMediaActive(frame.contentDocument, true);
             return;
         }
 
@@ -94,12 +122,18 @@
         frame.hidden = true;
         frame.addEventListener("load", () => {
             if (serial !== routeSerial || activeFrame !== frame) return;
-            host.querySelectorAll("iframe").forEach((item) => { item.hidden = item !== frame; });
+            host.querySelectorAll("iframe").forEach((item) => {
+                const showThis = item === frame;
+                if (item.hidden !== !showThis) {
+                    item.hidden = !showThis;
+                    if (!showThis) setDocMediaActive(item.contentDocument, false);
+                }
+            });
             frame.hidden = false;
             host.classList.add("is-active");
             document.body.classList.add("gym-spa-active");
             document.title = frame.contentDocument?.title || initialTitle;
-            frame.contentDocument?.dispatchEvent(new CustomEvent("gym:pageactivated"));
+            setDocMediaActive(frame.contentDocument, true);
         });
         frameByRoute.set(routeKey(url), frame);
         host.appendChild(frame);
