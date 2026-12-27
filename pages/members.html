@@ -8,6 +8,7 @@
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <title>GymOS - Members & Leads</title>
         <link rel="stylesheet" href="../css/variables.css" />
         <link rel="stylesheet" href="../css/layout.css" />
@@ -47,6 +48,30 @@
                 font-weight: 700;
                 font-size: 13px;
                 flex-shrink: 0;
+            }
+            @media (max-width: 900px) {
+                body.is-trainer-mobile .stats-grid-4 {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 10px;
+                    margin-bottom: 14px;
+                }
+                body.is-trainer-mobile .search-box {
+                    max-width: none;
+                    font-size: 16px;
+                    min-height: 44px;
+                }
+                body.is-trainer-mobile .tabs-bar {
+                    flex-wrap: nowrap;
+                    overflow-x: auto;
+                    -webkit-overflow-scrolling: touch;
+                }
+                body.is-trainer-mobile .tabs-bar .tab-btn {
+                    white-space: nowrap;
+                    flex-shrink: 0;
+                }
+                body.is-trainer-mobile .form-grid-2 {
+                    grid-template-columns: minmax(0, 1fr);
+                }
             }
         </style>
     </head>

@@ -9,6 +9,7 @@
         <script src="../js/ui-helpers.js"></script>
         <script src="../js/button-loading.js"></script>
         <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <title>GymOS - Check-in</title>
         <link rel="stylesheet" href="../css/variables.css" />
         <link rel="stylesheet" href="../css/layout.css" />
@@ -29,6 +30,23 @@
                 background: var(--card-bg);
                 color: var(--text-dark);
                 outline: none;
+            }
+            @media (max-width: 900px) {
+                body.is-trainer-mobile .search-bar-wrap {
+                    flex-direction: column;
+                }
+                body.is-trainer-mobile .search-input {
+                    font-size: 16px;
+                    min-height: 46px;
+                }
+                body.is-trainer-mobile .stats-grid-3,
+                body.is-trainer-mobile .stats-grid-4 {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 10px;
+                }
+                body.is-trainer-mobile .qr-scanner-stage {
+                    max-width: 100%;
+                }
             }
             .qr-scanner-stage {
                 width: 100%;

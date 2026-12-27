@@ -348,3 +348,288 @@ body {
 .sub-view.active {
     display: block;
 }
+
+/* ===== واجهة الموبايل المخصصة لقسم المدرب فقط ===== */
+.trainer-mobile-topbar,
+.trainer-mobile-bottom-nav,
+.trainer-mobile-backdrop {
+    display: none;
+}
+
+@media (max-width: 900px) {
+    body.is-trainer-mobile {
+        display: block;
+        overflow-x: hidden;
+    }
+
+    body.is-trainer-mobile .sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        right: auto;
+        width: min(82vw, 290px);
+        height: 100dvh;
+        z-index: 960;
+        transform: translateX(-108%);
+        transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow: 12px 0 36px rgba(0, 0, 0, 0.28);
+    }
+
+    html[dir="rtl"] body.is-trainer-mobile .sidebar {
+        right: 0;
+        left: auto;
+        transform: translateX(108%);
+        box-shadow: -12px 0 36px rgba(0, 0, 0, 0.28);
+    }
+
+    body.is-trainer-mobile.trainer-drawer-open .sidebar,
+    html[dir="rtl"] body.is-trainer-mobile.trainer-drawer-open .sidebar {
+        transform: translateX(0);
+    }
+
+    body.is-trainer-mobile .trainer-mobile-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(8, 10, 14, 0.56);
+        backdrop-filter: blur(3px);
+        z-index: 950;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+    }
+
+    body.is-trainer-mobile.trainer-drawer-open .trainer-mobile-backdrop {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    body.is-trainer-mobile .trainer-mobile-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        height: 52px;
+        padding: 6px 14px;
+        background: var(--card-bg);
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    body.is-trainer-mobile .trainer-mobile-menu-btn {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-color);
+        background: var(--bg-main);
+        color: var(--text-dark);
+        cursor: pointer;
+    }
+
+    body.is-trainer-mobile .trainer-mobile-top-title {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        line-height: 1.25;
+    }
+
+    body.is-trainer-mobile .trainer-mobile-top-title strong {
+        font-size: 14px;
+        color: var(--text-dark);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    body.is-trainer-mobile .trainer-mobile-top-title span {
+        font-size: 11px;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    body.is-trainer-mobile .trainer-mobile-top-action {
+        min-height: 40px;
+        padding: 0 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-color);
+        background: var(--bg-main);
+        color: var(--text-dark);
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    body.is-trainer-mobile .main-content,
+    html[dir="rtl"] body.is-trainer-mobile .main-content {
+        margin-left: 0;
+        margin-right: 0;
+        width: 100%;
+        max-width: 100vw;
+        padding: 14px 14px calc(78px + env(safe-area-inset-bottom));
+    }
+
+    body.is-trainer-mobile .page-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    body.is-trainer-mobile .page-header h1 {
+        font-size: 21px;
+        line-height: 1.25;
+    }
+
+    body.is-trainer-mobile .card {
+        padding: 14px;
+        border-radius: 14px;
+    }
+
+    body.is-trainer-mobile .btn,
+    body.is-trainer-mobile .tab-btn {
+        min-height: 44px;
+        font-size: 13px;
+    }
+
+    body.is-trainer-mobile .form-control,
+    body.is-trainer-mobile select.form-control,
+    body.is-trainer-mobile textarea.form-control,
+    body.is-trainer-mobile input[type="text"],
+    body.is-trainer-mobile input[type="number"],
+    body.is-trainer-mobile input[type="tel"],
+    body.is-trainer-mobile input[type="email"] {
+        font-size: 16px;
+        min-height: 44px;
+    }
+
+    body.is-trainer-mobile .role-switcher {
+        padding: 8px 10px;
+        gap: 6px;
+        margin-bottom: 12px;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    body.is-trainer-mobile .role-switcher button {
+        white-space: nowrap;
+        flex-shrink: 0;
+        min-height: 36px;
+    }
+
+    /* شريط التنقل السفلي الثابت في منطقة الإبهام (ارتفاع 58px فقط - أقل من 10% من الشاشة) */
+    body.is-trainer-mobile .trainer-mobile-bottom-nav {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        align-items: center;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        min-height: 58px;
+        padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+        background: var(--card-bg);
+        border-top: 1px solid var(--border-color);
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.08);
+        z-index: 900;
+    }
+
+    body.is-trainer-mobile .trainer-bnav-item {
+        min-height: 48px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        border: 0;
+        background: transparent;
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.1;
+        padding: 4px 2px;
+        border-radius: 10px;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    body.is-trainer-mobile .trainer-bnav-item svg {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+    }
+
+    body.is-trainer-mobile .trainer-bnav-item.is-active {
+        color: var(--primary-btn);
+        font-weight: 700;
+    }
+
+    body.is-trainer-mobile .trainer-bnav-item.is-primary-scan {
+        color: #ffffff;
+        background: var(--primary-btn);
+        border-radius: 12px;
+        min-height: 46px;
+        margin: 0 3px;
+        box-shadow: 0 4px 12px rgba(184, 122, 30, 0.25);
+    }
+
+    /* تحويل النوافذ المنبثقة إلى Bottom Sheets مريحة للمس على الهاتف */
+    body.is-trainer-mobile .modal-overlay {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    body.is-trainer-mobile .modal-box {
+        width: 100%;
+        max-width: 100%;
+        border-radius: 22px 22px 0 0;
+        max-height: 92dvh;
+        padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+        animation: trainerSheetUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    body.is-trainer-mobile .modal-box::before {
+        content: "";
+        display: block;
+        width: 40px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--border-color);
+        margin: 0 auto 12px;
+    }
+
+    @keyframes trainerSheetUp {
+        from {
+            transform: translateY(24px);
+            opacity: 0.7;
+        }
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        body.is-trainer-mobile .sidebar,
+        body.is-trainer-mobile .trainer-mobile-backdrop,
+        body.is-trainer-mobile .modal-box {
+            transition: none;
+            animation: none;
+        }
+    }
+}
+

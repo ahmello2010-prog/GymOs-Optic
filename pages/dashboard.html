@@ -8,6 +8,7 @@
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <title>GymOS - Dashboard</title>
         <link rel="stylesheet" href="../css/variables.css" />
         <link rel="stylesheet" href="../css/layout.css" />
@@ -182,6 +183,182 @@
                 line-height: 1.6;
                 margin-bottom: 16px;
                 border: 1px solid rgba(220, 38, 38, 0.2);
+            }
+
+            /* ===== تحسينات واجهة الموبايل لقسم المدرب فقط ===== */
+            @media (max-width: 900px) {
+                #view-trainer #trainer-pt-grid,
+                #view-trainer #today-classes {
+                    grid-template-columns: minmax(0, 1fr) !important;
+                    gap: 14px !important;
+                }
+            }
+
+            @media (max-width: 768px) {
+                #view-trainer #trainer-header-qr-btn {
+                    display: none;
+                }
+
+                #view-trainer .stats-grid-3 {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 10px;
+                    margin-bottom: 14px;
+                }
+
+                #view-trainer .stats-grid-3 .stat-card {
+                    padding: 12px 14px;
+                }
+
+                #view-trainer .stats-grid-3 .stat-value {
+                    font-size: 22px;
+                    font-variant-numeric: tabular-nums;
+                    margin: 4px 0 2px;
+                }
+
+                #view-trainer .stats-grid-3 .stat-card:nth-child(3) {
+                    grid-column: 1 / -1;
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 12px;
+                    flex-wrap: wrap;
+                }
+
+                #view-trainer .stats-grid-3 .stat-card:nth-child(3) .stat-value {
+                    margin: 0;
+                    font-size: 20px;
+                    order: 2;
+                }
+
+                #view-trainer .stats-grid-3 .stat-card:nth-child(3) .stat-sub {
+                    width: 100%;
+                    order: 3;
+                    margin-top: 2px;
+                }
+
+                #view-trainer #trainer-qa-card {
+                    padding: 14px;
+                    margin-bottom: 14px !important;
+                    gap: 12px !important;
+                }
+
+                #view-trainer #trainer-qa-controls {
+                    width: 100%;
+                    flex-direction: column;
+                    align-items: stretch !important;
+                    gap: 8px !important;
+                }
+
+                #view-trainer #trainer-qa-qr-btn {
+                    order: -1;
+                    width: 100%;
+                    min-height: 48px;
+                    font-size: 15px;
+                }
+
+                #view-trainer #trainer-member-search {
+                    max-width: none !important;
+                    min-width: 0 !important;
+                    width: 100%;
+                    min-height: 44px;
+                }
+
+                #view-trainer #trainer-search-start-btn {
+                    width: 100%;
+                    min-height: 44px;
+                }
+
+                /* تحويل جدول الجلسات النشطة إلى بطاقات لمسية واضحة على الهاتف */
+                #trainer-active-sessions-table thead {
+                    display: none;
+                }
+
+                #trainer-active-sessions-table,
+                #trainer-active-sessions-table tbody {
+                    display: block;
+                    width: 100%;
+                }
+
+                #trainer-active-sessions-table tbody tr {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                    padding: 12px 14px;
+                    margin-bottom: 10px;
+                    border: 1px solid var(--border-color);
+                    border-radius: 12px;
+                    background: var(--bg-main);
+                }
+
+                #trainer-active-sessions-table tbody tr:last-child {
+                    margin-bottom: 0;
+                }
+
+                #trainer-active-sessions-table tbody td {
+                    display: block;
+                    width: 100%;
+                    padding: 0;
+                    border: 0;
+                    text-align: start !important;
+                }
+
+                #trainer-active-sessions-table tbody td[colspan] {
+                    padding: 16px 8px;
+                    text-align: center !important;
+                }
+
+                #trainer-active-sessions-table .session-cell {
+                    display: flex;
+                    width: 100%;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 10px;
+                    padding-top: 10px;
+                    margin-top: 2px;
+                    border-top: 1px solid var(--border-color);
+                }
+
+                #trainer-active-sessions-table .session-timer {
+                    font-size: 15px;
+                    padding: 6px 12px;
+                }
+
+                #trainer-active-sessions-table .session-cell .btn {
+                    min-height: 44px;
+                    padding: 8px 16px;
+                    flex: 1;
+                    max-width: 190px;
+                }
+
+                #trainer-pt-members-table td,
+                #trainer-pt-packages-table th,
+                #trainer-pt-packages-table td {
+                    padding: 10px 6px;
+                    font-size: 13px;
+                }
+
+                #trainer-pt-members-table .btn {
+                    min-height: 42px;
+                    padding: 8px 12px;
+                }
+
+                #modal-trainer-qr .qr-scanner-stage {
+                    max-width: 100%;
+                    min-height: 220px;
+                }
+
+                #modal-trainer-qr .qr-status-banner {
+                    max-width: 100%;
+                }
+
+                #modal-trainer-no-pt-actions {
+                    flex-direction: column;
+                }
+
+                #modal-trainer-no-pt-actions > * {
+                    width: 100%;
+                    min-height: 46px;
+                }
             }
         </style>
     </head>
@@ -660,6 +837,7 @@
                 </div>
 
                 <div
+                    id="trainer-qa-card"
                     class="card"
                     style="
                         margin-bottom: 24px;
@@ -675,7 +853,7 @@
                             امسح QR Code الخاص بالعضو للتحقق من رصيد باقته وبدء عدّاد الجلسة (ساعتان).
                         </p>
                     </div>
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; flex: 1; justify-content: flex-end">
+                    <div id="trainer-qa-controls" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; flex: 1; justify-content: flex-end">
                         <input
                             type="text"
                             id="trainer-member-search"
@@ -931,7 +1109,7 @@
                 <div class="trainer-alert-box" id="trainer-no-pt-message" data-no-translate="true">
                     هذا العضو غير مشترك معك أو انتهت باقته، قم بشراء باقة مدربين جديدة له
                 </div>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap">
+                <div id="modal-trainer-no-pt-actions" style="display: flex; gap: 10px; flex-wrap: wrap">
                     <a id="trainer-no-pt-buy-link" href="member-profile.html" class="btn btn-primary" style="flex: 1" data-no-translate="true">
                         شراء باقة مدربين جديدة
                     </a>
@@ -1046,6 +1224,9 @@
                 const viewId = resolveDashboardViewId(roleId);
                 switchView(viewId);
                 updateStaffAccessPanel(viewId, roleId);
+                if (typeof window.syncTrainerMobileChrome === "function") {
+                    window.syncTrainerMobileChrome();
+                }
             }
 
             function toggleAccessRequest(sent) {
@@ -1846,7 +2027,7 @@
             let trQrFrozen = false;
             let trQrProcessing = false;
             let trQrCamId = "";
-            let trQrMirrored = true;
+            let trQrMirrored = typeof window !== "undefined" ? window.innerWidth > 900 : false;
             let trQrTaskQueue = Promise.resolve();
             let trQrLoopId = null;
             let trQrWorkCanvas = null;
@@ -2153,6 +2334,7 @@
             function openTrainerQrModal() {
                 populateTrainerQrMemberPicker();
                 syncTrainerQrCopy();
+                applyTrainerQrMirror();
                 openModal("modal-trainer-qr");
                 startTrainerQrScanner(false);
             }
@@ -2637,11 +2819,26 @@
 
                 if (window.GYM_DEMO?.isDemoMode()) {
                     applyDemoDashboard();
+                    const qp = new URLSearchParams(window.location.search);
+                    if (qp.get("openQr") === "1" && document.getElementById("view-trainer")?.classList.contains("active")) {
+                        qp.delete("openQr");
+                        const qs = qp.toString();
+                        window.history.replaceState({}, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+                        setTimeout(() => openTrainerQrModal(), 160);
+                    }
                     return;
                 }
                 const roleSwitcher = document.querySelector(".role-switcher");
                 if (roleSwitcher) roleSwitcher.style.display = "none";
-                applyLiveDashboard();
+                applyLiveDashboard().then(() => {
+                    const qp = new URLSearchParams(window.location.search);
+                    if (qp.get("openQr") === "1" && document.getElementById("view-trainer")?.classList.contains("active")) {
+                        qp.delete("openQr");
+                        const qs = qp.toString();
+                        window.history.replaceState({}, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+                        setTimeout(() => openTrainerQrModal(), 160);
+                    }
+                });
             });
             window.addEventListener("pagehide", stopTrainerQrScanner);
             document.addEventListener("gym:membershiploaded", (event) => {

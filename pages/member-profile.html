@@ -8,6 +8,7 @@
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <title>GymOS - Member Profile</title>
         <link rel="stylesheet" href="../css/variables.css" />
         <link rel="stylesheet" href="../css/layout.css" />
@@ -57,6 +58,83 @@
                 background: var(--red-bg);
                 border-radius: var(--radius-md);
                 padding: 20px;
+            }
+
+            /* ===== واجهة الموبايل للمدرب في ملف العضو ===== */
+            @media (max-width: 900px) {
+                body.is-trainer-mobile .profile-meta-grid,
+                body.is-trainer-mobile .two-col-grid {
+                    grid-template-columns: minmax(0, 1fr);
+                    gap: 12px;
+                    margin-bottom: 14px;
+                }
+
+                body.is-trainer-mobile .stats-grid-3 {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 10px;
+                    margin-bottom: 14px;
+                }
+
+                body.is-trainer-mobile .stats-grid-3 .stat-card:nth-child(3) {
+                    grid-column: 1 / -1;
+                }
+
+                body.is-trainer-mobile #btn-buy-pt-package {
+                    width: 100%;
+                    min-height: 48px;
+                    font-size: 15px;
+                }
+
+                body.is-trainer-mobile #pt-purchase-toast {
+                    flex-direction: column;
+                    align-items: flex-start;
+                }
+
+                body.is-trainer-mobile .tabs-bar {
+                    flex-wrap: nowrap;
+                    overflow-x: auto;
+                    -webkit-overflow-scrolling: touch;
+                    padding-bottom: 4px;
+                }
+
+                body.is-trainer-mobile .tabs-bar .tab-btn {
+                    white-space: nowrap;
+                    flex-shrink: 0;
+                }
+
+                body.is-trainer-mobile #member-pt-card {
+                    flex-direction: column;
+                    align-items: stretch !important;
+                }
+
+                body.is-trainer-mobile #member-pt-card > div:last-child {
+                    width: 100%;
+                    flex-direction: column;
+                }
+
+                body.is-trainer-mobile #member-pt-card > div:last-child > * {
+                    width: 100%;
+                    min-height: 46px;
+                }
+
+                body.is-trainer-mobile #member-profile-qr-card {
+                    flex-direction: column;
+                    align-items: flex-start !important;
+                    gap: 12px !important;
+                }
+
+                body.is-trainer-mobile #buy-pt-pay-grid {
+                    grid-template-columns: minmax(0, 1fr) !important;
+                }
+
+                body.is-trainer-mobile #buy-pt-modal-actions {
+                    flex-direction: column;
+                }
+
+                body.is-trainer-mobile #buy-pt-modal-actions > * {
+                    width: 100%;
+                    min-height: 46px;
+                }
             }
         </style>
     </head>
@@ -702,7 +780,7 @@
                             margin-bottom: 14px;
                             line-height: 1.7;
                         "></div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+                    <div id="buy-pt-pay-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
                         <div class="form-group">
                             <label class="form-label" id="buy-pt-paid-label">المبلغ المدفوع (EGP)</label>
                             <input type="number" id="buy-pt-paid-amount" class="form-control" min="0" step="0.01" required />
@@ -717,7 +795,7 @@
                             </select>
                         </div>
                     </div>
-                    <div style="display: flex; gap: 10px; margin-top: 8px">
+                    <div id="buy-pt-modal-actions" style="display: flex; gap: 10px; margin-top: 8px">
                         <button type="submit" id="buy-pt-submit-btn" class="btn btn-primary" style="flex: 1" data-loading-label-ar="جارٍ التفعيل..." data-loading-label-en="Activating...">
                             تفعيل وإضافة الباقة للعضو
                         </button>

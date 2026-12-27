@@ -191,7 +191,170 @@ function renderSidebar() {
         enforceStaffPageAccess(currentUser, isOwner, userAccess, currentPage, currentSearch, isAr, withMode, escapeHtml);
         renderNotificationBell(currentUser, isOwner, isDemo, isAr, escapeHtml);
     }
+    syncTrainerMobileChrome(currentUser, currentPage, isAr, withMode, escapeHtml);
 }
+
+function toggleTrainerMobileDrawer(forceOpen) {
+    const next = typeof forceOpen === "boolean"
+        ? forceOpen
+        : !document.body.classList.contains("trainer-drawer-open");
+    document.body.classList.toggle("trainer-drawer-open", next);
+}
+
+function syncTrainerMobileChrome(currentUser, currentPage, isAr, withMode, escapeHtml) {
+    if (!document.body) return;
+    const isTrainerViewActive = Boolean(document.getElementById("view-trainer")?.classList.contains("active"));
+    const isTrainerRole =
+        currentUser?.roleKey === "trainer" ||
+        (typeof window.GYM_STAFF_STORE?.isCurrentUserTrainer === "function" && window.GYM_STAFF_STORE.isCurrentUserTrainer());
+    const enableMobileTrainer = Boolean(isTrainerViewActive || isTrainerRole);
+
+    document.body.classList.toggle("is-trainer-mobile", enableMobileTrainer);
+
+    const existingTop = document.getElementById("trainer-mobile-topbar");
+    const existingBottom = document.getElementById("trainer-mobile-bottom-nav");
+    const existingBackdrop = document.getElementById("trainer-mobile-backdrop");
+
+    if (!enableMobileTrainer) {
+        document.body.classList.remove("trainer-drawer-open");
+        if (existingTop) existingTop.remove();
+        if (existingBottom) existingBottom.remove();
+        if (existingBackdrop) existingBackdrop.remove();
+        return;
+    }
+
+    if (!document.querySelector('meta[name="viewport"]')) {
+        const vp = document.createElement("meta");
+        vp.name = "viewport";
+        vp.content = "width=device-width, initial-scale=1.0, viewport-fit=cover";
+        document.head.appendChild(vp);
+    }
+
+    // Backdrop for drawer
+    let backdrop = existingBackdrop;
+    if (!backdrop) {
+        backdrop = document.createElement("div");
+        backdrop.id = "trainer-mobile-backdrop";
+        backdrop.className = "trainer-mobile-backdrop";
+        backdrop.addEventListener("click", () => toggleTrainerMobileDrawer(false));
+        document.body.appendChild(backdrop);
+    }
+
+    // Close drawer automatically when a link inside sidebar is tapped
+    const sidebarEl = document.getElementById("app-sidebar");
+    if (sidebarEl) {
+        sidebarEl.querySelectorAll("a").forEach((link) => {
+            link.addEventListener("click", () => toggleTrainerMobileDrawer(false));
+        });
+    }
+
+    // Compact Mobile Top App Bar (non-sticky so viewport stays open)
+    const mainEl = document.querySelector("main.main-content");
+    if (mainEl) {
+        let topbar = existingTop;
+        if (!topbar) {
+            topbar = document.createElement("header");
+            topbar.id = "trainer-mobile-topbar";
+            topbar.className = "trainer-mobile-topbar";
+            topbar.setAttribute("data-no-translate", "true");
+            mainEl.prepend(topbar);
+        }
+        const trainerName = escapeHtml(currentUser?.name || (isAr ? "المدرب" : "Trainer"));
+        const subText = escapeHtml(
+            currentPage === "member-profile.html"
+                ? (isAr ? "ملف العضو · باقات PT" : "Member · PT Packages")
+                : currentPage === "members.html"
+                  ? (isAr ? "قائمة الأعضاء" : "Members Directory")
+                  : (isAr ? "بوابة المدرب الشخصية" : "Personal Trainer Portal")
+        );
+        const topActionHtml = currentPage !== "dashboard.html"
+            ? `<a href="${withMode("dashboard.html")}" class="trainer-mobile-top-action">${isAr ? "الرئيسية" : "Home"}</a>`
+            : `<a href="${withMode("checkin.html")}" class="trainer-mobile-top-action">${isAr ? "الحضور" : "Check-in"}</a>`;
+
+        topbar.innerHTML = `
+            <button type="button" class="trainer-mobile-menu-btn" onclick="toggleTrainerMobileDrawer()" aria-label="${isAr ? "فتح القائمة" : "Open menu"}">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+            <div class="trainer-mobile-top-title">
+                <strong>${trainerName}</strong>
+                <span>${subText}</span>
+            </div>
+            ${topActionHtml}
+        `;
+    }
+
+    // Bottom Thumb Navigation Bar (Fixed at bottom thumb zone)
+    let bnav = existingBottom;
+    if (!bnav) {
+        bnav = document.createElement("nav");
+        bnav.id = "trainer-mobile-bottom-nav";
+        bnav.className = "trainer-mobile-bottom-nav";
+        bnav.setAttribute("data-no-translate", "true");
+        bnav.setAttribute("aria-label", isAr ? "تنقل المدرب" : "Trainer mobile navigation");
+        document.body.appendChild(bnav);
+    }
+
+    const isDash = currentPage === "dashboard.html";
+    const isMembers = currentPage === "members.html" || currentPage === "member-profile.html";
+    const qrActionHref = withMode("dashboard.html?openQr=1");
+
+    bnav.innerHTML = `
+        <a href="${withMode("dashboard.html")}" class="trainer-bnav-item ${isDash ? "is-active" : ""}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path>
+            </svg>
+            <span>${isAr ? "الرئيسية" : "Home"}</span>
+        </a>
+        <button type="button" class="trainer-bnav-item is-primary-scan" id="trainer-bnav-qr-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                <rect x="7" y="7" width="3" height="3"></rect>
+                <rect x="14" y="7" width="3" height="3"></rect>
+                <rect x="7" y="14" width="3" height="3"></rect>
+                <path d="M14 14h3v3h-3z"></path>
+            </svg>
+            <span>${isAr ? "مسح QR" : "Scan QR"}</span>
+        </button>
+        <a href="${withMode("members.html")}" class="trainer-bnav-item ${isMembers ? "is-active" : ""}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+            </svg>
+            <span>${isAr ? "الأعضاء" : "Members"}</span>
+        </a>
+        <button type="button" class="trainer-bnav-item" onclick="toggleTrainerMobileDrawer()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="7" x2="20" y2="7"></line>
+                <line x1="4" y1="12" x2="20" y2="12"></line>
+                <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+            <span>${isAr ? "المزيد" : "Menu"}</span>
+        </button>
+    `;
+
+    const scanBtn = document.getElementById("trainer-bnav-qr-btn");
+    if (scanBtn) {
+        scanBtn.addEventListener("click", () => {
+            toggleTrainerMobileDrawer(false);
+            if (isDash && typeof window.openTrainerQrModal === "function") {
+                window.openTrainerQrModal();
+            } else {
+                window.location.href = qrActionHref;
+            }
+        });
+    }
+}
+
+window.syncTrainerMobileChrome = renderSidebar;
+window.toggleTrainerMobileDrawer = toggleTrainerMobileDrawer;
 
 let cachedNotificationsList = [];
 let bellOutsideClickBound = false;
