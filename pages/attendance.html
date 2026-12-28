@@ -21,104 +21,153 @@
         <main class="main-content">
             <div class="page-header">
                 <div>
-                    <h1>Attendance</h1>
-                    <p>Daily check-in log across your gym. Only IDs with attendance access see this page.</p>
+                    <h1 id="att-page-title">Attendance</h1>
+                    <p id="att-page-subtitle">Daily check-in log across your gym. Only IDs with attendance access see this page.</p>
                 </div>
-                <button type="button" class="btn btn-outline" onclick="exportAttendanceCsv()">Export CSV</button>
+                <button type="button" id="att-export-btn" class="btn btn-outline" onclick="exportAttendanceCsv()">Export CSV</button>
             </div>
 
-            <div class="tabs-bar">
-                <button class="tab-btn" onclick="filterAttendance(this, 'all')">All</button>
-                <button class="tab-btn active" onclick="filterAttendance(this, 'today')">Today</button>
-                <button class="tab-btn" onclick="filterAttendance(this, 'week')">This week</button>
-                <button class="tab-btn" onclick="filterAttendance(this, 'month')">This month</button>
+            <div class="tabs-bar" id="attendance-view-switcher" data-no-translate="true" style="margin-bottom: 14px;">
+                <button type="button" class="tab-btn active" id="att-view-members-btn" onclick="switchAttendanceSection('members')">حضور الأعضاء</button>
+                <button type="button" class="tab-btn" id="att-view-staff-btn" onclick="switchAttendanceSection('staff')">حضور وانصراف الموظفين</button>
             </div>
 
-            <div class="stats-grid-3">
-                <div class="card stat-card">
-                    <div class="stat-label">PRESENT TODAY</div>
-                    <div class="stat-value">37</div>
-                    <div class="stat-sub">of 248 members</div>
+            <div id="member-attendance-section">
+                <div class="tabs-bar" id="member-att-period-tabs">
+                    <button class="tab-btn" onclick="filterAttendance(this, 'all')">All</button>
+                    <button class="tab-btn active" onclick="filterAttendance(this, 'today')">Today</button>
+                    <button class="tab-btn" onclick="filterAttendance(this, 'week')">This week</button>
+                    <button class="tab-btn" onclick="filterAttendance(this, 'month')">This month</button>
                 </div>
-                <div class="card stat-card">
-                    <div class="stat-label">LATE CHECK-INS</div>
-                    <div class="stat-value">4</div>
-                    <div class="stat-sub">after 9:00 PM cutoff</div>
+
+                <div class="stats-grid-3">
+                    <div class="card stat-card">
+                        <div class="stat-label">PRESENT TODAY</div>
+                        <div class="stat-value">37</div>
+                        <div class="stat-sub">of 248 members</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">LATE CHECK-INS</div>
+                        <div class="stat-value">4</div>
+                        <div class="stat-sub">after 9:00 PM cutoff</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label">ABSENT TODAY</div>
+                        <div class="stat-value">12</div>
+                        <div class="stat-sub">no check-in yet</div>
+                    </div>
                 </div>
-                <div class="card stat-card">
-                    <div class="stat-label">ABSENT TODAY</div>
-                    <div class="stat-value">12</div>
-                    <div class="stat-sub">no check-in yet</div>
+
+                <div class="card table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Member</th>
+                                <th>Mobile</th>
+                                <th>Plan</th>
+                                <th>Check-in</th>
+                                <th>Status</th>
+                                <th id="att-session-th" data-no-translate="true">الوقت المتبقي / خروج</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendance-table-body">
+                            <tr data-period="today week month">
+                                <td><strong data-no-translate="true">Omar Tarek</strong></td>
+                                <td data-no-translate="true">0102 345 6789</td>
+                                <td data-no-translate="true">Annual VIP</td>
+                                <td data-no-translate="true">Today · 7:40 PM</td>
+                                <td><span class="badge badge-green">Present</span></td>
+                                <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
+                            </tr>
+                            <tr data-period="today week month">
+                                <td><strong data-no-translate="true">Sara Mahmoud</strong></td>
+                                <td data-no-translate="true">0100 982 1144</td>
+                                <td data-no-translate="true">3 Months</td>
+                                <td data-no-translate="true">Today · 6:55 PM</td>
+                                <td><span class="badge badge-green">Present</span></td>
+                                <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
+                            </tr>
+                            <tr data-period="today week month">
+                                <td><strong data-no-translate="true">Youssef Adel</strong></td>
+                                <td data-no-translate="true">0111 452 8890</td>
+                                <td data-no-translate="true">Monthly</td>
+                                <td data-no-translate="true">Today · 9:15 PM</td>
+                                <td><span class="badge badge-yellow">Late</span></td>
+                                <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
+                            </tr>
+                            <tr data-period="week month" style="display: none">
+                                <td><strong data-no-translate="true">Huda Ali</strong></td>
+                                <td data-no-translate="true">0101 221 9087</td>
+                                <td data-no-translate="true">Standard Plan</td>
+                                <td data-no-translate="true">26 Nov · 8:10 PM</td>
+                                <td><span class="badge badge-green">Present</span></td>
+                                <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
+                            </tr>
+                            <tr data-period="week month" style="display: none">
+                                <td><strong data-no-translate="true">Karim Nabil</strong></td>
+                                <td data-no-translate="true">0102 887 1190</td>
+                                <td data-no-translate="true">Monthly</td>
+                                <td data-no-translate="true">24 Nov · 5:30 PM</td>
+                                <td><span class="badge badge-green">Present</span></td>
+                                <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
+                            </tr>
+                            <tr data-period="month" style="display: none">
+                                <td><strong data-no-translate="true">Salma Adel</strong></td>
+                                <td data-no-translate="true">0109 331 7742</td>
+                                <td data-no-translate="true">Annual VIP</td>
+                                <td data-no-translate="true">12 Nov · 7:05 PM</td>
+                                <td><span class="badge badge-blue">Exception</span></td>
+                                <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
+                <p id="attendance-footer" style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+                    Showing 3 of 6 check-ins · 27 Nov 2026
+                </p>
             </div>
 
-            <div class="card table-container">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Member</th>
-                            <th>Mobile</th>
-                            <th>Plan</th>
-                            <th>Check-in</th>
-                            <th>Status</th>
-                            <th id="att-session-th" data-no-translate="true">الوقت المتبقي / خروج</th>
-                        </tr>
-                    </thead>
-                    <tbody id="attendance-table-body">
-                        <tr data-period="today week month">
-                            <td><strong data-no-translate="true">Omar Tarek</strong></td>
-                            <td data-no-translate="true">0102 345 6789</td>
-                            <td data-no-translate="true">Annual VIP</td>
-                            <td data-no-translate="true">Today · 7:40 PM</td>
-                            <td><span class="badge badge-green">Present</span></td>
-                            <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
-                        </tr>
-                        <tr data-period="today week month">
-                            <td><strong data-no-translate="true">Sara Mahmoud</strong></td>
-                            <td data-no-translate="true">0100 982 1144</td>
-                            <td data-no-translate="true">3 Months</td>
-                            <td data-no-translate="true">Today · 6:55 PM</td>
-                            <td><span class="badge badge-green">Present</span></td>
-                            <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
-                        </tr>
-                        <tr data-period="today week month">
-                            <td><strong data-no-translate="true">Youssef Adel</strong></td>
-                            <td data-no-translate="true">0111 452 8890</td>
-                            <td data-no-translate="true">Monthly</td>
-                            <td data-no-translate="true">Today · 9:15 PM</td>
-                            <td><span class="badge badge-yellow">Late</span></td>
-                            <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
-                        </tr>
-                        <tr data-period="week month" style="display: none">
-                            <td><strong data-no-translate="true">Huda Ali</strong></td>
-                            <td data-no-translate="true">0101 221 9087</td>
-                            <td data-no-translate="true">Standard Plan</td>
-                            <td data-no-translate="true">26 Nov · 8:10 PM</td>
-                            <td><span class="badge badge-green">Present</span></td>
-                            <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
-                        </tr>
-                        <tr data-period="week month" style="display: none">
-                            <td><strong data-no-translate="true">Karim Nabil</strong></td>
-                            <td data-no-translate="true">0102 887 1190</td>
-                            <td data-no-translate="true">Monthly</td>
-                            <td data-no-translate="true">24 Nov · 5:30 PM</td>
-                            <td><span class="badge badge-green">Present</span></td>
-                            <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
-                        </tr>
-                        <tr data-period="month" style="display: none">
-                            <td><strong data-no-translate="true">Salma Adel</strong></td>
-                            <td data-no-translate="true">0109 331 7742</td>
-                            <td data-no-translate="true">Annual VIP</td>
-                            <td data-no-translate="true">12 Nov · 7:05 PM</td>
-                            <td><span class="badge badge-blue">Exception</span></td>
-                            <td><span class="badge badge-yellow" data-no-translate="true">تم الخروج</span></td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div id="staff-attendance-section" style="display: none;" data-no-translate="true">
+                <div class="tabs-bar" id="staff-att-period-tabs">
+                    <button type="button" class="tab-btn active" id="staff-tab-today" onclick="filterStaffAttendance(this, 'today')">اليوم</button>
+                    <button type="button" class="tab-btn" id="staff-tab-all" onclick="filterStaffAttendance(this, 'all')">كل السجل</button>
+                </div>
+
+                <div class="stats-grid-3">
+                    <div class="card stat-card">
+                        <div class="stat-label" id="staff-kpi-active-label">ON SHIFT NOW</div>
+                        <div class="stat-value" id="staff-kpi-active-val">0</div>
+                        <div class="stat-sub" id="staff-kpi-active-sub">Active shifts</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label" id="staff-kpi-done-label">COMPLETED SHIFTS</div>
+                        <div class="stat-value" id="staff-kpi-done-val">0</div>
+                        <div class="stat-sub" id="staff-kpi-done-sub">Checked out</div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-label" id="staff-kpi-total-label">TOTAL RECORDS</div>
+                        <div class="stat-value" id="staff-kpi-total-val">0</div>
+                        <div class="stat-sub" id="staff-kpi-total-sub">Staff work log</div>
+                    </div>
+                </div>
+
+                <div class="card table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th id="staff-th-name">Staff</th>
+                                <th id="staff-th-role">Job Title</th>
+                                <th id="staff-th-hours">Shift Hours</th>
+                                <th id="staff-th-start">Start Time</th>
+                                <th id="staff-th-end">Remaining / End Time</th>
+                                <th id="staff-th-status">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="staff-attendance-table-body"></tbody>
+                    </table>
+                </div>
+                <p id="staff-attendance-footer" style="font-size: 12px; color: var(--text-muted); margin-top: 12px"></p>
             </div>
-            <p id="attendance-footer" style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
-                Showing 3 of 6 check-ins · 27 Nov 2026
-            </p>
         </main>
 
         <script src="../js/mock-data.js"></script>
@@ -132,6 +181,11 @@
             let attendanceMembers = [];
             let currentAttendancePeriod = "today";
             let attendanceTimerIntervalId = null;
+
+            let currentAttendanceSection = "members";
+            let currentStaffPeriod = "today";
+            let allStaffShifts = [];
+            let staffAttTimerIntervalId = null;
 
             function isSameLocalDay(d1, d2) {
                 return d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth() && d1.getDate() === d2.getDate();
@@ -166,7 +220,7 @@
 
             function updateAttendanceFooter(filteredRows) {
                 const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
-                const footerP = document.querySelector("main.main-content > p");
+                const footerP = document.getElementById("attendance-footer");
                 if (!footerP) return;
                 const dateTxt = window.GYM_DEMO
                     ? window.GYM_DEMO.formatShortDate()
@@ -178,8 +232,31 @@
             }
 
             function exportAttendanceCsv() {
-                const header = ["Member", "Mobile", "Plan", "Check-in", "Status"];
                 const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+                if (currentAttendanceSection === "staff") {
+                    const header = ["Staff ID", "Name", "Job Title", "Shift Hours", "Start Time", "Ended / Status"];
+                    const filtered = getStaffShiftsForPeriod(currentStaffPeriod);
+                    const locale = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar" ? "ar-EG" : "en-US";
+                    const rows = filtered.map((s) => {
+                        const startTxt = s.startedAtMs ? new Date(s.startedAtMs).toLocaleString(locale) : "";
+                        const endTxt = s.status === "completed"
+                            ? (s.endedAtMs ? new Date(s.endedAtMs).toLocaleString(locale) : "Completed")
+                            : (Date.now() >= Number(s.endsAtMs || 0) ? "Ready to end" : "On shift");
+                        return [s.staffId, s.staffName, s.jobTitle, s.shiftHours, startTxt, endTxt];
+                    });
+                    const lines = [header.map(escapeCsv).join(","), ...rows.map((cols) => cols.map(escapeCsv).join(","))];
+                    const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `staff-attendance-${currentStaffPeriod}.csv`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
+                    return;
+                }
+                const header = ["Member", "Mobile", "Plan", "Check-in", "Status"];
                 let exportRows;
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && !window.__gymDemoDirty && !allAttendanceRows.length) {
                     exportRows = Array.from(document.querySelectorAll("#attendance-table-body tr[data-period]"))
@@ -388,7 +465,7 @@
             }
 
             function filterAttendance(btn, period = "today") {
-                document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+                document.querySelectorAll("#member-att-period-tabs .tab-btn").forEach((b) => b.classList.remove("active"));
                 if (btn) btn.classList.add("active");
                 currentAttendancePeriod = period || "today";
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && !window.__gymDemoDirty) {
@@ -398,7 +475,213 @@
                 refreshAttendanceView();
             }
 
+            function syncAttendanceSwitcherCopy() {
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const mBtn = document.getElementById("att-view-members-btn");
+                const sBtn = document.getElementById("att-view-staff-btn");
+                if (mBtn) mBtn.textContent = isAr ? "حضور الأعضاء" : "Member Attendance";
+                if (sBtn) sBtn.textContent = isAr ? "حضور وانصراف الموظفين" : "Staff Attendance";
+
+                const todayBtn = document.getElementById("staff-tab-today");
+                const allBtn = document.getElementById("staff-tab-all");
+                if (todayBtn) todayBtn.textContent = isAr ? "اليوم" : "Today";
+                if (allBtn) allBtn.textContent = isAr ? "كل السجل" : "All History";
+
+                const labels = {
+                    "staff-kpi-active-label": isAr ? "في العمل الآن" : "ON SHIFT NOW",
+                    "staff-kpi-active-sub": isAr ? "ورديات نشطة حاليًا" : "Currently active shifts",
+                    "staff-kpi-done-label": isAr ? "تم الإنهاء" : "COMPLETED SHIFTS",
+                    "staff-kpi-done-sub": isAr ? "ورديات مسجل انصرافها" : "Finished shifts",
+                    "staff-kpi-total-label": isAr ? "إجمالي الورديات" : "TOTAL SHIFTS",
+                    "staff-kpi-total-sub": isAr ? "سجل حضور وانصراف الموظفين" : "Staff attendance log",
+                    "staff-th-name": isAr ? "الموظف" : "Staff",
+                    "staff-th-role": isAr ? "المسمى الوظيفي" : "Job Title",
+                    "staff-th-hours": isAr ? "ساعات العمل" : "Shift Hours",
+                    "staff-th-start": isAr ? "وقت البدء" : "Start Time",
+                    "staff-th-end": isAr ? "المتبقي / الانصراف" : "Remaining / End Time",
+                    "staff-th-status": isAr ? "الحالة" : "Status"
+                };
+                Object.entries(labels).forEach(([id, text]) => {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = text;
+                });
+            }
+
+            function getStaffShiftsForPeriod(period) {
+                const now = new Date();
+                return allStaffShifts.filter((row) => {
+                    if (period === "all") return true;
+                    if (row.status === "active") return true;
+                    const when = new Date(row.startedAtMs || row.startedAt || Date.now());
+                    return isSameLocalDay(when, now);
+                });
+            }
+
+            function formatShiftTimestamp(ms, isAr) {
+                if (!ms) return "—";
+                const d = new Date(ms);
+                if (Number.isNaN(d.getTime())) return "—";
+                const locale = isAr ? "ar-EG" : "en-US";
+                const dayPart = isSameLocalDay(d, new Date())
+                    ? (isAr ? "اليوم" : "Today")
+                    : d.toLocaleDateString(locale, { day: "numeric", month: "short" });
+                const timePart = d.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
+                return `${dayPart} · ${timePart}`;
+            }
+
+            function tickStaffAttendanceCountdowns() {
+                const badges = document.querySelectorAll("#staff-attendance-table-body [data-staff-att-end]");
+                if (!badges.length || !window.GYM_STAFF_SHIFT_STORE) {
+                    if (staffAttTimerIntervalId) {
+                        clearInterval(staffAttTimerIntervalId);
+                        staffAttTimerIntervalId = null;
+                    }
+                    return;
+                }
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const nowMs = Date.now();
+                badges.forEach((badge) => {
+                    const endsAtMs = Number(badge.getAttribute("data-staff-att-end") || 0);
+                    const remainingMs = endsAtMs - nowMs;
+                    if (remainingMs > 0) {
+                        badge.textContent = window.GYM_STAFF_SHIFT_STORE.formatCountdown(remainingMs);
+                    } else {
+                        badge.className = "badge badge-yellow";
+                        badge.textContent = isAr ? "انتهت الساعات" : "Time up";
+                    }
+                });
+            }
+
+            function renderStaffAttendanceView() {
+                syncAttendanceSwitcherCopy();
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+                const shiftStore = window.GYM_STAFF_SHIFT_STORE;
+                const filtered = getStaffShiftsForPeriod(currentStaffPeriod);
+
+                const activeCount = allStaffShifts.filter((s) => s.status === "active").length;
+                const completedCount = allStaffShifts.filter((s) => s.status === "completed").length;
+                const activeValEl = document.getElementById("staff-kpi-active-val");
+                const doneValEl = document.getElementById("staff-kpi-done-val");
+                const totalValEl = document.getElementById("staff-kpi-total-val");
+                if (activeValEl) activeValEl.textContent = String(activeCount);
+                if (doneValEl) doneValEl.textContent = String(completedCount);
+                if (totalValEl) totalValEl.textContent = String(allStaffShifts.length);
+
+                const tbody = document.getElementById("staff-attendance-table-body");
+                if (!tbody) return;
+
+                if (!filtered.length) {
+                    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">${
+                        isAr ? "لا توجد سجلات حضور أو انصراف للموظفين بعد." : "No staff attendance records yet."
+                    }</td></tr>`;
+                } else {
+                    const nowMs = Date.now();
+                    tbody.innerHTML = filtered
+                        .map((s) => {
+                            const hoursLabel = shiftStore
+                                ? shiftStore.formatHoursLabel(s.shiftHours, isAr)
+                                : `${Number(s.shiftHours) || 8} hrs`;
+                            const startText = formatShiftTimestamp(s.startedAtMs || Date.parse(s.startedAt), isAr);
+                            const endsAtMs = Number(s.endsAtMs || 0);
+                            let endOrRemainingHtml = "";
+                            let statusBadgeHtml = "";
+                            if (s.status === "completed") {
+                                const endedText = formatShiftTimestamp(s.endedAtMs || Date.parse(s.endedAt), isAr);
+                                endOrRemainingHtml = `<span>${esc(endedText)}</span>`;
+                                statusBadgeHtml = `<span class="badge badge-blue">${isAr ? "تم الانصراف" : "Completed"}</span>`;
+                            } else if (endsAtMs - nowMs > 0) {
+                                const countdown = shiftStore ? shiftStore.formatCountdown(endsAtMs - nowMs) : "00:00:00";
+                                endOrRemainingHtml = `<span class="session-timer" data-staff-att-end="${endsAtMs}">${countdown}</span>`;
+                                statusBadgeHtml = `<span class="badge badge-green">${isAr ? "في العمل" : "On Shift"}</span>`;
+                            } else {
+                                endOrRemainingHtml = `<span class="badge badge-yellow" data-staff-att-end="${endsAtMs}">${isAr ? "انتهت الساعات" : "Time up"}</span>`;
+                                statusBadgeHtml = `<span class="badge badge-yellow">${isAr ? "جاهز للإنهاء" : "Ready to End"}</span>`;
+                            }
+                            return `
+                                <tr>
+                                    <td><strong>${esc(s.staffName || s.staffId)}</strong><div style="font-size:11.5px; color:var(--text-muted);">${esc(s.staffId)}</div></td>
+                                    <td>${esc(s.jobTitle || "Staff")}</td>
+                                    <td><strong>${esc(hoursLabel)}</strong></td>
+                                    <td>${esc(startText)}</td>
+                                    <td>${endOrRemainingHtml}</td>
+                                    <td>${statusBadgeHtml}</td>
+                                </tr>
+                            `;
+                        })
+                        .join("");
+                }
+
+                const footerEl = document.getElementById("staff-attendance-footer");
+                if (footerEl) {
+                    const dateTxt = window.GYM_DEMO
+                        ? window.GYM_DEMO.formatShortDate()
+                        : new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+                    footerEl.textContent = isAr
+                        ? `عرض ${filtered.length} من ${allStaffShifts.length} وردية عمل · ${dateTxt}`
+                        : `Showing ${filtered.length} of ${allStaffShifts.length} staff shifts · ${dateTxt}`;
+                }
+
+                if (document.querySelector("#staff-attendance-table-body [data-staff-att-end]")) {
+                    if (!staffAttTimerIntervalId) {
+                        staffAttTimerIntervalId = setInterval(tickStaffAttendanceCountdowns, 1000);
+                    }
+                } else if (staffAttTimerIntervalId) {
+                    clearInterval(staffAttTimerIntervalId);
+                    staffAttTimerIntervalId = null;
+                }
+            }
+
+            async function loadStaffAttendanceSection() {
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                const localShifts = window.GYM_STAFF_SHIFT_STORE ? window.GYM_STAFF_SHIFT_STORE.getAllShiftsCombined() : [];
+                if (isDemo || !window.GYMOS_LIVE_DATA || typeof window.GYMOS_LIVE_DATA.loadStaffAttendance !== "function") {
+                    allStaffShifts = localShifts;
+                } else {
+                    try {
+                        const res = await window.GYMOS_LIVE_DATA.loadStaffAttendance();
+                        const dbShifts = Array.isArray(res?.shifts) ? res.shifts : [];
+                        const merged = dbShifts.slice();
+                        localShifts.forEach((loc) => {
+                            const exists = merged.some((d) =>
+                                (loc.dbId && d.dbId === loc.dbId) ||
+                                (String(d.staffId || "").toUpperCase() === String(loc.staffId || "").toUpperCase() &&
+                                    Math.abs(Number(d.startedAtMs || 0) - Number(loc.startedAtMs || 0)) < 5000)
+                            );
+                            if (!exists) merged.push(loc);
+                        });
+                        allStaffShifts = merged.sort((a, b) => Number(b.startedAtMs || 0) - Number(a.startedAtMs || 0));
+                    } catch (_err) {
+                        allStaffShifts = localShifts;
+                    }
+                }
+                renderStaffAttendanceView();
+            }
+
+            function filterStaffAttendance(btn, period = "today") {
+                document.querySelectorAll("#staff-att-period-tabs .tab-btn").forEach((b) => b.classList.remove("active"));
+                if (btn) btn.classList.add("active");
+                currentStaffPeriod = period || "today";
+                renderStaffAttendanceView();
+            }
+
+            function switchAttendanceSection(section) {
+                currentAttendanceSection = section === "staff" ? "staff" : "members";
+                const mSection = document.getElementById("member-attendance-section");
+                const sSection = document.getElementById("staff-attendance-section");
+                const mBtn = document.getElementById("att-view-members-btn");
+                const sBtn = document.getElementById("att-view-staff-btn");
+                if (mSection) mSection.style.display = currentAttendanceSection === "members" ? "block" : "none";
+                if (sSection) sSection.style.display = currentAttendanceSection === "staff" ? "block" : "none";
+                if (mBtn) mBtn.classList.toggle("active", currentAttendanceSection === "members");
+                if (sBtn) sBtn.classList.toggle("active", currentAttendanceSection === "staff");
+                if (currentAttendanceSection === "staff") {
+                    loadStaffAttendanceSection();
+                }
+            }
+
             async function loadAttendancePage() {
+                syncAttendanceSwitcherCopy();
                 const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
                 if (isDemo && !window.__gymDemoDirty) {
                     const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
@@ -407,6 +690,9 @@
                         sessionTh.textContent = isAr ? "الوقت المتبقي / خروج" : "Session / Check-out";
                     }
                     applyStaticDemoAttendanceFilter(currentAttendancePeriod);
+                    if (currentAttendanceSection === "staff") {
+                        loadStaffAttendanceSection();
+                    }
                     return;
                 }
 
@@ -457,10 +743,25 @@
                     }
                 }
                 refreshAttendanceView();
+                if (currentAttendanceSection === "staff") {
+                    loadStaffAttendanceSection();
+                }
             }
 
             document.addEventListener("DOMContentLoaded", loadAttendancePage);
             document.addEventListener("gym:languagechange", loadAttendancePage);
+            document.addEventListener("gym:staffshiftchanged", () => {
+                if (currentAttendanceSection === "staff") {
+                    loadStaffAttendanceSection();
+                }
+            });
+            window.addEventListener("storage", (e) => {
+                if (e.key && (e.key === "gymos_demo_staff_shifts_v1" || e.key.startsWith("gym_staff_shifts_state_v1"))) {
+                    if (currentAttendanceSection === "staff") {
+                        loadStaffAttendanceSection();
+                    }
+                }
+            });
         </script>
     </body>
 </html>

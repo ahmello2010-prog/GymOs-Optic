@@ -319,6 +319,7 @@ function buildRolesMapFromStaffList(list) {
             title: `${st.id} · ${st.role || "Staff"}`,
             avatar: initials || "U",
             roleKey,
+            shiftHours: Number(st.shiftHours) > 0 ? Number(st.shiftHours) : 8,
             access: Array.isArray(st.access) ? st.access.slice() : [],
             sensitiveActions: Array.isArray(st.sensitiveActions) ? st.sensitiveActions.slice() : [],
             status: st.status || "Active"
@@ -331,14 +332,23 @@ window.GYM_STAFF_STORE = {
     getDefaultNormalStaff() {
         return DEFAULT_NORMAL_STAFF_LIST.map((st) => ({
             ...st,
+            shiftHours: Number(st.shiftHours) > 0 ? Number(st.shiftHours) : 8,
             access: Array.isArray(st.access) ? st.access.slice() : []
         }));
     },
 
     getStaffList() {
         if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+            if (typeof window.GYM_DEMO.getStoredDemoStaffList === "function") {
+                const stored = window.GYM_DEMO.getStoredDemoStaffList();
+                if (stored && stored.length) return stored.slice();
+            }
             const ws = window.GYM_DEMO.getActiveWorkspace();
-            return ws && Array.isArray(ws.staff) ? ws.staff.slice() : [];
+            if (ws && Array.isArray(ws.staff) && ws.staff.length) return ws.staff.slice();
+            if (typeof window.GYM_DEMO.getStaticDemoStaff === "function") {
+                return window.GYM_DEMO.getStaticDemoStaff();
+            }
+            return [];
         }
         return [];
     },
@@ -346,13 +356,16 @@ window.GYM_STAFF_STORE = {
     saveStaffList(list) {
         const cleanList = Array.isArray(list) ? list.slice() : [];
         if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+            if (typeof window.GYM_DEMO.saveStoredDemoStaffList === "function") {
+                window.GYM_DEMO.saveStoredDemoStaffList(cleanList);
+            }
             window.GYM_DEMO.updateActiveWorkspace((ws) => {
                 ws.staff = cleanList;
             });
             MOCK_DATA.roles = window.GYM_DEMO.getDemoRolesMap();
             return;
         }
-        MOCK_DATA.roles = { "OWN-01": { id: "OWN-01", name: "Owner", title: "Owner", avatar: "O", roleKey: "owner" } };
+        MOCK_DATA.roles = { "OWN-01": { id: "OWN-01", name: "Owner", title: "Owner", avatar: "O", roleKey: "owner", shiftHours: 8 } };
     },
 
     deleteStaffById(staffId) {
@@ -794,7 +807,7 @@ window.GYM_STAFF_STORE.getCurrentUserProfile = function getCurrentUserProfile() 
     const roleKeyName = isDemo ? window.GYM_DEMO.storageKey("gym_user_role") : "gym_user_role";
     const savedRoleId = localStorage.getItem(roleKeyName) || "OWN-01";
     const rolesMap = isDemo ? window.GYM_DEMO.getDemoRolesMap() : (MOCK_DATA && MOCK_DATA.roles ? MOCK_DATA.roles : {});
-    return (rolesMap && rolesMap[savedRoleId]) || (savedRoleId === "OWN-01" ? { id: "OWN-01", name: "Owner", role: "Owner", roleKey: "owner", access: ["Everything"] } : { id: savedRoleId, name: savedRoleId, role: "Staff", roleKey: "reception", access: [] });
+    return (rolesMap && rolesMap[savedRoleId]) || (savedRoleId === "OWN-01" ? { id: "OWN-01", name: "Owner", role: "Owner", roleKey: "owner", shiftHours: 8, access: ["Everything"] } : { id: savedRoleId, name: savedRoleId, role: "Staff", roleKey: "reception", shiftHours: 8, access: [] });
 };
 
 window.GYM_STAFF_STORE.isCurrentUserTrainer = function isCurrentUserTrainer() {
@@ -1155,6 +1168,275 @@ window.GYM_PT_STORE = {
             }
         }
         return logs.filter((l) => !cleanTid || String(l.trainerId || "").trim().toUpperCase() === cleanTid);
+    }
+};
+
+/* ============================================================
+   Staff Shift Attendance & Countdown Timer Store
+   ============================================================ */
+window.GYM_STAFF_SHIFT_STORE = {
+    STORAGE_KEY_BASE: "gym_staff_shifts_state_v1",
+
+    _getStorageKey() {
+        const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+        if (isDemo) return "gymos_demo_staff_shifts_v1";
+        const gymId = (() => {
+            try { return localStorage.getItem("gym_active_id") || "default"; } catch (_e) { return "default"; }
+        })();
+        return `${this.STORAGE_KEY_BASE}_${gymId}`;
+    },
+
+    normalizeShiftHours(val) {
+        const num = Number(val);
+        if (!Number.isFinite(num) || num <= 0) return 8;
+        return Math.min(24, Math.max(0.01, Math.round(num * 100) / 100));
+    },
+
+    formatCountdown(remainingMs) {
+        const totalSec = Math.max(0, Math.ceil(Number(remainingMs || 0) / 1000));
+        const hrs = Math.floor(totalSec / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+        return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    },
+
+    formatHoursLabel(hours, isAr) {
+        const h = this.normalizeShiftHours(hours);
+        if (h < 1) {
+            const mins = Math.max(1, Math.round(h * 60));
+            return isAr ? `${mins} دقيقة` : `${mins} min`;
+        }
+        if (isAr) {
+            return h === 1 ? "ساعة واحدة" : h === 2 ? "ساعتان" : `${h} ساعات`;
+        }
+        return `${h} ${h === 1 ? "hr" : "hrs"}`;
+    },
+
+    _readState() {
+        const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+        try {
+            const raw = localStorage.getItem(this._getStorageKey());
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === "object") {
+                    return {
+                        activeByStaff: parsed.activeByStaff && typeof parsed.activeByStaff === "object" ? parsed.activeByStaff : {},
+                        history: Array.isArray(parsed.history) ? parsed.history : []
+                    };
+                }
+            }
+        } catch (_err) {
+            // Ignore
+        }
+        if (isDemo) {
+            const nowMs = Date.now();
+            const yesterdayStart = new Date(nowMs - 86400000);
+            yesterdayStart.setHours(9, 0, 0, 0);
+            const yesterdayEnd = new Date(yesterdayStart.getTime() + 8 * 3600 * 1000);
+            return {
+                activeByStaff: {},
+                history: [
+                    {
+                        id: "SHIFT-DEMO-1",
+                        staffId: "ST-01",
+                        staffName: "Mariam",
+                        jobTitle: "Receptionist",
+                        shiftHours: 8,
+                        startedAt: yesterdayStart.toISOString(),
+                        startedAtMs: yesterdayStart.getTime(),
+                        endsAtMs: yesterdayEnd.getTime(),
+                        endedAt: yesterdayEnd.toISOString(),
+                        endedAtMs: yesterdayEnd.getTime(),
+                        status: "completed"
+                    },
+                    {
+                        id: "SHIFT-DEMO-2",
+                        staffId: "ST-04",
+                        staffName: "Dina",
+                        jobTitle: "Accountant",
+                        shiftHours: 8,
+                        startedAt: yesterdayStart.toISOString(),
+                        startedAtMs: yesterdayStart.getTime(),
+                        endsAtMs: yesterdayEnd.getTime(),
+                        endedAt: yesterdayEnd.toISOString(),
+                        endedAtMs: yesterdayEnd.getTime(),
+                        status: "completed"
+                    }
+                ]
+            };
+        }
+        return { activeByStaff: {}, history: [] };
+    },
+
+    _writeState(state) {
+        try {
+            localStorage.setItem(this._getStorageKey(), JSON.stringify(state));
+        } catch (_err) {
+            // Ignore storage errors
+        }
+    },
+
+    getActiveShift(staffId) {
+        const cleanId = String(staffId || "").trim().toUpperCase();
+        if (!cleanId) return null;
+        const state = this._readState();
+        return state.activeByStaff[cleanId] || null;
+    },
+
+    getAllActiveShifts() {
+        const state = this._readState();
+        return Object.values(state.activeByStaff || {});
+    },
+
+    getShiftHistory() {
+        const state = this._readState();
+        return Array.isArray(state.history) ? state.history.slice() : [];
+    },
+
+    getAllShiftsCombined() {
+        const active = this.getAllActiveShifts().map((s) => ({ ...s, status: "active" }));
+        const history = this.getShiftHistory();
+        return [...active, ...history].sort((a, b) => Number(b.startedAtMs || 0) - Number(a.startedAtMs || 0));
+    },
+
+    syncStaffShiftFromDb(staffId, dbShifts) {
+        if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) return null;
+        const cleanId = String(staffId || "").trim().toUpperCase();
+        if (!cleanId || !Array.isArray(dbShifts)) return null;
+        const state = this._readState();
+        const dbActive = dbShifts.find(
+            (s) => s && s.status === "active" && String(s.staffId || "").trim().toUpperCase() === cleanId
+        );
+        if (dbActive) {
+            state.activeByStaff[cleanId] = {
+                id: dbActive.id,
+                dbId: dbActive.dbId || dbActive.id,
+                staffId: cleanId,
+                staffName: dbActive.staffName || cleanId,
+                jobTitle: dbActive.jobTitle || "Staff",
+                shiftHours: this.normalizeShiftHours(dbActive.shiftHours),
+                startedAt: dbActive.startedAt,
+                startedAtMs: Number(dbActive.startedAtMs || Date.parse(dbActive.startedAt) || Date.now()),
+                endsAt: dbActive.endsAt,
+                endsAtMs: Number(dbActive.endsAtMs || Date.parse(dbActive.endsAt) || Date.now()),
+                status: "active"
+            };
+            this._writeState(state);
+            return state.activeByStaff[cleanId];
+        }
+        const existingLocal = state.activeByStaff[cleanId];
+        if (existingLocal && existingLocal.dbId) {
+            delete state.activeByStaff[cleanId];
+            this._writeState(state);
+        }
+        return state.activeByStaff[cleanId] || null;
+    },
+
+    async startShift(userProfile) {
+        const staffId = String(userProfile?.id || "").trim().toUpperCase();
+        if (!staffId || staffId === "OWN-01" || userProfile?.roleKey === "owner") {
+            return { ok: false, errorCode: "owner_not_applicable" };
+        }
+        const existing = this.getActiveShift(staffId);
+        if (existing) {
+            return { ok: true, shift: existing, alreadyActive: true };
+        }
+
+        const shiftHours = this.normalizeShiftHours(userProfile?.shiftHours);
+        const startedAtMs = Date.now();
+        const durationMs = Math.round(shiftHours * 3600 * 1000);
+        const endsAtMs = startedAtMs + durationMs;
+        const shift = {
+            id: "SHIFT-" + startedAtMs + "-" + Math.random().toString(36).slice(2, 6),
+            staffId,
+            staffName: String(userProfile?.name || staffId).trim(),
+            jobTitle: String(userProfile?.role || "Staff").trim(),
+            shiftHours,
+            startedAt: new Date(startedAtMs).toISOString(),
+            startedAtMs,
+            endsAt: new Date(endsAtMs).toISOString(),
+            endsAtMs,
+            status: "active"
+        };
+
+        const state = this._readState();
+        state.activeByStaff[staffId] = shift;
+        this._writeState(state);
+
+        const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+        if (isDemo && window.GYM_DEMO && typeof window.GYM_DEMO.pushDemoNotification === "function") {
+            window.GYM_DEMO.pushDemoNotification({
+                actorName: shift.staffName,
+                actorCode: shift.staffId,
+                actorRole: userProfile?.roleKey || "staff",
+                actionType: "staff_shift_start",
+                targetName: shift.staffName,
+                titleAr: "بدء وردية عمل موظف",
+                titleEn: "Staff shift started",
+                messageAr: `بدأ ${shift.staffName} (${shift.staffId}) العمل · مدة الوردية ${this.formatHoursLabel(shiftHours, true)}.`,
+                messageEn: `${shift.staffName} (${shift.staffId}) started work · ${this.formatHoursLabel(shiftHours, false)} shift.`
+            });
+        } else if (!isDemo && window.GYMOS_LIVE_DATA && typeof window.GYMOS_LIVE_DATA.startStaffShift === "function") {
+            try {
+                const liveRecord = await window.GYMOS_LIVE_DATA.startStaffShift(shift);
+                if (liveRecord && liveRecord.id) {
+                    shift.dbId = liveRecord.id;
+                    const updatedState = this._readState();
+                    updatedState.activeByStaff[staffId] = shift;
+                    this._writeState(updatedState);
+                }
+            } catch (_err) {
+                // Local shift stays active even if optional DB table is pending migration
+            }
+        }
+
+        document.dispatchEvent(new CustomEvent("gym:staffshiftchanged", { detail: { action: "start", shift } }));
+        return { ok: true, shift };
+    },
+
+    async endShift(staffId, userProfile) {
+        const cleanId = String(staffId || userProfile?.id || "").trim().toUpperCase();
+        if (!cleanId) return { ok: false, errorCode: "missing_staff_id" };
+        const state = this._readState();
+        const activeShift = state.activeByStaff[cleanId];
+        if (!activeShift) return { ok: false, errorCode: "no_active_shift" };
+
+        const endedAtMs = Date.now();
+        const completedEntry = {
+            ...activeShift,
+            endedAt: new Date(endedAtMs).toISOString(),
+            endedAtMs,
+            status: "completed"
+        };
+
+        delete state.activeByStaff[cleanId];
+        state.history.unshift(completedEntry);
+        if (state.history.length > 200) state.history.length = 200;
+        this._writeState(state);
+
+        const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+        if (isDemo && window.GYM_DEMO && typeof window.GYM_DEMO.pushDemoNotification === "function") {
+            window.GYM_DEMO.pushDemoNotification({
+                actorName: completedEntry.staffName,
+                actorCode: completedEntry.staffId,
+                actorRole: userProfile?.roleKey || "staff",
+                actionType: "staff_shift_end",
+                targetName: completedEntry.staffName,
+                titleAr: "إنهاء وردية عمل موظف",
+                titleEn: "Staff shift completed",
+                messageAr: `أنهى ${completedEntry.staffName} (${completedEntry.staffId}) وردية العمل بنجاح (${this.formatHoursLabel(completedEntry.shiftHours, true)}).`,
+                messageEn: `${completedEntry.staffName} (${completedEntry.staffId}) finished their work shift (${this.formatHoursLabel(completedEntry.shiftHours, false)}).`
+            });
+        } else if (!isDemo && window.GYMOS_LIVE_DATA && typeof window.GYMOS_LIVE_DATA.endStaffShift === "function") {
+            try {
+                await window.GYMOS_LIVE_DATA.endStaffShift(completedEntry);
+            } catch (_err) {
+                // Local history is already recorded
+            }
+        }
+
+        document.dispatchEvent(new CustomEvent("gym:staffshiftchanged", { detail: { action: "end", shift: completedEntry } }));
+        return { ok: true, shift: completedEntry };
     }
 };
 

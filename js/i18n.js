@@ -61,14 +61,8 @@
         }
     };
 
-    function isPlatformAdminPage() {
-        return /\/(?:super-admin|admin-login)\.html$/i.test(window.location.pathname);
-    }
-
     function getLanguage() {
-        const rawKey = isPlatformAdminPage() ? "gym_admin_lang" : "gym_lang";
-        const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey(rawKey) : rawKey;
-        if (isPlatformAdminPage()) return localStorage.getItem(key) === "ar" ? "ar" : "en";
+        const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey("gym_lang") : "gym_lang";
         return localStorage.getItem(key) === "en" ? "en" : "ar";
     }
 
@@ -178,7 +172,6 @@
         // Common UI, titles, actions & navigation
         "GymOS - Sign In": "GymOS - تسجيل الدخول",
         "GymOS - Create Gym Workspace": "GymOS - إنشاء مساحة عمل الصالة",
-        "GymOS - Platform Admin Sign In": "GymOS - تسجيل دخول مدير المنصة",
         "GymOS - Dashboard": "GymOS - لوحة التحكم",
         "GymOS - Check-in": "GymOS - تسجيل الحضور",
         "GymOS - Attendance": "GymOS - الحضور",
@@ -192,7 +185,6 @@
         "GymOS - Staff & Access": "GymOS - الموظفون والصلاحيات",
         "GymOS - Subscriptions & Renewals": "GymOS - الاشتراكات والتجديدات",
         "GymOS - Subscription Details": "GymOS - تفاصيل الاشتراك",
-        "GymOS - Platform Admin": "GymOS - مدير المنصة",
         "Branch": "الفرع",
         "Branch 1": "الفرع 1",
         "Branch 2": "الفرع 2",
@@ -301,15 +293,10 @@
         "New members are added from the Members page too": "يمكن إضافة الأعضاء الجدد من صفحة الأعضاء أيضًا",
         "Your ID decides which screens you see.": "يحدد معرّفك الشاشات التي يمكنك رؤيتها.",
         "No ID yet? The owner creates one for you in Staff & access.": "ليس لديك معرّف بعد؟ سينشئه لك المالك من قسم الموظفين والصلاحيات.",
-        "Platform Administration Portal": "بوابة إدارة المنصة",
-        "Super Admin": "مدير المنصة",
-        "Platform Admin": "مدير المنصة",
         "Everyone who trains here, and people who asked about joining.": "كل من يتدرب هنا، ومن استفسروا عن الانضمام.",
         "Plans members can buy, and who is about to renew.": "الباقات المتاحة للأعضاء، ومن اقترب موعد تجديدهم.",
         "Profits, expenses, withdrawals and salaries. Only IDs with finance access see this page.": "الأرباح والمصروفات والمسحوبات والرواتب. لا تظهر هذه الصفحة إلا للمعرّفات التي تملك صلاحية الشؤون المالية.",
         "Every payment recorded at the desk, in the app or online. Only IDs with payments access see this page.": "كل دفعة مسجلة في الاستقبال أو التطبيق أو عبر الإنترنت. لا تظهر هذه الصفحة إلا للمعرّفات التي تملك صلاحية المدفوعات.",
-        "All gyms on the platform. Add a gym, suspend it, or open its details.": "كل الصالات على المنصة. أضف صالة أو أوقفها أو افتح تفاصيلها.",
-        "Gym plans on the platform. Renew, change or open a plan to see its details.": "باقات الصالات على المنصة. جدّد باقة أو عدّلها أو افتح تفاصيلها.",
         "There are no fixed roles. Add any staff member and choose exactly what their ID can see and do.": "لا توجد أدوار ثابتة. أضف أي موظف وحدد بدقة ما يمكن لمعرّفه رؤيته وتنفيذه.",
         "The owner adds a staff member (receptionist, trainer, accountant, cleaner, anyone) and gets a new ID.": "يضيف المالك موظفًا (للاستقبال أو التدريب أو المحاسبة أو النظافة أو غير ذلك) ويحصل الموظف على معرّف جديد.",
         "The owner adds a staff member (receptionist, trainer, accountant, cleaner, anyone) and sets their Staff ID and password.": "يضيف المالك موظفًا (استقبال أو مدرب أو محاسب أو عامل نظافة أو أي دور) ويحدد له معرّف الموظف وكلمة المرور.",
@@ -888,83 +875,7 @@
         "Set weekly opening hours below.": "حدّد ساعات العمل الأسبوعية بالأسفل.",
         "New branch address": "عنوان الفرع الجديد",
         "Thank you for training with us.": "شكرًا لتدريبك معنا.",
-        "Current Browser · Demo Mode": "المتصفح الحالي · وضع الديمو",
-
-        // Super Admin portal (pages/super-admin.html)
-        "Gym name": "اسم الصالة",
-        "Plan name": "اسم الباقة",
-        "Subscription type": "نوع الاشتراك",
-        "Contact number": "رقم التواصل",
-        "Price (EGP / month)": "السعر (جنيه / شهر)",
-        "Members on plan": "الأعضاء على الباقة",
-        "Gyms on plan": "الصالات على الباقة",
-        "GYMS ON THIS PLAN": "الصالات المشتركة في هذه الباقة",
-        "ALL SUBSCRIPTIONS": "جميع الاشتراكات",
-        "Total Subscriptions": "إجمالي الاشتراكات",
-        "Total Gyms": "إجمالي الصالات",
-        "ALL GYMS": "جميع الصالات",
-        "Date Added": "تاريخ الإضافة",
-        "on the platform": "على المنصة",
-        "on platform": "على المنصة",
-        "gyms running": "صالة تعمل حاليًا",
-        "payment overdue": "دفعة متأخرة",
-        "across all gyms": "على مستوى كل الصالات",
-        "No active gyms right now": "لا توجد صالات نشطة حاليًا",
-        "Gyms appear here once they are live on the platform.": "تظهر الصالات هنا فور تفعيلها على المنصة.",
-        "Showing 6 of 18 gyms. Tap a row to open the gym.": "عرض 6 من أصل 18 صالة. اضغط على أي صف لفتح الصالة.",
-        "Iron House": "آيرون هاوس",
-        "Iron House Gym": "صالة آيرون هاوس",
-        "Peak Fitness": "بيك فتنس",
-        "Nile Fit Club": "نادي نايل فت",
-        "Nile Fit": "نايل فت",
-        "Atlas Gym": "أطلس جيم",
-        "Delta Gym": "دلتا جيم",
-        "Edit gym": "تعديل بيانات الصالة",
-        "active & expired": "نشطة ومنتهية",
-        "MEMBERS OF THIS GYM": "أعضاء هذه الصالة",
-        "Pro (2,000 EGP)": "برو (2,000 جنيه)",
-        "Basic (1,000 EGP)": "الباقة الأساسية (1,000 جنيه)",
-        "Standard Plan (450 EGP)": "الباقة القياسية (450 جنيهًا)",
-        "Pro · 2,000 EGP / month": "برو · 2,000 جنيه / شهر",
-        "Basic · 1,000 EGP / month": "الباقة الأساسية · 1,000 جنيه / شهر",
-        "within 30 days": "خلال 30 يومًا",
-        "gym plans on the platform": "باقات صالات على المنصة",
-        "plan ended": "انتهت الباقة",
-        "No active plans right now": "لا توجد باقات نشطة حاليًا",
-        "Plans appear here once a gym is subscribed.": "تظهر الباقات هنا بمجرد اشتراك أي صالة.",
-        "Link a gym to a plan and take the first payment.": "اربط صالة بباقة وسجّل الدفعة الأولى.",
-        "The plan price is charged every month on the start date.": "يُحصّل سعر الباقة شهريًا في يوم البدء نفسه.",
-        "First payment": "الدفعة الأولى",
-        "Renewals due": "تجديدات مستحقة",
-        "platform total": "إجمالي المنصة",
-        "Platform name": "اسم المنصة",
-        "Time zone": "المنطقة الزمنية",
-        "Test mode": "الوضع التجريبي",
-        "Payments run as a simulation, nothing is charged.": "تعمل المدفوعات كمحاكاة تجريبية دون خصم أي مبالغ فعلية.",
-        "Maintenance mode": "وضع الصيانة",
-        "Members see a notice and check-in pauses.": "يرى الأعضاء إشعار الصيانة ويتوقف تسجيل الحضور مؤقتًا.",
-        "Default plan for new gyms": "الباقة الافتراضية للصالات الجديدة",
-        "Trial period": "الفترة التجريبية",
-        "Proration when a gym upgrades mid-month": "احتساب نسبي عند ترقية الصالة خلال الشهر",
-        "Failed payment retries": "محاولات إعادة التحصيل الفاشلة",
-        "Grace period before a plan expires": "فترة السماح قبل انتهاء الباقة",
-        "Changes apply to new subscriptions only.": "تسري التعديلات على الاشتراكات الجديدة فقط.",
-        "Update the gym record. Changes apply immediately.": "حدّث بيانات الصالة، وتسري التعديلات فورًا.",
-        "Suspend gym": "إيقاف الصالة",
-        "Suspending stops check-ins, renewals and member access right away. You can resume the gym at any time.": "يؤدي الإيقاف إلى تعطيل تسجيل الحضور والتجديدات ودخول الأعضاء فورًا، ويمكنك إعادة تفعيلها في أي وقت.",
-        "Archive plan": "أرشفة الباقة",
-        "The 18 gyms already on this plan keep their price until they switch. Archiving cannot be undone from this screen.": "تحتفظ الـ 18 صالة الحالية بسعرها حتى تقوم بالتغيير. لا يمكن التراجع عن الأرشفة من هذه الشاشة.",
-        "Enter gym name": "أدخل اسم الصالة",
-        "Select owner": "اختر المالك",
-        "Enter phone number": "أدخل رقم الهاتف",
-        "Select city": "اختر المدينة",
-        "Select plan": "اختر الباقة",
-        "Select status": "اختر الحالة",
-        "Select branches": "اختر الفروع",
-        "Add anything the gym should know about this subscription.": "أضف أي ملاحظات ينبغي للصالة معرفتها حول هذا الاشتراك.",
-        "Add gym": "إضافة صالة",
-        "Archive": "أرشفة",
-        "Quarterly": "ربع سنوي"
+        "Current Browser · Demo Mode": "المتصفح الحالي · وضع الديمو"
     };
 
     const phrasesLower = Object.create(null);
@@ -1474,8 +1385,7 @@
 
     function setLanguage(language) {
         const selectedLanguage = language === "ar" ? "ar" : "en";
-        const rawKey = isPlatformAdminPage() ? "gym_admin_lang" : "gym_lang";
-        const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey(rawKey) : rawKey;
+        const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey("gym_lang") : "gym_lang";
         localStorage.setItem(key, selectedLanguage);
         pendingTranslationRoots.clear();
         translatePage();
@@ -1485,8 +1395,7 @@
     window.GYM_I18N = { translations, getLanguage, translate, translatePage, getInitials, setLanguage };
     window.setGymLanguage = setLanguage;
     window.addEventListener("storage", (event) => {
-        const rawKey = isPlatformAdminPage() ? "gym_admin_lang" : "gym_lang";
-        const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey(rawKey) : rawKey;
+        const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey("gym_lang") : "gym_lang";
         if (event.storageArea !== localStorage || (event.key !== key && event.key !== null)) return;
         const language = getLanguage();
         if (document.body) translatePage();

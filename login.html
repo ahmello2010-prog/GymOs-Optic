@@ -592,7 +592,20 @@
                     }
                     try {
                         const { data: staffEmail, error: rpcError } = await client.rpc("get_staff_email_by_code", { p_staff_code: staffId });
-                        if (rpcError || !staffEmail) {
+                        if (rpcError) {
+                            const rpcMsg = String(rpcError.message || "");
+                            const isMissingRpc = rpcError.code === "42883" || rpcError.code === "PGRST202" || /get_staff_email_by_code/i.test(rpcMsg);
+                            showLoginError(
+                                "staff-login-error",
+                                isMissingRpc
+                                    ? (isAr
+                                        ? "دالة تسجيل دخول الموظف بالمعرّف غير مفعّلة في Supabase بعد (ملف 007_staff_login_rpc.sql). شغّل الملف في SQL Editor أو سجّل الدخول بالبريد الإلكتروني للموظف."
+                                        : "Staff ID login RPC (007_staff_login_rpc.sql) is missing in Supabase. Run it in SQL Editor or sign in with the staff email.")
+                                    : (isAr ? "تعذّر التحقق من معرّف الموظف. حاول مرة أخرى." : "Could not verify Staff ID. Try again.")
+                            );
+                            return;
+                        }
+                        if (!staffEmail) {
                             showLoginError("staff-login-error", isAr ? "معرّف الموظف غير موجود أو غير نشط." : "Staff ID was not found or is inactive.");
                             return;
                         }

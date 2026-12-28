@@ -984,7 +984,7 @@
                                 </article>
                             </div>
 
-                            <h2 class="settings-section-heading">
+                            <h2 class="settings-section-heading" id="hours-branch-heading">
                                 <span class="lang-en" data-i18n="WEEKLY HOURS · BRANCH 1">WEEKLY HOURS · BRANCH 1</span
                                 ><span class="lang-ar" lang="ar">ساعات العمل الأسبوعية · الفرع 1</span>
                             </h2>
@@ -1003,7 +1003,7 @@
                                 </select>
                             </div>
                             <div class="table-container">
-                                <table class="hours-table">
+                                <table class="hours-table" data-preserve-static="true">
                                     <thead>
                                         <tr>
                                             <th>
@@ -2209,10 +2209,11 @@
                     const logoMark = document.querySelector(".logo-mark");
                     if (logoMark) logoMark.textContent = String(context.gym.name || "GY").trim().split(/\s+/).filter(Boolean).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
 
+                    const isAr = window.GYM_I18N?.getLanguage() === "ar";
+                    const esc = window.GYM_DEMO?.escapeHtml || ((value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]));
+
                     const grid = document.getElementById("branch-grid");
                     if (grid) {
-                        const isAr = window.GYM_I18N?.getLanguage() === "ar";
-                        const esc = window.GYM_DEMO?.escapeHtml || ((value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]));
                         grid.innerHTML = context.branches.length
                             ? context.branches.map((branch) => `
                                 <article class="branch-card" data-branch-id="${esc(branch.id)}">
@@ -2231,6 +2232,33 @@
                                     </div>
                                 </article>`).join("")
                             : `<p>${isAr ? "لا توجد فروع نشطة." : "No active branches."}</p>`;
+                    }
+
+                    const hoursSelect = document.getElementById("hours-branch");
+                    if (hoursSelect && context.branches.length) {
+                        const prevVal = hoursSelect.value;
+                        hoursSelect.innerHTML = context.branches
+                            .map((branch, idx) => `<option value="Branch ${idx + 1}" data-no-translate="true">${esc(branch.name)}</option>`)
+                            .join("");
+                        if (Array.from(hoursSelect.options).some((opt) => opt.value === prevVal)) {
+                            hoursSelect.value = prevVal;
+                        }
+                        loadBranchHours();
+                    }
+
+                    const sessionsList = document.getElementById("sessions-list");
+                    if (sessionsList) {
+                        sessionsList.innerHTML = `
+                            <div class="session-row current-session" data-no-translate="true">
+                                <div class="session-copy">
+                                    <strong>${isAr ? "المتصفح الحالي · جلسة مباشرة" : "Current Browser · Live session"}</strong>
+                                    <span>${esc(context.user?.email || "")} · ${isAr ? "نشط الآن" : "Active now"}</span>
+                                </div>
+                                <div class="session-actions">
+                                    <span class="current-badge">${isAr ? "هذا الجهاز" : "This device"}</span>
+                                </div>
+                            </div>
+                        `;
                     }
                 } catch (error) {
                     console.error("Could not load live gym settings.", error);
@@ -2261,7 +2289,19 @@
             }
 
             function loadBranchHours() {
-                const branchNumber = document.getElementById("hours-branch").value === "Branch 2" ? 2 : 1;
+                const hoursSelect = document.getElementById("hours-branch");
+                if (!hoursSelect) return;
+                const branchMatch = String(hoursSelect.value || "Branch 1").match(/(\d+)/);
+                const branchNumber = branchMatch ? Number(branchMatch[1]) : 1;
+                const headingEl = document.getElementById("hours-branch-heading");
+                if (headingEl) {
+                    const isAr = window.GYM_I18N?.getLanguage() === "ar";
+                    const selectedLabel = hoursSelect.options[hoursSelect.selectedIndex]?.textContent?.trim() || (isAr ? `الفرع ${branchNumber}` : `Branch ${branchNumber}`);
+                    headingEl.setAttribute("data-no-translate", "true");
+                    headingEl.textContent = isAr
+                        ? `ساعات العمل الأسبوعية · ${selectedLabel}`
+                        : `WEEKLY HOURS · ${selectedLabel.toUpperCase()}`;
+                }
                 const savedData = getSettingsData();
                 const weekdays = ["sat", "sun", "mon", "tue", "wed", "thu", "fri"];
                 const defaults =
@@ -2272,23 +2312,25 @@
                 if (currentHoursBranch !== null && currentHoursBranch !== branchNumber) {
                     weekdays.forEach((day) => {
                         const row = document.querySelector(`[data-hours-day="${day}"]`);
+                        if (!row) return;
                         const baseKey = `hours-branch${currentHoursBranch}-${day}`;
-                        branchHoursDrafts[`${baseKey}-open`] = row.querySelector(
-                            'input[type="time"][data-part="open"]'
-                        ).value;
-                        branchHoursDrafts[`${baseKey}-close`] = row.querySelector(
-                            'input[type="time"][data-part="close"]'
-                        ).value;
-                        branchHoursDrafts[`${baseKey}-enabled`] = row.querySelector('input[type="checkbox"]').checked;
+                        const openInput = row.querySelector('input[type="time"][data-part="open"]');
+                        const closeInput = row.querySelector('input[type="time"][data-part="close"]');
+                        const enabledInput = row.querySelector('input[type="checkbox"]');
+                        if (openInput) branchHoursDrafts[`${baseKey}-open`] = openInput.value;
+                        if (closeInput) branchHoursDrafts[`${baseKey}-close`] = closeInput.value;
+                        if (enabledInput) branchHoursDrafts[`${baseKey}-enabled`] = enabledInput.checked;
                     });
                 }
                 currentHoursBranch = branchNumber;
 
                 weekdays.forEach((day) => {
                     const row = document.querySelector(`[data-hours-day="${day}"]`);
+                    if (!row) return;
                     const openControl = row.querySelector('input[type="time"][data-part="open"]');
                     const closeControl = row.querySelector('input[type="time"][data-part="close"]');
                     const enabledControl = row.querySelector('input[type="checkbox"]');
+                    if (!openControl || !closeControl || !enabledControl) return;
                     const isBranchTwoFriday = branchNumber === 2 && day === "fri";
                     const baseKey = `hours-branch${branchNumber}-${day}`;
                     const openKey = `${baseKey}-open`;

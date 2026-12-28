@@ -204,7 +204,7 @@ function renderSidebar() {
     ensureSignOutDialog(isAr);
     if (isDemo || liveSidebarHydrated) {
         enforceStaffPageAccess(currentUser, isOwner, userAccess, currentPage, currentSearch, isAr, withMode, escapeHtml);
-        renderNotificationBell(currentUser, isOwner, isDemo, isAr, escapeHtml);
+        renderTopUtilityBar(currentUser, isOwner, isDemo, isAr, escapeHtml);
     }
     lastSidebarChromeArgs = [currentUser, currentPage, isAr, withMode, escapeHtml];
     applyTrainerMobileChrome(currentUser, currentPage, isAr, withMode, escapeHtml);
@@ -635,14 +635,264 @@ async function refreshNotificationBell(isDemo, isAr, escapeHtml) {
     renderBellListContent(isAr, escapeHtml);
 }
 
-function renderNotificationBell(currentUser, isOwner, isDemo, isAr, escapeHtml) {
+let shiftBarTimerId = null;
+let currentShiftBarContext = null;
+
+function ensureShiftBarStyles() {
+    if (document.getElementById("gymos-shift-styles")) return;
+    const style = document.createElement("style");
+    style.id = "gymos-shift-styles";
+    style.textContent = `
+        .gymos-top-utility-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+            position: relative;
+            z-index: 40;
+        }
+        .gymos-top-utility-bar .gymos-bell-bar {
+            margin-bottom: 0;
+            margin-inline-start: auto;
+        }
+        .gymos-shift-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .gymos-shift-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 9px 16px;
+            border-radius: 999px;
+            border: 1px solid var(--primary-btn);
+            background: var(--primary-btn);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+            transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+        .gymos-shift-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            background: var(--primary-hover);
+        }
+        .gymos-shift-btn:disabled {
+            opacity: 0.7;
+            cursor: wait;
+        }
+        .gymos-shift-btn.is-finish-ready {
+            background: #15803d;
+            border-color: #166534;
+            animation: gymosShiftPulse 1.8s infinite;
+        }
+        .gymos-shift-btn.is-finish-ready:hover:not(:disabled) {
+            background: #166534;
+        }
+        .gymos-shift-hours-chip {
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.18);
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .gymos-shift-countdown-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            border: 1px solid rgba(21, 128, 61, 0.35);
+            background: var(--card-bg);
+            color: var(--text-dark);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .gymos-shift-live-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #16a34a;
+            box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.18);
+            flex-shrink: 0;
+        }
+        .gymos-shift-label {
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .gymos-shift-timer-value {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-variant-numeric: tabular-nums;
+            font-size: 15px;
+            font-weight: 800;
+            color: #15803d;
+            letter-spacing: 0.6px;
+            direction: ltr;
+        }
+        @keyframes gymosShiftPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.35); }
+            50% { box-shadow: 0 0 0 8px rgba(21, 128, 61, 0); }
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+function stopShiftBarTimer() {
+    if (shiftBarTimerId) {
+        clearInterval(shiftBarTimerId);
+        shiftBarTimerId = null;
+    }
+}
+
+function updateStaffShiftBarUI() {
+    const shiftSlot = document.getElementById("gymos-shift-bar");
+    const ctx = currentShiftBarContext;
+    if (!shiftSlot || !ctx || !window.GYM_STAFF_SHIFT_STORE) {
+        stopShiftBarTimer();
+        return;
+    }
+
+    const { currentUser, isAr, escapeHtml } = ctx;
+    const store = window.GYM_STAFF_SHIFT_STORE;
+    const activeShift = store.getActiveShift(currentUser.id);
+    const configuredHours = store.normalizeShiftHours(currentUser.shiftHours);
+
+    if (!activeShift) {
+        stopShiftBarTimer();
+        const hoursChip = escapeHtml(store.formatHoursLabel(configuredHours, isAr));
+        shiftSlot.innerHTML = `
+            <button type="button" class="gymos-shift-btn is-idle" id="gymos-shift-action-btn" data-shift-action="start">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                </svg>
+                <span>${isAr ? "بدء العمل" : "Start Work"}</span>
+                <span class="gymos-shift-hours-chip">${hoursChip}</span>
+            </button>
+        `;
+        const startBtn = shiftSlot.querySelector("#gymos-shift-action-btn");
+        if (startBtn) {
+            startBtn.addEventListener("click", async () => {
+                startBtn.disabled = true;
+                try {
+                    await store.startShift(currentUser);
+                } finally {
+                    updateStaffShiftBarUI();
+                }
+            });
+        }
+        return;
+    }
+
+    const endsAtMs = Number(activeShift.endsAtMs || 0);
+    const remainingMs = endsAtMs - Date.now();
+
+    if (remainingMs > 0) {
+        const formatted = store.formatCountdown(remainingMs);
+        const existingTimerEl = shiftSlot.querySelector("#gymos-shift-timer-value");
+        if (existingTimerEl) {
+            if (existingTimerEl.textContent !== formatted) {
+                existingTimerEl.textContent = formatted;
+            }
+        } else {
+            shiftSlot.innerHTML = `
+                <div class="gymos-shift-countdown-pill" role="status" aria-live="polite" title="${escapeHtml(isAr ? "الوقت المتبقي في الوردية" : "Remaining shift time")}">
+                    <span class="gymos-shift-live-dot" aria-hidden="true"></span>
+                    <span class="gymos-shift-label">${isAr ? "المتبقي من العمل" : "Shift remaining"}</span>
+                    <span class="gymos-shift-timer-value" id="gymos-shift-timer-value">${formatted}</span>
+                </div>
+            `;
+        }
+        if (!shiftBarTimerId) {
+            shiftBarTimerId = setInterval(() => {
+                updateStaffShiftBarUI();
+            }, 1000);
+        }
+        return;
+    }
+
+    stopShiftBarTimer();
+    shiftSlot.innerHTML = `
+        <button type="button" class="gymos-shift-btn is-finish-ready" id="gymos-shift-action-btn" data-shift-action="end">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>${isAr ? "إنهاء العمل" : "End Work"}</span>
+            <span class="gymos-shift-hours-chip" dir="ltr">00:00:00</span>
+        </button>
+    `;
+    const endBtn = shiftSlot.querySelector("#gymos-shift-action-btn");
+    if (endBtn) {
+        endBtn.addEventListener("click", async () => {
+            endBtn.disabled = true;
+            try {
+                await store.endShift(currentUser.id, currentUser);
+            } finally {
+                updateStaffShiftBarUI();
+            }
+        });
+    }
+}
+
+function renderTopUtilityBar(currentUser, isOwner, isDemo, isAr, escapeHtml) {
     const mainEl = document.querySelector("main.main-content");
     if (!mainEl) return;
 
-    const existingBar = document.getElementById("gymos-bell-bar");
     const userAccess = Array.isArray(currentUser?.access) ? currentUser.access : [];
     const canSeeNotifications = isOwner || currentUser?.roleKey === "manager" || userAccess.includes("Staff & access");
-    if (!canSeeNotifications) {
+    const showShiftControl = Boolean(!isOwner && currentUser?.id && currentUser.id !== "OWN-01" && window.GYM_STAFF_SHIFT_STORE);
+
+    let utilityBar = document.getElementById("gymos-top-utility-bar");
+    if (!canSeeNotifications && !showShiftControl) {
+        stopShiftBarTimer();
+        currentShiftBarContext = null;
+        if (utilityBar) utilityBar.remove();
+        return;
+    }
+
+    ensureShiftBarStyles();
+    if (canSeeNotifications) ensureBellStyles();
+
+    if (!utilityBar) {
+        utilityBar = document.createElement("div");
+        utilityBar.id = "gymos-top-utility-bar";
+        utilityBar.className = "gymos-top-utility-bar";
+        utilityBar.setAttribute("data-no-translate", "true");
+        mainEl.prepend(utilityBar);
+    } else if (utilityBar.parentElement !== mainEl) {
+        mainEl.prepend(utilityBar);
+    }
+
+    let shiftSlot = document.getElementById("gymos-shift-bar");
+    if (showShiftControl) {
+        if (!shiftSlot) {
+            shiftSlot = document.createElement("div");
+            shiftSlot.id = "gymos-shift-bar";
+            shiftSlot.className = "gymos-shift-bar";
+            shiftSlot.setAttribute("data-no-translate", "true");
+            utilityBar.prepend(shiftSlot);
+        }
+        currentShiftBarContext = { currentUser, isDemo, isAr, escapeHtml };
+        updateStaffShiftBarUI();
+    } else {
+        stopShiftBarTimer();
+        currentShiftBarContext = null;
+        if (shiftSlot) shiftSlot.remove();
+    }
+
+    renderNotificationBell(utilityBar, canSeeNotifications, isDemo, isAr, escapeHtml);
+}
+
+function renderNotificationBell(containerEl, canSeeNotifications, isDemo, isAr, escapeHtml) {
+    const existingBar = document.getElementById("gymos-bell-bar");
+    if (!canSeeNotifications || !containerEl) {
         if (existingBar) existingBar.remove();
         return;
     }
@@ -673,7 +923,7 @@ function renderNotificationBell(currentUser, isOwner, isDemo, isAr, escapeHtml) 
                 </div>
             </div>
         `;
-        mainEl.prepend(bar);
+        containerEl.appendChild(bar);
 
         const bellBtn = bar.querySelector("#gymos-bell-btn");
         const popover = bar.querySelector("#gymos-bell-popover");
@@ -712,6 +962,9 @@ function renderNotificationBell(currentUser, isOwner, isDemo, isAr, escapeHtml) 
             });
         }
     } else {
+        if (bar.parentElement !== containerEl) {
+            containerEl.appendChild(bar);
+        }
         const popover = bar.querySelector("#gymos-bell-popover");
         if (popover) popover.setAttribute("dir", isAr ? "rtl" : "ltr");
     }
@@ -832,6 +1085,7 @@ async function hydrateLiveSidebar(forceRefresh = false) {
                 title: `${roleId} · ${displayJobTitle}`,
                 avatar: window.GYM_I18N?.getInitials(displayUserName) || "U",
                 roleKey: membership.role,
+                shiftHours: Number(membership.shiftHours ?? membership.shift_hours ?? 8) || 8,
                 access: resolvedAccess,
                 sensitiveActions: resolvedSensitiveActions
             };
@@ -839,6 +1093,21 @@ async function hydrateLiveSidebar(forceRefresh = false) {
                 MOCK_DATA.roles = MOCK_DATA.roles || {};
                 MOCK_DATA.roles[roleId] = liveRoleProfile;
                 try { localStorage.setItem("gym_user_role", roleId); } catch (_err) { /* storage may be disabled */ }
+            }
+            if (
+                membership.role !== "owner" &&
+                window.GYM_STAFF_SHIFT_STORE &&
+                typeof window.GYM_STAFF_SHIFT_STORE.syncStaffShiftFromDb === "function" &&
+                typeof window.GYMOS_LIVE_DATA.loadStaffAttendance === "function"
+            ) {
+                try {
+                    const shiftRes = await window.GYMOS_LIVE_DATA.loadStaffAttendance();
+                    if (shiftRes && Array.isArray(shiftRes.shifts)) {
+                        window.GYM_STAFF_SHIFT_STORE.syncStaffShiftFromDb(roleId, shiftRes.shifts);
+                    }
+                } catch (_ignored) {
+                    // Optional migration 015
+                }
             }
             liveSidebarHydrated = true;
             renderSidebar();
@@ -876,7 +1145,7 @@ async function hydrateLiveSidebar(forceRefresh = false) {
 
 function enforceStaffPageAccess(currentUser, isOwner, userAccess, currentPage, currentSearch, isAr, withMode, escapeHtml) {
     if (isOwner || !Array.isArray(userAccess)) return;
-    if (!currentPage || currentPage === "dashboard.html" || currentPage === "settings.html" || currentPage === "super-admin.html") {
+    if (!currentPage || currentPage === "dashboard.html" || currentPage === "settings.html") {
         return;
     }
 
@@ -940,5 +1209,17 @@ document.addEventListener("gym:notificationsupdated", () => {
     const escapeHtml = (val) => (window.GYM_DEMO ? window.GYM_DEMO.escapeHtml(val) : String(val ?? ""));
     if (document.getElementById("gymos-bell-bar")) {
         refreshNotificationBell(isDemo, isAr, escapeHtml);
+    }
+});
+document.addEventListener("gym:staffshiftchanged", () => {
+    if (currentShiftBarContext) {
+        updateStaffShiftBarUI();
+    }
+});
+window.addEventListener("storage", (e) => {
+    if (e.key && (e.key === "gymos_demo_staff_shifts_v1" || e.key.startsWith("gym_staff_shifts_state_v1"))) {
+        if (currentShiftBarContext) {
+            updateStaffShiftBarUI();
+        }
     }
 });

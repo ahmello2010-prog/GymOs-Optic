@@ -19,7 +19,15 @@
     };
 
     let membershipPermColumnsSupported = null;
+    let membershipShiftColumnSupported = null;
     let workingHoursColumnSupported = null;
+    let staffAttendanceTableSupported = null;
+
+    function normalizeShiftHoursValue(val) {
+        const num = Number(val);
+        if (!Number.isFinite(num) || num <= 0) return 8;
+        return Math.min(24, Math.max(0.01, Math.round(num * 100) / 100));
+    }
 
     function isMissingColumnError(error) {
         const msg = String(error?.message || "");
@@ -215,10 +223,15 @@
             formatDefaultJobTitle(row?.role)
         ).trim();
         const staffName = String(row?.staff_name || acl?.staffName || "").trim();
+        const shiftHours = normalizeShiftHoursValue(
+            row?.shift_hours != null ? row.shift_hours : acl?.shiftHours
+        );
         return {
             ...row,
             staff_name: staffName || row?.staff_name || null,
             job_title: jobTitle,
+            shift_hours: shiftHours,
+            shiftHours,
             permissions,
             sensitive_actions: sensitiveActions,
             permissions_configured: permissionsConfigured
@@ -241,7 +254,24 @@
                 membershipPermColumnsSupported = false;
             }
         }
-        if (enriched.permissions_configured !== true) {
+        if (membershipShiftColumnSupported !== false) {
+            try {
+                const { data: shiftRow, error: shiftErr } = await supabase
+                    .from("gym_memberships")
+                    .select("id, shift_hours")
+                    .eq("id", row.id)
+                    .maybeSingle();
+                if (!shiftErr && shiftRow) {
+                    membershipShiftColumnSupported = true;
+                    enriched = { ...enriched, ...shiftRow };
+                } else if (shiftErr && isMissingColumnError(shiftErr)) {
+                    membershipShiftColumnSupported = false;
+                }
+            } catch (_ignored) {
+                // Optional 015 migration
+            }
+        }
+        if (enriched.permissions_configured !== true || enriched.shift_hours == null) {
             const aclStore = await loadFallbackStaffAclMap(supabase, gymId);
             enriched = applyFlexibleMembershipFields(enriched, aclStore.map);
         } else {
@@ -631,6 +661,24 @@
             }
         }
 
+        let shiftById = {};
+        if (membershipShiftColumnSupported !== false) {
+            try {
+                const { data: shiftRows, error: shiftErr } = await context.client
+                    .from("gym_memberships")
+                    .select("id, shift_hours")
+                    .eq("gym_id", context.gym.id);
+                if (!shiftErr && Array.isArray(shiftRows)) {
+                    membershipShiftColumnSupported = true;
+                    shiftById = Object.fromEntries(shiftRows.map((item) => [item.id, item]));
+                } else if (shiftErr && isMissingColumnError(shiftErr)) {
+                    membershipShiftColumnSupported = false;
+                }
+            } catch (_ignored) {
+                // Optional migration 015
+            }
+        }
+
         const aclStore = await loadFallbackStaffAclMap(context.client, context.gym.id);
 
         let profileById = {};
@@ -647,7 +695,7 @@
         return {
             context,
             memberships: (data || []).map((row) => {
-                const merged = applyFlexibleMembershipFields({ ...row, ...(extById[row.id] || {}) }, aclStore.map);
+                const merged = applyFlexibleMembershipFields({ ...row, ...(extById[row.id] || {}), ...(shiftById[row.id] || {}) }, aclStore.map);
                 const prof = profileById[row.id];
                 const isSelf = row.user_id === context.user.id;
                 const selfName = row.role === "owner"
@@ -661,6 +709,7 @@
                     email: prof?.email || (isSelf ? context.user.email : ""),
                     name: merged.staff_name || prof?.full_name || fallbackName,
                     jobTitle: merged.job_title,
+                    shiftHours: merged.shiftHours,
                     permissions: merged.permissions,
                     sensitiveActions: merged.sensitive_actions,
                     permissionsConfigured: merged.permissions_configured,
@@ -685,6 +734,7 @@
         const permissions = normalizePermArray(values.permissions);
         const sensitiveActions = normalizePermArray(values.sensitiveActions);
         const branchId = values.branchId || context.branch?.id || null;
+        const shiftHours = normalizeShiftHoursValue(values.shiftHours);
 
         if (!fullName || !email || password.length < 6) {
             throw new Error("Name, valid email, and password (6+ characters) are required.");
@@ -768,10 +818,29 @@
             }
         }
 
-        if (!savedNatively) {
+        let savedShiftNatively = false;
+        if (membershipShiftColumnSupported !== false) {
+            try {
+                const { error: shiftErr } = await context.client
+                    .from("gym_memberships")
+                    .update({ shift_hours: shiftHours })
+                    .eq("id", membership.id);
+                if (!shiftErr) {
+                    membershipShiftColumnSupported = true;
+                    savedShiftNatively = true;
+                } else if (isMissingColumnError(shiftErr)) {
+                    membershipShiftColumnSupported = false;
+                }
+            } catch (_ignored) {
+                // Optional migration 015
+            }
+        }
+
+        if (!savedNatively || !savedShiftNatively) {
             await saveFallbackStaffAclEntry(context, membership.id, {
                 staffName: fullName,
                 jobTitle,
+                shiftHours,
                 permissions,
                 sensitiveActions,
                 permissionsConfigured: true
@@ -783,6 +852,7 @@
             name: fullName,
             email,
             jobTitle,
+            shiftHours,
             permissions,
             sensitiveActions,
             permissionsConfigured: true,
@@ -798,6 +868,7 @@
         const nextSensitive = hasSensitiveUpdate ? normalizePermArray(values.sensitiveActions) : undefined;
         const nextJobTitle = values.jobTitle !== undefined ? String(values.jobTitle || "").trim() || "Staff" : undefined;
         const nextName = values.name !== undefined ? String(values.name || "").trim() : undefined;
+        const nextShiftHours = values.shiftHours !== undefined ? normalizeShiftHoursValue(values.shiftHours) : undefined;
 
         const basePatch = {};
         if ("branchId" in values) basePatch.branch_id = values.branchId || null;
@@ -881,18 +952,38 @@
             }
         }
 
-        if (!savedNatively && (nextJobTitle !== undefined || hasPermsUpdate || hasSensitiveUpdate || nextName)) {
+        let savedShiftNatively = nextShiftHours === undefined;
+        if (nextShiftHours !== undefined && membershipShiftColumnSupported !== false) {
+            try {
+                const { error: shiftErr } = await context.client
+                    .from("gym_memberships")
+                    .update({ shift_hours: nextShiftHours })
+                    .eq("id", membershipId)
+                    .eq("gym_id", context.gym.id);
+                if (!shiftErr) {
+                    membershipShiftColumnSupported = true;
+                    savedShiftNatively = true;
+                } else if (isMissingColumnError(shiftErr)) {
+                    membershipShiftColumnSupported = false;
+                }
+            } catch (_ignored) {
+                // Optional migration 015
+            }
+        }
+
+        if ((!savedNatively || !savedShiftNatively) && (nextJobTitle !== undefined || hasPermsUpdate || hasSensitiveUpdate || nextName || nextShiftHours !== undefined)) {
             const existingAcl = (await loadFallbackStaffAclMap(context.client, context.gym.id)).map[membershipId] || {};
             await saveFallbackStaffAclEntry(context, membershipId, {
                 staffName: nextName || existingAcl.staffName || "",
                 jobTitle: nextJobTitle !== undefined ? nextJobTitle : (existingAcl.jobTitle || formatDefaultJobTitle(updatedRow.role)),
+                shiftHours: nextShiftHours !== undefined ? nextShiftHours : normalizeShiftHoursValue(existingAcl.shiftHours),
                 permissions: hasPermsUpdate ? nextPermissions : normalizePermArray(existingAcl.permissions),
                 sensitiveActions: hasSensitiveUpdate ? nextSensitive : normalizePermArray(existingAcl.sensitiveActions),
                 permissionsConfigured: true
             });
         }
 
-        return updatedRow;
+        return { ...updatedRow, shiftHours: nextShiftHours ?? updatedRow.shift_hours ?? 8 };
     }
 
     async function removeStaffMembership(membershipId) {
@@ -1754,7 +1845,150 @@
         return (data || []).map(mapPtSessionRow);
     }
 
-    const methods = { getContext, loadMembers, loadGymMemberships, addStaffMember, updateStaffMembership, removeStaffMembership, createBranch, updateBranch, addMember, addLead, updateGym, updateMember, deleteMember, loadOperationalData, loadNotifications, markNotificationRead, markAllNotificationsRead, checkIn, checkOut, isAttendanceActive, addPayment, addExpense, addWithdrawal, savePlan, sellSubscription, recordExistingSubscriptionPayment, deleteCurrentGymAccount, updateSubscriptionStatus, loadPtPackages, savePtPackage, loadMemberPtPackages, buyMemberPtPackage, loadActivePtSessions, startMemberPtSession, completeMemberPtSession, loadPtSessionsLog, formatDate };
+    function isMissingStaffAttendanceTableError(error) {
+        const msg = String(error?.message || "");
+        return error?.code === "42P01" || error?.code === "PGRST205" || /staff_attendance/i.test(msg);
+    }
+
+    function mapStaffShiftRow(row) {
+        const startedAtMs = row.started_at ? new Date(row.started_at).getTime() : Date.now();
+        const endsAtMs = row.expected_end_at ? new Date(row.expected_end_at).getTime() : startedAtMs + normalizeShiftHoursValue(row.shift_hours) * 3600 * 1000;
+        return {
+            id: row.id,
+            dbId: row.id,
+            staffId: row.staff_code || row.membership_id || row.user_id,
+            staffName: row.staff_name || row.staff_code || "Staff",
+            jobTitle: row.job_title || "Staff",
+            shiftHours: normalizeShiftHoursValue(row.shift_hours),
+            startedAt: row.started_at,
+            startedAtMs,
+            endsAt: row.expected_end_at,
+            endsAtMs,
+            endedAt: row.ended_at || null,
+            endedAtMs: row.ended_at ? new Date(row.ended_at).getTime() : null,
+            status: row.status === "completed" ? "completed" : "active"
+        };
+    }
+
+    async function loadStaffAttendance() {
+        const context = await getContext();
+        if (staffAttendanceTableSupported === false) {
+            return { context, shifts: window.GYM_STAFF_SHIFT_STORE ? window.GYM_STAFF_SHIFT_STORE.getAllShiftsCombined() : [] };
+        }
+        const { data, error } = await context.client
+            .from("staff_attendance")
+            .select("*")
+            .eq("gym_id", context.gym.id)
+            .order("started_at", { ascending: false })
+            .limit(150);
+        if (error) {
+            if (isMissingStaffAttendanceTableError(error)) {
+                staffAttendanceTableSupported = false;
+                return { context, shifts: window.GYM_STAFF_SHIFT_STORE ? window.GYM_STAFF_SHIFT_STORE.getAllShiftsCombined() : [] };
+            }
+            throw error;
+        }
+        staffAttendanceTableSupported = true;
+        return { context, shifts: (data || []).map(mapStaffShiftRow) };
+    }
+
+    async function startStaffShift(shift) {
+        const context = await getContext();
+        const { actorName, actorCode, role } = getActorDisplay(context);
+        const shiftHours = normalizeShiftHoursValue(shift?.shiftHours ?? context.membership?.shiftHours);
+        const startedIso = shift?.startedAt || new Date().toISOString();
+        const expectedEndIso = shift?.endsAt || new Date(Date.now() + Math.round(shiftHours * 3600 * 1000)).toISOString();
+
+        if (role !== "owner") {
+            const hrsTextAr = window.GYM_STAFF_SHIFT_STORE ? window.GYM_STAFF_SHIFT_STORE.formatHoursLabel(shiftHours, true) : `${shiftHours} ساعة`;
+            const hrsTextEn = window.GYM_STAFF_SHIFT_STORE ? window.GYM_STAFF_SHIFT_STORE.formatHoursLabel(shiftHours, false) : `${shiftHours} hrs`;
+            await createStaffNotification(context, {
+                actionType: "staff_shift_start",
+                targetName: actorName,
+                titleAr: "بدء وردية عمل موظف",
+                titleEn: "Staff shift started",
+                messageAr: `بدأ الموظف ${actorName} (${actorCode}) العمل · ${hrsTextAr}.`,
+                messageEn: `Staff ${actorName} (${actorCode}) started work (${hrsTextEn}).`
+            });
+        }
+
+        if (staffAttendanceTableSupported === false) return null;
+        try {
+            const { data, error } = await context.client
+                .from("staff_attendance")
+                .insert({
+                    gym_id: context.gym.id,
+                    branch_id: context.branch?.id || context.membership?.branch_id || null,
+                    membership_id: context.membership?.id || null,
+                    user_id: context.user.id,
+                    staff_code: actorCode,
+                    staff_name: actorName,
+                    job_title: context.membership?.job_title || role,
+                    shift_hours: shiftHours,
+                    started_at: startedIso,
+                    expected_end_at: expectedEndIso,
+                    status: "active"
+                })
+                .select("*")
+                .single();
+            if (!error && data) {
+                staffAttendanceTableSupported = true;
+                return mapStaffShiftRow(data);
+            }
+            if (error && isMissingStaffAttendanceTableError(error)) {
+                staffAttendanceTableSupported = false;
+            }
+        } catch (_ignored) {
+            // Optional migration 015
+        }
+        return null;
+    }
+
+    async function endStaffShift(shift) {
+        const context = await getContext();
+        const { actorName, actorCode, role } = getActorDisplay(context);
+        const shiftHours = normalizeShiftHoursValue(shift?.shiftHours ?? context.membership?.shiftHours);
+
+        if (role !== "owner") {
+            const hrsTextAr = window.GYM_STAFF_SHIFT_STORE ? window.GYM_STAFF_SHIFT_STORE.formatHoursLabel(shiftHours, true) : `${shiftHours} ساعة`;
+            const hrsTextEn = window.GYM_STAFF_SHIFT_STORE ? window.GYM_STAFF_SHIFT_STORE.formatHoursLabel(shiftHours, false) : `${shiftHours} hrs`;
+            await createStaffNotification(context, {
+                actionType: "staff_shift_end",
+                targetName: actorName,
+                titleAr: "إنهاء وردية عمل موظف",
+                titleEn: "Staff shift completed",
+                messageAr: `أنهى الموظف ${actorName} (${actorCode}) وردية العمل بنجاح (${hrsTextAr}).`,
+                messageEn: `Staff ${actorName} (${actorCode}) completed their work shift (${hrsTextEn}).`
+            });
+        }
+
+        if (staffAttendanceTableSupported === false) return null;
+        try {
+            const endedIso = shift?.endedAt || new Date().toISOString();
+            let query = context.client
+                .from("staff_attendance")
+                .update({ status: "completed", ended_at: endedIso })
+                .eq("gym_id", context.gym.id)
+                .eq("user_id", context.user.id)
+                .eq("status", "active");
+            if (shift?.dbId) {
+                query = query.eq("id", shift.dbId);
+            }
+            const { data, error } = await query.select("*");
+            if (!error) {
+                staffAttendanceTableSupported = true;
+                return Array.isArray(data) && data[0] ? mapStaffShiftRow(data[0]) : null;
+            }
+            if (isMissingStaffAttendanceTableError(error)) {
+                staffAttendanceTableSupported = false;
+            }
+        } catch (_ignored) {
+            // Optional migration 015
+        }
+        return null;
+    }
+
+    const methods = { getContext, loadMembers, loadGymMemberships, addStaffMember, updateStaffMembership, removeStaffMembership, createBranch, updateBranch, addMember, addLead, updateGym, updateMember, deleteMember, loadOperationalData, loadNotifications, markNotificationRead, markAllNotificationsRead, checkIn, checkOut, isAttendanceActive, addPayment, addExpense, addWithdrawal, savePlan, sellSubscription, recordExistingSubscriptionPayment, deleteCurrentGymAccount, updateSubscriptionStatus, loadPtPackages, savePtPackage, loadMemberPtPackages, buyMemberPtPackage, loadActivePtSessions, startMemberPtSession, completeMemberPtSession, loadPtSessionsLog, loadStaffAttendance, startStaffShift, endStaffShift, formatDate };
     const trackedMethods = {};
     Object.entries(methods).forEach(([name, method]) => {
         if (name === "formatDate" || name === "isAttendanceActive") {

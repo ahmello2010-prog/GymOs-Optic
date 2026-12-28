@@ -63,12 +63,14 @@
     }
 
     // Static lightweight role definitions (avoids allocating full workspace just for sidebar/role checks)
+    const DEMO_STAFF_STORAGE_KEY = "gymos_demo_staff_list_v1";
     const STATIC_DEMO_STAFF = [
         {
             id: "OWN-01",
             name: "Ahmed Tarek",
             role: "Owner",
             roleKey: "owner",
+            shiftHours: 8,
             access: [
                 "Members",
                 "Subscriptions",
@@ -92,6 +94,7 @@
             name: "Mariam",
             role: "Receptionist",
             roleKey: "reception",
+            shiftHours: 8,
             password: "demo",
             access: ["Members", "Subscriptions", "Payments", "Check-in", "Renewals"],
             sensitiveActions: [],
@@ -103,6 +106,7 @@
             name: "Youssef",
             role: "Receptionist",
             roleKey: "reception",
+            shiftHours: 8,
             password: "demo",
             access: ["Leads", "Subscriptions", "Renewals"],
             sensitiveActions: [],
@@ -114,6 +118,7 @@
             name: "Dina",
             role: "Accountant",
             roleKey: "accountant",
+            shiftHours: 8,
             password: "demo",
             access: ["Payments", "Reports", "Expenses", "Withdrawals", "Salaries"],
             sensitiveActions: [],
@@ -125,6 +130,7 @@
             name: "Hany",
             role: "Trainer",
             roleKey: "trainer",
+            shiftHours: 8,
             password: "demo",
             commissionRate: 40,
             access: ["My classes", "Members", "Check-in"],
@@ -133,6 +139,32 @@
             status: "Active"
         }
     ];
+
+    function getStoredDemoStaffList() {
+        try {
+            const raw = sessionStorage.getItem(DEMO_STAFF_STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed) && parsed.length) return parsed;
+            }
+        } catch (_err) {
+            // Ignore
+        }
+        return null;
+    }
+
+    function saveStoredDemoStaffList(list) {
+        try {
+            if (Array.isArray(list) && list.length) {
+                sessionStorage.setItem(DEMO_STAFF_STORAGE_KEY, JSON.stringify(list));
+            } else {
+                sessionStorage.removeItem(DEMO_STAFF_STORAGE_KEY);
+            }
+        } catch (_err) {
+            // Ignore
+        }
+        cachedStaticRolesMap = null;
+    }
 
     let memoryStore = null;
     let memorySettings = {
@@ -220,11 +252,14 @@
         const minutesAgoTime = (mins) =>
             new Date(Date.now() - mins * 60000).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
-        const staff = STATIC_DEMO_STAFF.map((s) => ({
+        const storedStaff = getStoredDemoStaffList();
+        const staffSource = storedStaff || STATIC_DEMO_STAFF;
+        const staff = staffSource.map((s) => ({
             ...s,
             name: s.id === "OWN-01" ? account.managerName || s.name : s.name,
-            access: s.access.slice(),
-            sensitiveActions: s.sensitiveActions.slice()
+            shiftHours: Number(s.shiftHours) > 0 ? Number(s.shiftHours) : 8,
+            access: Array.isArray(s.access) ? s.access.slice() : [],
+            sensitiveActions: Array.isArray(s.sensitiveActions) ? s.sensitiveActions.slice() : []
         }));
 
         const plans = [
@@ -948,6 +983,7 @@
                 title: `${st.id} · ${st.role}`,
                 avatar: initials || "O",
                 roleKey,
+                shiftHours: Number(st.shiftHours) > 0 ? Number(st.shiftHours) : 8,
                 commissionRate: st.commissionRate,
                 access: Array.isArray(st.access) ? st.access.slice() : [],
                 sensitiveActions: Array.isArray(st.sensitiveActions) ? st.sensitiveActions.slice() : [],
@@ -962,6 +998,10 @@
         const ws = getActiveWorkspace();
         if (ws && Array.isArray(ws.staff) && ws.staff.length) {
             return buildRolesMap(ws.staff);
+        }
+        const storedStaff = getStoredDemoStaffList();
+        if (storedStaff && storedStaff.length) {
+            return buildRolesMap(storedStaff);
         }
         if (!cachedStaticRolesMap) {
             cachedStaticRolesMap = buildRolesMap(STATIC_DEMO_STAFF);
@@ -1045,8 +1085,10 @@
     function authenticateDemoStaff(staffId, _password) {
         const rawId = String(staffId || "").trim().toUpperCase() || "ST-01";
         const normalizedId = rawId === "REC-01" ? "ST-01" : rawId;
+        const staffPool = getStoredDemoStaffList() || STATIC_DEMO_STAFF;
         const match =
-            STATIC_DEMO_STAFF.find((s) => s.id === rawId || s.id === normalizedId) ||
+            staffPool.find((s) => String(s.id || "").toUpperCase() === rawId || String(s.id || "").toUpperCase() === normalizedId) ||
+            staffPool.find((s) => s.id !== "OWN-01") ||
             STATIC_DEMO_STAFF[1];
         try {
             sessionStorage.setItem(MODE_SESSION_KEY, "demo");
@@ -1115,9 +1157,10 @@
 
     function deleteActiveAccount() {
         memoryStore = createEmptyStore();
-        ["gymos_demo_user_role", "gymos_demo_settings_data", "gymos_demo_gym_settings_data", "gymos_demo_twofa_enabled", "gymos_demo_twofa_phone", DEMO_STORE_KEY].forEach((key) => {
+        ["gymos_demo_user_role", "gymos_demo_settings_data", "gymos_demo_gym_settings_data", "gymos_demo_twofa_enabled", "gymos_demo_twofa_phone", "gymos_demo_staff_shifts_v1", DEMO_STORE_KEY].forEach((key) => {
             try { localStorage.removeItem(key); } catch (_err) { /* Ignore */ }
         });
+        try { sessionStorage.removeItem(DEMO_STAFF_STORAGE_KEY); } catch (_err) { /* Ignore */ }
         return true;
     }
 
@@ -1476,6 +1519,14 @@
         startDemoLoadingFlow,
         propagateDemoLinks,
         getEmptyRowHtml,
+        getStoredDemoStaffList,
+        saveStoredDemoStaffList,
+        getStaticDemoStaff: () =>
+            STATIC_DEMO_STAFF.map((st) => ({
+                ...st,
+                access: Array.isArray(st.access) ? st.access.slice() : [],
+                sensitiveActions: Array.isArray(st.sensitiveActions) ? st.sensitiveActions.slice() : []
+            })),
         pushDemoNotification,
         getDemoNotifications,
         markDemoNotificationRead,
