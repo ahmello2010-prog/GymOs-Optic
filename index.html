@@ -24,7 +24,7 @@
         <header class="top-nav">
             <div class="top-nav__container">
                 <a href="#main-page" class="top-nav__logo">
-                    <video class="brand-motion" src="assets/gymos-logo-animated-alpha.webm" autoplay muted playsinline disablepictureinpicture preload="metadata" aria-label="Optic GymOS"></video>
+                    <video class="brand-motion" src="assets/gymos-logo-animated-alpha.webm" autoplay loop muted playsinline disablepictureinpicture preload="metadata" aria-label="Optic GymOS"></video>
                 </a>
                 <nav id="primaryNav" class="top-nav__links" aria-label="Primary navigation">
                     <span id="demoNavBadge" class="top-nav__demo-badge" style="display: none" data-no-translate="true">
@@ -225,7 +225,7 @@
                 <div class="site-footer__top">
                     <div class="site-footer__brand">
                         <a href="#main-page" class="site-footer__logo" aria-label="Optic GymOS home">
-                            <video id="footerBrandVideo" class="brand-motion" src="assets/gymos-logo-animated-alpha.webm" muted playsinline disablepictureinpicture preload="none" aria-label="Optic GymOS"></video>
+                            <video id="footerBrandVideo" class="brand-motion" src="assets/gymos-logo-animated-alpha.webm" loop muted playsinline disablepictureinpicture preload="none" aria-label="Optic GymOS"></video>
                         </a>
                         <p class="site-footer__tagline">
                             One unified workspace for front-desk check-ins, memberships, payments, and multi-branch gym
@@ -430,6 +430,8 @@
                         }
                     }, { rootMargin: "200px 0px" });
                     fObs.observe(footerVideo);
+                } else if (footerVideo) {
+                    footerVideo.play().catch(() => {});
                 }
             })();
         </script>

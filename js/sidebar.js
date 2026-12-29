@@ -170,7 +170,7 @@ function renderSidebar() {
     const existingBrandVideo = sidebarEl.querySelector(".brand > video.brand-logo");
     const brandMediaHtml = existingBrandVideo
         ? `<span id="gymos-brand-slot"></span>`
-        : `<video class="brand-logo brand-motion" src="../assets/gymos-logo-animated-alpha.webm" autoplay muted playsinline disablepictureinpicture preload="metadata" aria-label="Optic GymOS"></video>`;
+        : `<video class="brand-logo brand-motion" src="../assets/gymos-logo-animated-alpha.webm" autoplay loop muted playsinline disablepictureinpicture preload="metadata" aria-label="Optic GymOS"></video>`;
 
     sidebarEl.innerHTML = `
     <div>
