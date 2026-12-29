@@ -194,7 +194,32 @@
                                 <th>Paid On</th>
                             </tr>
                         </thead>
-                        <tbody id="exp-salaries-body"></tbody>
+                        <tbody id="exp-salaries-body">
+                            <tr data-status="Paid">
+                                <td><strong data-no-translate="true">Omar Tarek</strong></td>
+                                <td>Trainer</td>
+                                <td data-no-translate="true">Nov 2026</td>
+                                <td><strong>4,500 EGP</strong></td>
+                                <td><span class="badge badge-green">Paid</span></td>
+                                <td data-no-translate="true">28 Nov</td>
+                            </tr>
+                            <tr data-status="Paid">
+                                <td><strong data-no-translate="true">Sample Staff B</strong></td>
+                                <td>Reception</td>
+                                <td data-no-translate="true">Nov 2026</td>
+                                <td><strong>3,500 EGP</strong></td>
+                                <td><span class="badge badge-green">Paid</span></td>
+                                <td data-no-translate="true">28 Nov</td>
+                            </tr>
+                            <tr data-status="Pending">
+                                <td><strong data-no-translate="true">Sample Staff C</strong></td>
+                                <td>Trainer</td>
+                                <td data-no-translate="true">Nov 2026</td>
+                                <td><strong>4,000 EGP</strong></td>
+                                <td><span class="badge badge-yellow">Pending</span></td>
+                                <td data-no-translate="true">—</td>
+                            </tr>
+                        </tbody>
                     </table>
                 </div>
             </div>
@@ -278,17 +303,14 @@
 
             function renderDemoExpensesPage() {
                 if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return;
-                const ws = window.GYM_DEMO.getActiveWorkspace();
-                if (!ws) {
-                    window.location.href = "../signup.html?mode=demo";
-                    return;
-                }
+                const ws = window.GYM_DEMO.ensureRichDemoWorkspace();
+                if (!ws) return;
                 const esc = window.GYM_DEMO.escapeHtml;
                 const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
                 const expenses = Array.isArray(ws.expenses) ? ws.expenses : [];
                 salaryRows = Array.isArray(ws.salaries) ? ws.salaries : [];
 
-                const salariesTotal = salaryRows.reduce((s, r) => s + parseExpAmt(r.amount), 0);
+                const salariesTotal = salaryRows.reduce((s, r) => s + parseExpAmt(r.net ?? r.amount), 0);
                 const equipTotal = expenses
                     .filter((e) => e.category === "Equipment")
                     .reduce((s, e) => s + parseExpAmt(e.amount), 0);
@@ -319,7 +341,7 @@
                                   (ex) => `<tr>
                                       <td data-no-translate="true">${esc(ex.date)}</td>
                                       <td>${esc(ex.category)}</td>
-                                      <td data-no-translate="true">${esc(ex.description)}</td>
+                                      <td data-no-translate="true">${esc(ex.description || ex.note || "—")}</td>
                                       <td><strong>${parseExpAmt(ex.amount).toLocaleString()} EGP</strong></td>
                                       <td>${esc(ex.method || "Cash")}</td>
                                   </tr>`
@@ -376,6 +398,7 @@
                 btn.classList.add("active");
                 currentExpensePeriod = period || "this_month";
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    if (!window.__gymDemoDirty) return;
                     renderDemoExpensesPage();
                 } else {
                     renderLiveExpensesView();
@@ -401,6 +424,8 @@
                 const dateStr = String(document.getElementById("new-exp-date").value || "").trim();
 
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    window.__gymDemoDirty = true;
+                    window.GYM_DEMO.ensureRichDemoWorkspace();
                     window.GYM_DEMO.updateActiveWorkspace((ws) => {
                         ws.expenses.unshift({
                             date: dateStr,
@@ -446,18 +471,23 @@
                 }
                 const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
                 tbody.innerHTML = list
-                    .map(
-                        (s) => `
+                    .map((s) => {
+                        const staffLabel = s.staff || s.staffName || "—";
+                        const periodLabel = s.period || s.date || "—";
+                        const amtVal = parseExpAmt(s.net ?? s.amount);
+                        const amtText = `${amtVal.toLocaleString()} EGP`;
+                        const paidLabel = s.paidOn || s.date || "—";
+                        return `
           <tr>
-            <td><strong data-no-translate="true">${esc(s.staff)}</strong></td>
-            <td>${esc(s.role)}</td>
-            <td data-no-translate="true">${esc(s.period)}</td>
-            <td><strong>${esc(s.amount)}</strong></td>
-            <td>${renderStatusBadge(s.status)}</td>
-            <td data-no-translate="true">${esc(s.paidOn)}</td>
+            <td><strong data-no-translate="true">${esc(staffLabel)}</strong></td>
+            <td>${esc(s.role || "—")}</td>
+            <td data-no-translate="true">${esc(periodLabel)}</td>
+            <td><strong>${esc(amtText)}</strong></td>
+            <td>${renderStatusBadge(s.status || "Paid")}</td>
+            <td data-no-translate="true">${esc(paidLabel)}</td>
           </tr>
-        `
-                    )
+        `;
+                    })
                     .join("");
             }
 
@@ -465,6 +495,12 @@
                 currentSalaryFilter = status;
                 btn.parentElement.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
                 btn.classList.add("active");
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && !window.__gymDemoDirty) {
+                    document.querySelectorAll("#exp-salaries-body tr[data-status]").forEach((tr) => {
+                        tr.style.display = status === "all" || tr.dataset.status === status ? "" : "none";
+                    });
+                    return;
+                }
                 renderSalaries();
             }
 
@@ -472,18 +508,28 @@
                 e.preventDefault();
                 const isLive = !(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
                 const paidOn = isLive ? localDateIsoExp() : window.GYM_DEMO.formatShortDate();
+                const staffName = document.getElementById("rec-sal-staff").value.trim();
+                const role = document.getElementById("rec-sal-role").value.trim();
+                const period = document.getElementById("rec-sal-period").value.trim();
+                const amtNum = Number(document.getElementById("rec-sal-amount").value || 0);
                 const entry = {
-                    staff: document.getElementById("rec-sal-staff").value.trim(),
-                    role: document.getElementById("rec-sal-role").value.trim(),
-                    period: document.getElementById("rec-sal-period").value.trim(),
-                    amount: `${Number(document.getElementById("rec-sal-amount").value).toLocaleString()} EGP`,
+                    id: "SAL-" + Date.now(),
+                    staff: staffName,
+                    staffName,
+                    role,
+                    period,
+                    date: paidOn,
+                    base: amtNum,
+                    bonus: 0,
+                    net: amtNum,
+                    amount: `${amtNum.toLocaleString()} EGP`,
                     status: "Paid",
                     paidOn
                 };
-                if (!isLive) {
+                if (isLive) {
                     try {
                         const isoDate = /^\d{4}-\d{2}-\d{2}$/.test(paidOn) ? paidOn : localDateIsoExp();
-                        await window.GYMOS_LIVE_DATA.addExpense({ category: "Salary", description: "", staffName: entry.staff, staffRole: entry.role, periodLabel: entry.period, amount: parseExpAmt(entry.amount), spentOn: isoDate, method: "cash" });
+                        await window.GYMOS_LIVE_DATA.addExpense({ category: "Salary", description: "", staffName: entry.staff, staffRole: entry.role, periodLabel: entry.period, amount: amtNum, spentOn: isoDate, method: "cash" });
                         await loadLiveExpenses();
                     } catch (error) {
                         console.error("Could not save salary record.", error);
@@ -491,7 +537,10 @@
                         return;
                     }
                 } else {
+                    window.__gymDemoDirty = true;
+                    window.GYM_DEMO.ensureRichDemoWorkspace();
                     window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                        ws.salaries = Array.isArray(ws.salaries) ? ws.salaries : [];
                         ws.salaries.unshift(entry);
                     });
                     renderDemoExpensesPage();
@@ -536,20 +585,33 @@
             }
 
             document.addEventListener("DOMContentLoaded", () => {
-                renderDemoExpensesPage();
-                if (!(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
-                    salaryRows = [];
-                    const dateInput = document.getElementById("new-exp-date");
-                    if (dateInput) dateInput.value = localDateIsoExp();
-                    const periodInput = document.getElementById("rec-sal-period");
-                    if (periodInput) periodInput.value = new Date().toLocaleDateString(window.GYM_I18N?.getLanguage() === "ar" ? "ar-EG" : "en-GB", { month: "short", year: "numeric" });
-                    loadLiveExpenses();
+                const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
+                const dateInput = document.getElementById("new-exp-date");
+                if (dateInput) dateInput.value = localDateIsoExp();
+                const periodInput = document.getElementById("rec-sal-period");
+                if (periodInput) {
+                    periodInput.value = new Date().toLocaleDateString(window.GYM_I18N?.getLanguage() === "ar" ? "ar-EG" : "en-GB", { month: "short", year: "numeric" });
                 }
+                if (isDemo) {
+                    if (window.__gymDemoDirty) {
+                        renderDemoExpensesPage();
+                        renderSalaries();
+                    }
+                    return;
+                }
+                salaryRows = [];
+                loadLiveExpenses();
                 renderSalaries();
             });
             document.addEventListener("gym:languagechange", () => {
-                if (window.GYM_DEMO?.isDemoMode()) renderDemoExpensesPage();
-                else loadLiveExpenses();
+                if (window.GYM_DEMO?.isDemoMode()) {
+                    if (window.__gymDemoDirty) {
+                        renderDemoExpensesPage();
+                        renderSalaries();
+                    }
+                    return;
+                }
+                loadLiveExpenses();
                 renderSalaries();
             });
         </script>

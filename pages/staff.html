@@ -229,12 +229,102 @@
                                 <th>Name</th>
                                 <th>Job Title</th>
                                 <th>Can Access</th>
+                                <th id="st-shift-hours-th" data-no-translate="true">Shift Hours</th>
                                 <th>Status</th>
                                 <th></th>
                             </tr>
                         </thead>
                         <tbody id="staff-table-body">
-                            <!-- يتم تعبئة الصفوف عبر الجافاسكريبت -->
+                            <tr>
+                                <td><strong data-no-translate="true">OWN-01</strong></td>
+                                <td>
+                                    <div style="display:flex; align-items:center; gap:10px;">
+                                        <div style="width:32px; height:32px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;" data-no-translate="true">A</div>
+                                        <strong data-no-translate="true">Ahmed</strong>
+                                    </div>
+                                </td>
+                                <td data-no-translate="true">Owner</td>
+                                <td style="font-size:13px; color:var(--text-muted);" data-no-translate="true"><div>Everything</div></td>
+                                <td data-no-translate="true">—</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;"></td>
+                            </tr>
+                            <tr>
+                                <td><strong data-no-translate="true">ST-01</strong></td>
+                                <td>
+                                    <div style="display:flex; align-items:center; gap:10px;">
+                                        <div style="width:32px; height:32px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;" data-no-translate="true">M</div>
+                                        <strong data-no-translate="true">Mariam</strong>
+                                    </div>
+                                </td>
+                                <td data-no-translate="true">Receptionist</td>
+                                <td style="font-size:13px; color:var(--text-muted);" data-no-translate="true"><div>Dashboard, Members, Subscriptions, Payments, Check-in, Renewals</div></td>
+                                <td data-no-translate="true">8 hrs</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;">
+                                    <div style="display:inline-flex; align-items:center; gap:12px;">
+                                        <a href="#" onclick="openStaffEditor('edit', 1); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;" data-no-translate="true">Edit access</a>
+                                        <a href="#" onclick="openDeleteStaffModal(1); return false;" style="color:var(--red-text); font-weight:600; font-size:12.5px; text-decoration:none;" data-no-translate="true">Remove</a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong data-no-translate="true">ST-02</strong></td>
+                                <td>
+                                    <div style="display:flex; align-items:center; gap:10px;">
+                                        <div style="width:32px; height:32px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;" data-no-translate="true">O</div>
+                                        <strong data-no-translate="true">Omar</strong>
+                                    </div>
+                                </td>
+                                <td data-no-translate="true">Sales &amp; Front Desk</td>
+                                <td style="font-size:13px; color:var(--text-muted);" data-no-translate="true"><div>Dashboard, Members, Subscriptions, Renewals, Check-in</div></td>
+                                <td data-no-translate="true">8 hrs</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;">
+                                    <div style="display:inline-flex; align-items:center; gap:12px;">
+                                        <a href="#" onclick="openStaffEditor('edit', 2); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;" data-no-translate="true">Edit access</a>
+                                        <a href="#" onclick="openDeleteStaffModal(2); return false;" style="color:var(--red-text); font-weight:600; font-size:12.5px; text-decoration:none;" data-no-translate="true">Remove</a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong data-no-translate="true">ST-04</strong></td>
+                                <td>
+                                    <div style="display:flex; align-items:center; gap:10px;">
+                                        <div style="width:32px; height:32px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;" data-no-translate="true">D</div>
+                                        <strong data-no-translate="true">Dina</strong>
+                                    </div>
+                                </td>
+                                <td data-no-translate="true">Accountant</td>
+                                <td style="font-size:13px; color:var(--text-muted);" data-no-translate="true"><div>Dashboard, Reports, Expenses, Withdrawals, Salaries</div></td>
+                                <td data-no-translate="true">8 hrs</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;">
+                                    <div style="display:inline-flex; align-items:center; gap:12px;">
+                                        <a href="#" onclick="openStaffEditor('edit', 3); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;" data-no-translate="true">Edit access</a>
+                                        <a href="#" onclick="openDeleteStaffModal(3); return false;" style="color:var(--red-text); font-weight:600; font-size:12.5px; text-decoration:none;" data-no-translate="true">Remove</a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong data-no-translate="true">ST-05</strong></td>
+                                <td>
+                                    <div style="display:flex; align-items:center; gap:10px;">
+                                        <div style="width:32px; height:32px; border-radius:50%; background:var(--bg-subtle); color:var(--sidebar-bg); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px;" data-no-translate="true">H</div>
+                                        <strong data-no-translate="true">Hany</strong>
+                                    </div>
+                                </td>
+                                <td data-no-translate="true">Trainer<div style="font-size:11px; color:var(--primary-btn); font-weight:600; margin-top:2px;">PT 40%</div></td>
+                                <td style="font-size:13px; color:var(--text-muted);" data-no-translate="true"><div>Dashboard, My classes, Members, Check-in</div></td>
+                                <td data-no-translate="true">8 hrs</td>
+                                <td><span class="badge badge-green">Active</span></td>
+                                <td style="text-align:right;">
+                                    <div style="display:inline-flex; align-items:center; gap:12px;">
+                                        <a href="#" onclick="openStaffEditor('edit', 4); return false;" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;" data-no-translate="true">Edit access</a>
+                                        <a href="#" onclick="openDeleteStaffModal(4); return false;" style="color:var(--red-text); font-weight:600; font-size:12.5px; text-decoration:none;" data-no-translate="true">Remove</a>
+                                    </div>
+                                </td>
+                            </tr>
                         </tbody>
                     </table>
                 </div>
@@ -285,13 +375,13 @@
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="st-title">Job Title</label>
-                            <input type="text" id="st-title" class="form-control" value="Receptionist" data-no-translate="true" />
+                            <input type="text" id="st-title" class="form-control" value="Receptionist" data-no-translate="true" oninput="syncTrainerCommissionField()" />
                         </div>
                         <div class="quick-titles">
                             <span class="title-pill active" onclick="applyPreset(this, 'Receptionist')"
                                 >Receptionist</span
                             >
-                            <span class="title-pill" onclick="applyPreset(this, 'Trainer')">Trainer</span>
+                            <span class="title-pill" id="pill-preset-trainer" onclick="applyPreset(this, 'Trainer')">Trainer</span>
                             <span class="title-pill" onclick="applyPreset(this, 'Accountant')">Accountant</span>
                             <span class="title-pill" onclick="applyPreset(this, 'Cleaner')">Cleaner</span>
                             <span class="title-pill" onclick="applyPreset(this, 'Manager')">Manager</span>
@@ -353,6 +443,32 @@
                                 <option value="suspended">Suspended</option>
                             </select>
                         </div>
+                        <div class="form-group" id="st-commission-group" style="display: none">
+                            <label class="form-label" for="st-commission-input" id="st-commission-label">PT Commission (%)</label>
+                            <input
+                                type="number"
+                                id="st-commission-input"
+                                class="form-control"
+                                min="0"
+                                max="100"
+                                step="1"
+                                value="40"
+                                data-no-translate="true" />
+                            <small class="staff-form-hint" id="st-commission-hint" data-no-translate="true"></small>
+                        </div>
+                        <div class="form-group" id="st-shift-hours-group">
+                            <label class="form-label" for="st-shift-hours-input" id="st-shift-hours-label">Daily Shift Hours</label>
+                            <input
+                                type="number"
+                                id="st-shift-hours-input"
+                                class="form-control"
+                                min="0.01"
+                                max="24"
+                                step="any"
+                                value="8"
+                                data-no-translate="true" />
+                            <small class="staff-form-hint" id="st-shift-hours-hint" data-no-translate="true"></small>
+                        </div>
                         <div id="st-edit-meta" style="margin-bottom: 14px">
                             <div class="form-group" style="margin-bottom: 10px">
                                 <label class="form-label">Last Sign-In</label>
@@ -403,7 +519,7 @@
                                 <span style="font-size: 11px; color: var(--text-muted); font-weight: 600">START FROM</span>
                                 <span class="title-pill" onclick="applyStartPreset('Blank')">Blank</span>
                                 <span class="title-pill" onclick="applyStartPreset('Front desk')">Front desk</span>
-                                <span class="title-pill" onclick="applyStartPreset('Trainer')">Trainer</span>
+                                <span class="title-pill" id="start-preset-trainer" onclick="applyStartPreset('Trainer')">Trainer</span>
                                 <span class="title-pill" onclick="applyStartPreset('Finance')">Finance</span>
                             </div>
                         </div>
@@ -639,6 +755,7 @@
             }
 
             function persistStaffList() {
+                window.__gymDemoDirty = true;
                 if (window.GYM_STAFF_STORE) {
                     window.GYM_STAFF_STORE.saveStaffList(staffList);
                 }
@@ -663,11 +780,43 @@
                 return rawRole;
             }
 
+            let staffShiftTickerId = null;
+
+            function syncStaffShiftTimersInTable() {
+                const badges = document.querySelectorAll("#staff-table-body [data-staff-shift-end]");
+                if (!badges.length || !window.GYM_STAFF_SHIFT_STORE) {
+                    if (staffShiftTickerId) {
+                        clearInterval(staffShiftTickerId);
+                        staffShiftTickerId = null;
+                    }
+                    return;
+                }
+                const isAr = isArabicUI();
+                const nowMs = Date.now();
+                badges.forEach((el) => {
+                    const endsAtMs = Number(el.getAttribute("data-staff-shift-end") || 0);
+                    const remainingMs = endsAtMs - nowMs;
+                    if (remainingMs > 0) {
+                        const timerStr = window.GYM_STAFF_SHIFT_STORE.formatCountdown(remainingMs);
+                        el.textContent = isAr ? `في العمل · ${timerStr}` : `On shift · ${timerStr}`;
+                    } else {
+                        el.textContent = isAr ? "انتهت الساعات · بانتظار الإنهاء" : "Time up · Ready to end";
+                        el.className = "badge badge-yellow";
+                    }
+                });
+            }
+
             function renderStaffTable() {
                 const tbody = document.getElementById("staff-table-body");
                 if (!tbody) return;
                 const esc = window.GYM_DEMO ? window.GYM_DEMO.escapeHtml : (v) => String(v || "");
                 const isAr = isArabicUI();
+                const shiftTh = document.getElementById("st-shift-hours-th");
+                if (shiftTh) {
+                    shiftTh.textContent = isAr ? "ساعات العمل" : "Shift Hours";
+                }
+                const shiftStore = window.GYM_STAFF_SHIFT_STORE || null;
+
                 tbody.innerHTML = staffList
                     .map((st, idx) => {
                         const initials = window.GYM_I18N ? window.GYM_I18N.getInitials(st.name) : st.name.charAt(0);
@@ -682,6 +831,28 @@
                         const branchBadge = liveStaffMode && st.branchName
                             ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">${esc(st.branchName)}</div>`
                             : "";
+                        const isTrainerRow = String(st.roleKey || "").toLowerCase() === "trainer" || /train|coach/i.test(String(st.role || ""));
+                        const ptCommissionBadge =
+                            isTrainerRow && (!window.GYM_MODULE_SETTINGS || window.GYM_MODULE_SETTINGS.isTrainersEnabled())
+                                ? `<div style="font-size:11px; color:var(--primary-btn); font-weight:600; margin-top:2px;">PT ${Number(st.commissionRate != null ? st.commissionRate : 40)}%</div>`
+                                : "";
+                        let shiftCellHtml = `<span style="color:var(--text-muted);">—</span>`;
+                        if (!isOwnerRow) {
+                            const hoursVal = shiftStore ? shiftStore.normalizeShiftHours(st.shiftHours) : (Number(st.shiftHours) || 8);
+                            const hoursLabel = shiftStore ? shiftStore.formatHoursLabel(hoursVal, isAr) : `${hoursVal} hrs`;
+                            const activeShift = shiftStore ? shiftStore.getActiveShift(st.id) : null;
+                            let liveStatusHtml = "";
+                            if (activeShift) {
+                                const remainingMs = Number(activeShift.endsAtMs || 0) - Date.now();
+                                if (remainingMs > 0) {
+                                    const countdown = shiftStore.formatCountdown(remainingMs);
+                                    liveStatusHtml = `<div style="margin-top:4px;"><span class="badge badge-green" style="font-variant-numeric:tabular-nums;" data-staff-shift-end="${Number(activeShift.endsAtMs || 0)}">${isAr ? `في العمل · ${countdown}` : `On shift · ${countdown}`}</span></div>`;
+                                } else {
+                                    liveStatusHtml = `<div style="margin-top:4px;"><span class="badge badge-yellow" data-staff-shift-end="${Number(activeShift.endsAtMs || 0)}">${isAr ? "انتهت الساعات · بانتظار الإنهاء" : "Time up · Ready to end"}</span></div>`;
+                                }
+                            }
+                            shiftCellHtml = `<div><strong>${esc(hoursLabel)}</strong></div>${liveStatusHtml}`;
+                        }
                         const actionLinks = isOwnerRow
                             ? ""
                             : `<div style="display:inline-flex; align-items:center; gap:12px;">
@@ -697,14 +868,24 @@
                 <strong data-no-translate="true">${esc(st.name)}</strong>
               </div>
             </td>
-            <td data-no-translate="true">${esc(formatStaffRoleLabel(st.role, isAr))}</td>
+            <td data-no-translate="true">${esc(formatStaffRoleLabel(st.role, isAr))}${ptCommissionBadge}</td>
             <td style="font-size:13px; color:var(--text-muted);" data-no-translate="true"><div>${esc(permsLabel)}</div>${branchBadge}</td>
+            <td style="font-size:13px;" data-no-translate="true">${shiftCellHtml}</td>
             <td>${renderStatusBadge(st.status || "Active")}</td>
             <td style="text-align:right;">${actionLinks}</td>
           </tr>
         `;
                     })
                     .join("");
+
+                if (document.querySelector("#staff-table-body [data-staff-shift-end]")) {
+                    if (!staffShiftTickerId) {
+                        staffShiftTickerId = setInterval(syncStaffShiftTimersInTable, 1000);
+                    }
+                } else if (staffShiftTickerId) {
+                    clearInterval(staffShiftTickerId);
+                    staffShiftTickerId = null;
+                }
             }
 
             function syncEditorStaticCopy() {
@@ -720,6 +901,16 @@
                 if (toggleBtn && passInput) {
                     const isHidden = passInput.type === "password";
                     toggleBtn.textContent = isAr ? (isHidden ? "إظهار" : "إخفاء") : isHidden ? "Show" : "Hide";
+                }
+                const shiftLabel = document.getElementById("st-shift-hours-label");
+                const shiftHint = document.getElementById("st-shift-hours-hint");
+                if (shiftLabel) {
+                    shiftLabel.textContent = isAr ? "عدد ساعات العمل اليومية" : "Daily Shift Hours";
+                }
+                if (shiftHint) {
+                    shiftHint.textContent = isAr
+                        ? "يظهر للموظف زر «بدء العمل» ويعد تنازليًا بالساعات والدقائق والثواني وفق هذه المدة (مثلاً: 8 ساعات)."
+                        : "Staff see a Start Work button counting down HH:MM:SS for this duration before turning into End Work.";
                 }
             }
 
@@ -745,6 +936,39 @@
                     passHint.textContent = isAr
                         ? "اكتب كلمة المرور الجديدة ثم اضغط «حفظ الصلاحيات» لتحديثها فورًا."
                         : "Enter the new password above, then click Save access to apply it.";
+                }
+            }
+
+            function isTrainerTitle(val) {
+                const lower = String(val || "").trim().toLowerCase();
+                return lower.includes("train") || lower.includes("coach") || lower.includes("مدرب");
+            }
+
+            function syncTrainerCommissionField() {
+                const trainersEnabled = !window.GYM_MODULE_SETTINGS || window.GYM_MODULE_SETTINGS.isTrainersEnabled();
+                const pillTrainer = document.getElementById("pill-preset-trainer");
+                const startTrainer = document.getElementById("start-preset-trainer");
+                if (pillTrainer) pillTrainer.style.display = trainersEnabled ? "" : "none";
+                if (startTrainer) startTrainer.style.display = trainersEnabled ? "" : "none";
+
+                ["My classes", "Classes & trainers"].forEach((pageName) => {
+                    const chk = document.querySelector(`.perm-check[data-page="${pageName}"]`);
+                    const row = chk ? chk.closest(".toggle-row") : null;
+                    if (row) row.style.display = trainersEnabled || (chk && chk.checked) ? "" : "none";
+                });
+
+                const commGroup = document.getElementById("st-commission-group");
+                const commLabel = document.getElementById("st-commission-label");
+                const commHint = document.getElementById("st-commission-hint");
+                const titleVal = document.getElementById("st-title")?.value || "";
+                const showCommission = trainersEnabled && isTrainerTitle(titleVal);
+                if (commGroup) commGroup.style.display = showCommission ? "block" : "none";
+                const isAr = isArabicUI();
+                if (commLabel) commLabel.textContent = isAr ? "نسبة عمولة جلسات PT (%)" : "PT Commission (%)";
+                if (commHint) {
+                    commHint.textContent = isAr
+                        ? "تُحدد عمولات الباقات من صفحة الاشتراكات (باقات المدربين). يقتصر وصول المدرب في ملف العضو على استعراض التدريب وشراء باقة PT فقط دون تعديل بيانات العضو أو اشتراك الجيم."
+                        : "PT package commissions are configured in Subscriptions → PT Packages. Trainers can only view training status and sell PT packages without editing member profiles or gym memberships.";
                 }
             }
 
@@ -918,7 +1142,18 @@
                 document.querySelectorAll(".perm-check, .sensitive-check").forEach((chk) => {
                     chk.disabled = false;
                 });
+                const defaultComm = window.GYM_MODULE_SETTINGS ? window.GYM_MODULE_SETTINGS.getDefaultPtCommission() : 40;
+                const commInput = document.getElementById("st-commission-input");
+                if (commInput) {
+                    commInput.value = isEdit && staffList[idx].commissionRate != null ? staffList[idx].commissionRate : defaultComm;
+                }
+                const shiftHoursInput = document.getElementById("st-shift-hours-input");
+                if (shiftHoursInput) {
+                    const rawHours = isEdit && staffList[idx].shiftHours != null ? Number(staffList[idx].shiftHours) : 8;
+                    shiftHoursInput.value = Number.isFinite(rawHours) && rawHours > 0 ? rawHours : 8;
+                }
                 syncEditorStaticCopy();
+                syncTrainerCommissionField();
                 handleStaffIdInputChange();
                 updateLivePreview();
                 switchView("view-staff-editor");
@@ -953,6 +1188,7 @@
                 document.querySelectorAll(".sensitive-check").forEach((chk) => {
                     chk.checked = allowedSensitive.includes(chk.getAttribute("data-action"));
                 });
+                syncTrainerCommissionField();
                 updateLivePreview();
             }
 
@@ -1054,6 +1290,21 @@
                     .querySelectorAll(".sensitive-check:checked")
                     .forEach((chk) => selectedSensitiveActions.push(chk.getAttribute("data-action")));
 
+                const shiftHoursInputEl = document.getElementById("st-shift-hours-input");
+                const rawShiftHours = Number(shiftHoursInputEl?.value);
+                if (!Number.isFinite(rawShiftHours) || rawShiftHours <= 0 || rawShiftHours > 24) {
+                    showStaffFormError(
+                        isAr
+                            ? "يرجى إدخال عدد ساعات عمل يومية صحيح (بين 0.01 و 24 ساعة)."
+                            : "Please enter valid daily shift hours (between 0.01 and 24 hours)."
+                    );
+                    if (shiftHoursInputEl) shiftHoursInputEl.focus();
+                    return null;
+                }
+                const shiftHours = window.GYM_STAFF_SHIFT_STORE
+                    ? window.GYM_STAFF_SHIFT_STORE.normalizeShiftHours(rawShiftHours)
+                    : Math.min(24, Math.max(0.01, Math.round(rawShiftHours * 100) / 100));
+
                 if (liveStaffMode) {
                     if (!nameVal) {
                         showStaffFormError(isAr ? "يرجى إدخال اسم الموظف." : "Please enter the staff member's full name.");
@@ -1067,6 +1318,7 @@
                             await window.GYMOS_LIVE_DATA.updateStaffMembership(existingStaff.membershipId, {
                                 name: nameVal,
                                 jobTitle: roleVal,
+                                shiftHours,
                                 permissions: selectedAccess,
                                 sensitiveActions: selectedSensitiveActions,
                                 branchId,
@@ -1081,8 +1333,8 @@
                                 const esc = window.GYM_DEMO?.escapeHtml || ((v) => String(v || ""));
                                 banner.style.display = "block";
                                 banner.innerHTML = isAr
-                                    ? `<strong>تم حفظ صلاحيات (${esc(nameVal)}) في قاعدة البيانات تلقائيًا.</strong>`
-                                    : `<strong>Saved permissions for (${esc(nameVal)}) to the database.</strong>`;
+                                    ? `<strong>تم حفظ صلاحيات وساعات عمل (${esc(nameVal)}) في قاعدة البيانات تلقائيًا.</strong>`
+                                    : `<strong>Saved permissions and shift hours for (${esc(nameVal)}) to the database.</strong>`;
                             }
                             switchView("view-staff-list");
                             return existingStaff;
@@ -1101,6 +1353,7 @@
                                 email: emailVal,
                                 password: passVal,
                                 jobTitle: roleVal,
+                                shiftHours,
                                 permissions: selectedAccess,
                                 sensitiveActions: selectedSensitiveActions,
                                 branchId
@@ -1176,15 +1429,23 @@
                 const roleLower = roleVal.toLowerCase();
                 const roleKey = roleLower.includes("account")
                     ? "accountant"
-                    : roleLower.includes("train") || roleLower.includes("coach")
+                    : roleLower.includes("train") || roleLower.includes("coach") || roleLower.includes("مدرب")
                       ? "trainer"
                       : "reception";
+                const commRateInput = document.getElementById("st-commission-input");
+                const defaultComm = window.GYM_MODULE_SETTINGS ? window.GYM_MODULE_SETTINGS.getDefaultPtCommission() : 40;
+                const commissionRate =
+                    roleKey === "trainer" && commRateInput
+                        ? Math.max(0, Math.min(100, Number(commRateInput.value || defaultComm)))
+                        : existingStaff?.commissionRate;
 
                 const staffObj = {
                     id: idVal,
                     name: nameVal,
                     role: roleVal,
                     roleKey,
+                    shiftHours,
+                    commissionRate,
                     password: finalPassword,
                     access: selectedAccess,
                     sensitiveActions: selectedSensitiveActions,
@@ -1278,6 +1539,7 @@
                     switchView("view-staff-list");
                     return;
                 }
+                window.__gymDemoDirty = true;
                 if (window.GYM_STAFF_STORE) {
                     window.GYM_STAFF_STORE.deleteStaffById(idToDelete);
                     loadStaffList();
@@ -1292,7 +1554,12 @@
             }
 
             async function reloadLiveStaffList() {
-                const { context, memberships } = await window.GYMOS_LIVE_DATA.loadGymMemberships();
+                const [{ context, memberships }, shiftRes] = await Promise.all([
+                    window.GYMOS_LIVE_DATA.loadGymMemberships(),
+                    typeof window.GYMOS_LIVE_DATA.loadStaffAttendance === "function"
+                        ? window.GYMOS_LIVE_DATA.loadStaffAttendance().catch(() => ({ shifts: [] }))
+                        : Promise.resolve({ shifts: [] })
+                ]);
                 liveContext = context;
                 liveBranches = context.branches || [];
                 staffList = memberships.map((item) => ({
@@ -1302,6 +1569,7 @@
                     email: item.email || "",
                     dbRole: item.role,
                     role: item.role === "owner" ? "owner" : (item.jobTitle || item.job_title || item.role),
+                    shiftHours: Number(item.shiftHours ?? item.shift_hours ?? 8) || 8,
                     branchId: item.branch_id || "",
                     branchName: item.branch,
                     access: Array.isArray(item.permissions) ? item.permissions : [],
@@ -1309,35 +1577,46 @@
                     createdAt: item.created_at || "",
                     status: item.status === "suspended" ? "Suspended" : item.status === "invited" ? "Invited" : "Active"
                 }));
+                if (window.GYM_STAFF_SHIFT_STORE && typeof window.GYM_STAFF_SHIFT_STORE.syncStaffShiftFromDb === "function" && Array.isArray(shiftRes?.shifts)) {
+                    staffList.forEach((st) => {
+                        if (st.id && st.id !== "OWN-01") {
+                            window.GYM_STAFF_SHIFT_STORE.syncStaffShiftFromDb(st.id, shiftRes.shifts);
+                        }
+                    });
+                }
                 renderStaffTable();
             }
 
             document.addEventListener("DOMContentLoaded", () => {
-                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
-                    const ws = window.GYM_DEMO.getActiveWorkspace();
-                    if (!ws) {
-                        window.location.href = "../signup.html?mode=demo";
-                        return;
-                    }
-                }
                 liveStaffMode = !(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
                 if (liveStaffMode) {
                     const description = document.querySelector("#view-staff-list .page-header p");
-                    if (description) description.textContent = isArabicUI() ? "لا توجد صلاحيات ثابتة — حدّد صفحات وإجراءات كل موظف حسب رغبتك وسيتم حفظها تلقائيًا في قاعدة البيانات." : "There are no fixed roles. Customize any staff member's pages and actions and save automatically to the database.";
+                    if (description) description.textContent = isArabicUI() ? "لا توجد صلاحيات ثابتة — حدّد صفحات وإجراءات وساعات عمل كل موظف حسب رغبتك وسيتم حفظها تلقائيًا في قاعدة البيانات." : "There are no fixed roles. Customize any staff member's pages, actions, and shift hours and save automatically to the database.";
                     reloadLiveStaffList().catch((error) => {
                         console.error("Could not load real staff memberships.", error);
                         const body = document.getElementById("staff-table-body");
-                        if (body) body.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--red-text)">${isArabicUI() ? "تعذّر تحميل الحسابات. تأكد من تحديث قاعدة البيانات." : "Could not load accounts. Apply the database migration."}</td></tr>`;
+                        if (body) body.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--red-text)">${isArabicUI() ? "تعذّر تحميل الحسابات. تأكد من تحديث قاعدة البيانات." : "Could not load accounts. Apply the database migration."}</td></tr>`;
                     });
+                    syncTrainerCommissionField();
+                    renderStaffTable();
                 } else {
                     loadStaffList();
+                    syncTrainerCommissionField();
+                    renderStaffTable();
                 }
-                renderStaffTable();
                 syncEditorStaticCopy();
+            });
+            document.addEventListener("gym:staffshiftchanged", () => {
+                renderStaffTable();
+            });
+            document.addEventListener("gym:settingschanged", () => {
+                syncTrainerCommissionField();
+                if (liveStaffMode || window.__gymDemoDirty) renderStaffTable();
             });
             document.addEventListener("gym:languagechange", () => {
                 renderStaffTable();
                 syncEditorStaticCopy();
+                syncTrainerCommissionField();
                 if (document.getElementById("view-staff-editor").classList.contains("active")) {
                     handleStaffIdInputChange();
                     updateLivePreview();

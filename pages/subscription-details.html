@@ -84,8 +84,24 @@
                         onclick="openModal('modal-cancel-sub')">
                         Cancel subscription
                     </button>
-                    <a href="payments.html" class="btn btn-primary">Renew now</a>
+                    <a href="payments.html" id="btn-renew-now-sub" class="btn btn-primary">Renew now</a>
                 </div>
+            </div>
+
+            <div
+                id="sub-trainer-readonly-notice"
+                style="
+                    display: none;
+                    background: var(--blue-bg);
+                    color: var(--blue-text);
+                    padding: 10px 14px;
+                    border-radius: var(--radius-sm);
+                    font-size: 13px;
+                    font-weight: 600;
+                    margin-bottom: 16px;
+                "
+                data-no-translate="true">
+                وضع المدرب: عرض فقط — لا يُسمح للمدرب بتجميد أو إلغاء أو تعديل اشتراك الجيم الأساسي.
             </div>
 
             <!-- بطاقتا الخطة والحالة (صورة 2) -->
@@ -253,7 +269,43 @@
         <script src="../js/supabase-live-data.js"></script>
         <script>
             let liveSubscription = null;
+            let liveMembershipRole = "";
+            let demoMemberId = null;
+
+            function isSubscriptionTrainerMode() {
+                if (liveMembershipRole && liveMembershipRole.toLowerCase() === "trainer") return true;
+                return Boolean(window.GYM_STAFF_STORE && window.GYM_STAFF_STORE.isCurrentUserTrainer());
+            }
+
+            function applySubscriptionRoleRestrictions() {
+                const isTr = isSubscriptionTrainerMode();
+                const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                const notice = document.getElementById("sub-trainer-readonly-notice");
+                const btnFreeze = document.getElementById("btn-freeze-sub");
+                const btnCancel = document.getElementById("btn-cancel-sub");
+                const btnRenew = document.getElementById("btn-renew-now-sub");
+                const linkFreeze = document.getElementById("link-freeze-sub");
+                if (notice) {
+                    notice.style.display = isTr ? "block" : "none";
+                    notice.textContent = isAr
+                        ? "وضع المدرب: عرض فقط — لا يُسمح للمدرب بتجميد أو إلغاء أو تعديل اشتراك الجيم الأساسي."
+                        : "Trainer mode: View only — trainers cannot freeze, cancel, or modify core gym subscriptions.";
+                }
+                if (isTr) {
+                    if (btnFreeze) btnFreeze.style.display = "none";
+                    if (btnCancel) btnCancel.style.display = "none";
+                    if (btnRenew) btnRenew.style.display = "none";
+                    if (linkFreeze) linkFreeze.style.display = "none";
+                }
+            }
+
             async function applySubFreeze() {
+                if (isSubscriptionTrainerMode()) {
+                    const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                    alert(isAr ? "غير مسموح للمدرب بتجميد اشتراكات الجيم." : "Trainers cannot freeze gym subscriptions.");
+                    closeModal("modal-freeze-sub");
+                    return;
+                }
                 if (liveSubscription && !(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
                     const isAr = window.GYM_I18N?.getLanguage() === "ar";
                     const nextStatus = liveSubscription.status === "frozen" ? "active" : "frozen";
@@ -266,6 +318,21 @@
                     return;
                 }
                 const dateVal = document.getElementById("freeze-until-date").value;
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && demoMemberId) {
+                    window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                        const m = (ws.members || []).find((item) => item.id === demoMemberId);
+                        if (m) {
+                            const nextStatus = m.status === "Frozen" ? "Active" : "Frozen";
+                            m.status = nextStatus;
+                            if (Array.isArray(m.subscriptions) && m.subscriptions[0]) {
+                                m.subscriptions[0].status = nextStatus;
+                            }
+                        }
+                    });
+                    closeModal("modal-freeze-sub");
+                    await initializeSubscriptionDetails();
+                    return;
+                }
                 document.getElementById("sub-header-badge").innerHTML = renderStatusBadge("Frozen");
                 document.getElementById("sub-card-badge").innerHTML = renderStatusBadge("Frozen");
                 document.getElementById("sub-days-text").textContent = "Paused until " + dateVal + " (30 days kept).";
@@ -274,6 +341,12 @@
             }
 
             async function applySubCancel() {
+                if (isSubscriptionTrainerMode()) {
+                    const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
+                    alert(isAr ? "غير مسموح للمدرب بإلغاء اشتراكات الجيم." : "Trainers cannot cancel gym subscriptions.");
+                    closeModal("modal-cancel-sub");
+                    return;
+                }
                 if (liveSubscription && !(window.GYM_DEMO && window.GYM_DEMO.isDemoMode())) {
                     const isAr = window.GYM_I18N?.getLanguage() === "ar";
                     try {
@@ -283,6 +356,17 @@
                         alert(error?.message || (isAr ? "تعذّر إلغاء هذا الاشتراك." : "Could not cancel this subscription."));
                     }
                     return;
+                }
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && demoMemberId) {
+                    window.GYM_DEMO.updateActiveWorkspace((ws) => {
+                        const m = (ws.members || []).find((item) => item.id === demoMemberId);
+                        if (m) {
+                            m.status = "Expired";
+                            if (Array.isArray(m.subscriptions) && m.subscriptions[0]) {
+                                m.subscriptions[0].status = "Cancelled";
+                            }
+                        }
+                    });
                 }
                 document.getElementById("sub-header-badge").innerHTML = renderStatusBadge("Expired");
                 document.getElementById("sub-card-badge").innerHTML =
@@ -306,6 +390,7 @@
                     const member = memberResult.members.find((item) => item.dbId === liveSubscription.member_id);
                     const plan = operations.plans.find((item) => item.id === liveSubscription.plan_id);
                     const context = operations.context;
+                    liveMembershipRole = context?.membership?.role || "";
                     const header = main.querySelector(".page-header");
                     const text = liveSubscription.status.charAt(0).toUpperCase() + liveSubscription.status.slice(1);
                     if (header?.querySelector("p")) header.querySelector("p").textContent = `${member?.name || "—"} · ${member?.id || "—"} · ${liveSubscription.id}`;
@@ -368,6 +453,7 @@
                         freezeConfirmBtn.setAttribute("data-no-translate", "true");
                         freezeConfirmBtn.textContent = isFrozen ? (isAr ? "تأكيد إلغاء التجميد" : "Unfreeze subscription") : (isAr ? "تجميد الاشتراك" : "Freeze subscription");
                     }
+                    applySubscriptionRoleRestrictions();
                 } catch (error) {
                     console.error("Could not load live subscription details.", error);
                     const main = document.querySelector("main.main-content");
@@ -380,11 +466,9 @@
                     await loadLiveSubscriptionDetails();
                     return;
                 }
-                const ws = window.GYM_DEMO.getActiveWorkspace();
-                if (!ws) {
-                    window.location.href = "../signup.html?mode=demo";
-                    return;
-                }
+                applySubscriptionRoleRestrictions();
+                const ws = window.GYM_DEMO.ensureRichDemoWorkspace();
+                if (!ws) return;
                 const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
                 const params = new URLSearchParams(window.location.search);
                 const memberId = params.get("id");
@@ -418,6 +502,7 @@
                     return;
                 }
 
+                demoMemberId = member.id;
                 const esc = window.GYM_DEMO.escapeHtml;
                 const latestSub = member.subscriptions[0];
                 const headerP = document.querySelector(".page-header p");
@@ -427,6 +512,15 @@
                 }
                 document.getElementById("sub-header-badge").innerHTML = renderStatusBadge(member.status);
                 document.getElementById("sub-card-badge").innerHTML = renderStatusBadge(member.status);
+                const daysText = document.getElementById("sub-days-text");
+                if (daysText) {
+                    daysText.setAttribute("data-no-translate", "true");
+                    daysText.textContent = member.status === "Frozen"
+                        ? (isAr ? "الاشتراك مجمّد" : "Subscription is frozen")
+                        : member.status === "Expired"
+                          ? (isAr ? "انتهى الاشتراك" : "Subscription ended")
+                          : (isAr ? "اشتراك نشط" : "Active subscription");
+                }
                 const planCard = document.querySelector(".details-grid > .card:first-child");
                 if (planCard) {
                     const h2 = planCard.querySelector("h2");
@@ -437,13 +531,15 @@
                     }
                     if (p) {
                         p.setAttribute("data-no-translate", "true");
-                        p.textContent = latestSub.amount || "";
+                        p.textContent =
+                            latestSub.amount ||
+                            (latestSub.price != null ? `${Number(latestSub.price).toLocaleString()} EGP` : "");
                     }
                     const rows = planCard.querySelectorAll(".meta-row strong");
                     if (rows.length >= 4) {
-                        rows[0].textContent = latestSub.started || window.GYM_DEMO.formatShortDate();
-                        rows[1].textContent = latestSub.ended || "—";
-                        rows[2].textContent = "Off";
+                        rows[0].textContent = latestSub.started || latestSub.startDate || window.GYM_DEMO.formatShortDate();
+                        rows[1].textContent = latestSub.ended || latestSub.endDate || "—";
+                        rows[2].textContent = latestSub.assignedTrainerName ? latestSub.assignedTrainerName : "Off";
                         rows[3].textContent = member.branch || "Branch 1";
                     }
                 }
@@ -454,19 +550,22 @@
                     );
                     payTbody.innerHTML = memberPayments.length
                         ? memberPayments
-                              .map(
-                                  (p) =>
-                                      `<tr><td data-no-translate="true">${esc(p.date)}</td><td>${esc(
-                                          p.plan
-                                      )}</td><td>${esc(p.method)}</td><td><strong>${esc(
-                                          p.amount
-                                      )}</strong></td><td>${renderStatusBadge(p.status || "Paid")}</td></tr>`
-                              )
+                              .map((p) => {
+                                  const amtLabel =
+                                      typeof p.amount === "number" ? `${p.amount.toLocaleString()} EGP` : p.amount;
+                                  return `<tr><td data-no-translate="true">${esc(p.date)}</td><td>${esc(
+                                      p.plan
+                                  )}</td><td>${esc(p.method)}</td><td><strong>${esc(
+                                      amtLabel
+                                  )}</strong></td><td>${renderStatusBadge(p.status || "Paid")}</td></tr>`;
+                              })
                               .join("")
                         : window.GYM_DEMO.getEmptyRowHtml(5, "No payment history yet.", "لا يوجد سجل مدفوعات بعد.");
                 }
+                applySubscriptionRoleRestrictions();
             }
             document.addEventListener("DOMContentLoaded", initializeSubscriptionDetails);
+            document.addEventListener("gym:membershiploaded", applySubscriptionRoleRestrictions);
             document.addEventListener("gym:languagechange", initializeSubscriptionDetails);
         </script>
     </body>

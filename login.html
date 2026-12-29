@@ -190,6 +190,47 @@
                 margin-top: 6px;
                 text-decoration: underline;
             }
+            .demo-quick-card {
+                display: none;
+                margin-top: 12px;
+                padding: 12px;
+                border-radius: var(--radius-sm);
+                border: 1px dashed rgba(201, 154, 46, 0.55);
+                background: rgba(235, 189, 75, 0.08);
+                text-align: start;
+            }
+            .demo-quick-title {
+                font-size: 12px;
+                font-weight: 700;
+                color: var(--text-dark);
+                margin-bottom: 4px;
+            }
+            .demo-quick-sub {
+                font-size: 11px;
+                color: var(--text-muted);
+                margin-bottom: 9px;
+                line-height: 1.45;
+            }
+            .demo-quick-grid {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 6px;
+            }
+            .demo-quick-btn {
+                padding: 7px 8px;
+                border-radius: 6px;
+                border: 1px solid var(--border-color);
+                background: var(--card-bg);
+                color: var(--text-dark);
+                font-size: 11.5px;
+                font-weight: 700;
+                cursor: pointer;
+                transition: border-color 0.15s, background 0.15s;
+            }
+            .demo-quick-btn:hover {
+                border-color: #c99a2e;
+                background: rgba(235, 189, 75, 0.14);
+            }
         </style>
     </head>
     <body class="login-page">
@@ -203,7 +244,7 @@
                     <span id="login-back-home-label">العودة إلى الصفحة الرئيسية</span>
                 </a>
             </div>
-            <video class="login-logo-image brand-motion" src="assets/gymos-logo-animated-alpha.webm" autoplay muted loop playsinline disablepictureinpicture preload="auto" aria-label="Optic GymOS"></video>
+            <video class="login-logo-image brand-motion" src="assets/gymos-logo-animated-alpha.webm" autoplay muted playsinline disablepictureinpicture preload="metadata" aria-label="Optic GymOS"></video>
 
             <div class="demo-banner" id="login-demo-banner" data-no-translate="true">
                 <span id="login-demo-banner-text">وضع الديمو (بيانات معزولة)</span>
@@ -242,6 +283,17 @@
                     </div>
                     <button type="submit" class="btn btn-primary w-100" data-loading-label-ar="جارٍ تسجيل الدخول..." data-loading-label-en="Signing in...">Sign in</button>
                 </form>
+
+                <div class="demo-quick-card" id="demo-quick-owner" data-no-translate="true">
+                    <div class="demo-quick-title" id="demo-quick-title">دخول تجريبي فوري بضغطة زر</div>
+                    <div class="demo-quick-sub" id="demo-quick-sub">في الوضع التجريبي يمكنك إدخال أي حساب وأي كلمة سر، أو اختيار أي دور للدخول مباشرة:</div>
+                    <div class="demo-quick-grid">
+                        <button type="button" class="demo-quick-btn" onclick="quickDemoEnter('OWN-01')">Owner · المالك</button>
+                        <button type="button" class="demo-quick-btn" onclick="quickDemoEnter('ST-01')">ST-01 · الاستقبال</button>
+                        <button type="button" class="demo-quick-btn" onclick="quickDemoEnter('ST-04')">ST-04 · المحاسب</button>
+                        <button type="button" class="demo-quick-btn" onclick="quickDemoEnter('ST-05')">ST-05 · المدرب</button>
+                    </div>
+                </div>
 
                 <div class="login-footer">
                     Reception and owner accounts use the same sign in.<br />
@@ -285,6 +337,17 @@
                     </div>
                     <button type="submit" class="btn btn-primary w-100" data-loading-label-ar="جارٍ تسجيل الدخول..." data-loading-label-en="Signing in...">Sign in</button>
                 </form>
+
+                <div class="demo-quick-card" id="demo-quick-staff" data-no-translate="true">
+                    <div class="demo-quick-title" id="demo-quick-staff-title">دخول سريع كموظف في وضع الديمو</div>
+                    <div class="demo-quick-sub" id="demo-quick-staff-sub">اكتب أي معرّف موظف وأي كلمة سر (أو اضغط مباشرة للدخول):</div>
+                    <div class="demo-quick-grid">
+                        <button type="button" class="demo-quick-btn" onclick="quickDemoEnter('ST-01')">ST-01 · Reception</button>
+                        <button type="button" class="demo-quick-btn" onclick="quickDemoEnter('ST-04')">ST-04 · Accountant</button>
+                        <button type="button" class="demo-quick-btn" onclick="quickDemoEnter('ST-05')">ST-05 · Trainer</button>
+                        <button type="button" class="demo-quick-btn" onclick="quickDemoEnter('OWN-01')">OWN-01 · Owner</button>
+                    </div>
+                </div>
 
                 <div class="login-footer">
                     Forgot password? Ask the gym owner to reset it.<br />
@@ -365,7 +428,7 @@
                     type="button"
                     class="btn-demo-mode"
                     data-no-translate="true"
-                    onclick="window.GYM_DEMO.startDemoLoadingFlow('index.html?mode=demo', 3800)">
+                    onclick="window.GYM_DEMO.startDemoLoadingFlow('pages/dashboard.html?mode=demo', 4000)">
                     Play on Demo Mode
                 </button>
             </div>
@@ -429,20 +492,70 @@
                     noAccountLabel.textContent = isAr ? "ليس لديك مساحة عمل بعد؟ " : "Don't have a workspace yet? ";
                 }
 
+                const emailInput = document.getElementById("email");
+                const emailPassInput = document.getElementById("email-pass");
+                const staffPassInput = document.getElementById("staff-pass");
+                const quickOwner = document.getElementById("demo-quick-owner");
+                const quickStaff = document.getElementById("demo-quick-staff");
+
                 if (isDemo) {
                     if (demoBanner) demoBanner.style.display = "flex";
                     if (demoBannerText) {
                         demoBannerText.textContent = isAr
-                            ? "وضع الديمو · بيانات معزولة وفارغة"
-                            : "Demo Mode · Isolated clean workspace";
+                            ? "وضع الديمو المحلي · ادخل بأي حساب وأي كلمة سر بدون قاعدة بيانات"
+                            : "Local Demo Mode · Enter with any account & password (no DB)";
                     }
                     if (exitDemoLink) exitDemoLink.textContent = isAr ? "إنهاء الديمو" : "Exit Demo";
                     if (demoLaunchWrap) demoLaunchWrap.style.display = "none";
-                    if (staffInput && staffInput.value === "REC-01") {
-                        staffInput.value = "";
-                        staffInput.placeholder = "ST-01";
+                    if (emailInput) {
+                        emailInput.type = "text";
+                        emailInput.removeAttribute("required");
+                        emailInput.placeholder = isAr ? "أي بريد أو اسم حساب (اختياري)" : "Any email or username (optional)";
+                    }
+                    if (emailPassInput) {
+                        emailPassInput.removeAttribute("required");
+                        emailPassInput.placeholder = isAr ? "أي كلمة مرور (اختياري)" : "Any password (optional)";
+                    }
+                    if (staffInput) {
+                        staffInput.removeAttribute("required");
+                        staffInput.placeholder = isAr ? "مثال: ST-01 أو أي معرّف" : "e.g. ST-01 or any ID";
+                        if (staffInput.value === "REC-01") staffInput.value = "ST-01";
+                    }
+                    if (staffPassInput) {
+                        staffPassInput.removeAttribute("required");
+                        staffPassInput.placeholder = isAr ? "أي كلمة مرور (اختياري)" : "Any password (optional)";
+                    }
+                    if (quickOwner) quickOwner.style.display = "block";
+                    if (quickStaff) quickStaff.style.display = "block";
+                    const qt = document.getElementById("demo-quick-title");
+                    const qs = document.getElementById("demo-quick-sub");
+                    const qst = document.getElementById("demo-quick-staff-title");
+                    const qss = document.getElementById("demo-quick-staff-sub");
+                    if (qt) qt.textContent = isAr ? "دخول تجريبي فوري بضغطة زر" : "1-Click Quick Demo Entry";
+                    if (qs) {
+                        qs.textContent = isAr
+                            ? "في الوضع التجريبي يمكنك الدخول بأي حساب وأي كلمة سر، أو الضغط مباشرة للدخول:"
+                            : "In Demo Mode you can enter any email & password, or pick a role directly:";
+                    }
+                    if (qst) qst.textContent = isAr ? "دخول سريع كموظف في وضع الديمو" : "Quick Staff Demo Entry";
+                    if (qss) {
+                        qss.textContent = isAr
+                            ? "اكتب أي معرّف موظف وأي كلمة سر، أو اختر دورًا للتجربة فورًا:"
+                            : "Enter any staff ID & password, or pick a role to try right away:";
                     }
                 }
+            }
+
+            function quickDemoEnter(roleId) {
+                if (!window.GYM_DEMO) return;
+                window.GYM_DEMO.enterDemoMode();
+                const id = String(roleId || "OWN-01").toUpperCase();
+                if (id === "OWN-01") {
+                    window.GYM_DEMO.authenticateDemoEmail("demo@opticgym.local", "demo");
+                } else {
+                    window.GYM_DEMO.authenticateDemoStaff(id, "demo");
+                }
+                window.location.href = "pages/dashboard.html?mode=demo";
             }
 
             async function handleLogin(event, loginType) {
@@ -455,48 +568,16 @@
 
                 if (isDemo) {
                     if (loginType === "staff") {
-                        const staffId = document.getElementById("staff-id").value.trim().toUpperCase();
+                        const staffId = document.getElementById("staff-id").value.trim().toUpperCase() || "ST-01";
                         const pass = document.getElementById("staff-pass").value;
-                        const res = window.GYM_DEMO.authenticateDemoStaff(staffId, pass);
-                        if (!res.ok) {
-                            let msg = "";
-                            if (res.errorCode === "no_accounts") {
-                                msg = isAr
-                                    ? "لا يوجد حساب جيم مسجّل في وضع الديمو بعد. أنشئ مساحة عملك أولًا من Sign up."
-                                    : "No demo gym account exists yet. Create your workspace from Sign up first.";
-                            } else if (res.errorCode === "wrong_password") {
-                                msg = isAr ? "كلمة المرور غير صحيحة." : "Incorrect password.";
-                            } else {
-                                msg = isAr
-                                    ? "معرّف الموظف غير موجود أو تم تعطيله وإزالته."
-                                    : "Staff ID was not found or has been disabled and removed.";
-                            }
-                            showLoginError("staff-login-error", msg);
-                            return;
-                        }
+                        window.GYM_DEMO.authenticateDemoStaff(staffId, pass);
                         window.location.href = "pages/dashboard.html?mode=demo";
                         return;
                     }
 
-                    const email = document.getElementById("email").value.trim();
+                    const email = document.getElementById("email").value.trim() || "demo@opticgym.local";
                     const pass = document.getElementById("email-pass").value;
-                    const res = window.GYM_DEMO.authenticateDemoEmail(email, pass);
-                    if (!res.ok) {
-                        let msg = "";
-                        if (res.errorCode === "no_accounts") {
-                            msg = isAr
-                                ? "لا توجد حسابات في وضع الديمو حتى الآن. انتقل إلى Sign up لإنشاء مساحة عمل الجيم."
-                                : "No Demo Mode accounts exist yet. Switch to Sign up to create your gym workspace.";
-                        } else if (res.errorCode === "wrong_password") {
-                            msg = isAr ? "كلمة المرور غير صحيحة." : "Incorrect password.";
-                        } else {
-                            msg = isAr
-                                ? "لم يتم العثور على حساب ديمو بهذا البريد الإلكتروني. يمكنك إنشاء حساب جديد من Sign up."
-                                : "No Demo Mode account found for this email. Create one via Sign up.";
-                        }
-                        showLoginError("email-login-error", msg);
-                        return;
-                    }
+                    window.GYM_DEMO.authenticateDemoEmail(email, pass);
                     window.location.href = "pages/dashboard.html?mode=demo";
                     return;
                 }
@@ -511,7 +592,20 @@
                     }
                     try {
                         const { data: staffEmail, error: rpcError } = await client.rpc("get_staff_email_by_code", { p_staff_code: staffId });
-                        if (rpcError || !staffEmail) {
+                        if (rpcError) {
+                            const rpcMsg = String(rpcError.message || "");
+                            const isMissingRpc = rpcError.code === "42883" || rpcError.code === "PGRST202" || /get_staff_email_by_code/i.test(rpcMsg);
+                            showLoginError(
+                                "staff-login-error",
+                                isMissingRpc
+                                    ? (isAr
+                                        ? "دالة تسجيل دخول الموظف بالمعرّف غير مفعّلة في Supabase بعد (ملف 007_staff_login_rpc.sql). شغّل الملف في SQL Editor أو سجّل الدخول بالبريد الإلكتروني للموظف."
+                                        : "Staff ID login RPC (007_staff_login_rpc.sql) is missing in Supabase. Run it in SQL Editor or sign in with the staff email.")
+                                    : (isAr ? "تعذّر التحقق من معرّف الموظف. حاول مرة أخرى." : "Could not verify Staff ID. Try again.")
+                            );
+                            return;
+                        }
+                        if (!staffEmail) {
                             showLoginError("staff-login-error", isAr ? "معرّف الموظف غير موجود أو غير نشط." : "Staff ID was not found or is inactive.");
                             return;
                         }

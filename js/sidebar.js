@@ -2,10 +2,15 @@
 let liveSidebarHydrated = false;
 let liveSidebarPromise = null;
 let liveRoleProfile = null;
+let isRenderingSidebar = false;
+let lastSidebarChromeArgs = null;
 
 function renderSidebar() {
+    if (isRenderingSidebar) return;
     const sidebarEl = document.getElementById("app-sidebar");
     if (!sidebarEl) return;
+    isRenderingSidebar = true;
+    try {
 
     const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
     if (window.GYM_STAFF_STORE && typeof window.GYM_STAFF_STORE.syncRoles === "function") {
@@ -72,6 +77,9 @@ function renderSidebar() {
     ];
 
     function canSeeNavItem(item) {
+        if (item.key === "nav.myclasses" && window.GYM_MODULE_SETTINGS && !window.GYM_MODULE_SETTINGS.isTrainersEnabled()) {
+            return false;
+        }
         if (item.fixed) return true;
         if (isOwner) {
             return item.roles === "all" || item.roles.includes("owner");
@@ -159,10 +167,15 @@ function renderSidebar() {
           }</a>`
         : "";
 
+    const existingBrandVideo = sidebarEl.querySelector(".brand > video.brand-logo");
+    const brandMediaHtml = existingBrandVideo
+        ? `<span id="gymos-brand-slot"></span>`
+        : `<video class="brand-logo brand-motion" src="../assets/gymos-logo-animated-alpha.webm" autoplay muted playsinline disablepictureinpicture preload="metadata" aria-label="Optic GymOS"></video>`;
+
     sidebarEl.innerHTML = `
     <div>
       <div class="brand">
-        <video class="brand-logo brand-motion" src="../assets/gymos-logo-animated-alpha.webm" autoplay muted loop playsinline disablepictureinpicture preload="auto" aria-label="Optic GymOS"></video>
+        ${brandMediaHtml}
         ${demoHeaderMarkup}
       </div>
       <ul class="nav-links">${linksMarkup}</ul>
@@ -183,12 +196,190 @@ function renderSidebar() {
     </div>
   `;
 
+    if (existingBrandVideo) {
+        const slot = sidebarEl.querySelector("#gymos-brand-slot");
+        if (slot) slot.replaceWith(existingBrandVideo);
+    }
+
     ensureSignOutDialog(isAr);
     if (isDemo || liveSidebarHydrated) {
         enforceStaffPageAccess(currentUser, isOwner, userAccess, currentPage, currentSearch, isAr, withMode, escapeHtml);
-        renderNotificationBell(currentUser, isOwner, isDemo, isAr, escapeHtml);
+        renderTopUtilityBar(currentUser, isOwner, isDemo, isAr, escapeHtml);
+    }
+    lastSidebarChromeArgs = [currentUser, currentPage, isAr, withMode, escapeHtml];
+    applyTrainerMobileChrome(currentUser, currentPage, isAr, withMode, escapeHtml);
+    } finally {
+        isRenderingSidebar = false;
     }
 }
+
+function toggleTrainerMobileDrawer(forceOpen) {
+    const next = typeof forceOpen === "boolean"
+        ? forceOpen
+        : !document.body.classList.contains("trainer-drawer-open");
+    document.body.classList.toggle("trainer-drawer-open", next);
+}
+
+function applyTrainerMobileChrome(currentUser, currentPage, isAr, withMode, escapeHtml) {
+    if (!document.body) return;
+    const isTrainerViewActive = Boolean(document.getElementById("view-trainer")?.classList.contains("active"));
+    const isTrainerRole =
+        currentUser?.roleKey === "trainer" ||
+        (typeof window.GYM_STAFF_STORE?.isCurrentUserTrainer === "function" && window.GYM_STAFF_STORE.isCurrentUserTrainer());
+    const enableMobileTrainer = Boolean(isTrainerViewActive || isTrainerRole);
+
+    document.body.classList.toggle("is-trainer-mobile", enableMobileTrainer);
+
+    const existingTop = document.getElementById("trainer-mobile-topbar");
+    const existingBottom = document.getElementById("trainer-mobile-bottom-nav");
+    const existingBackdrop = document.getElementById("trainer-mobile-backdrop");
+
+    if (!enableMobileTrainer) {
+        document.body.classList.remove("trainer-drawer-open");
+        if (existingTop) existingTop.remove();
+        if (existingBottom) existingBottom.remove();
+        if (existingBackdrop) existingBackdrop.remove();
+        return;
+    }
+
+    if (!document.querySelector('meta[name="viewport"]')) {
+        const vp = document.createElement("meta");
+        vp.name = "viewport";
+        vp.content = "width=device-width, initial-scale=1.0, viewport-fit=cover";
+        document.head.appendChild(vp);
+    }
+
+    // Backdrop for drawer
+    let backdrop = existingBackdrop;
+    if (!backdrop) {
+        backdrop = document.createElement("div");
+        backdrop.id = "trainer-mobile-backdrop";
+        backdrop.className = "trainer-mobile-backdrop";
+        backdrop.addEventListener("click", () => toggleTrainerMobileDrawer(false));
+        document.body.appendChild(backdrop);
+    }
+
+    // Close drawer automatically when a link inside sidebar is tapped
+    const sidebarEl = document.getElementById("app-sidebar");
+    if (sidebarEl) {
+        sidebarEl.querySelectorAll("a").forEach((link) => {
+            link.addEventListener("click", () => toggleTrainerMobileDrawer(false));
+        });
+    }
+
+    // Compact Mobile Top App Bar (non-sticky so viewport stays open)
+    const mainEl = document.querySelector("main.main-content");
+    if (mainEl) {
+        let topbar = existingTop;
+        if (!topbar) {
+            topbar = document.createElement("header");
+            topbar.id = "trainer-mobile-topbar";
+            topbar.className = "trainer-mobile-topbar";
+            topbar.setAttribute("data-no-translate", "true");
+            mainEl.prepend(topbar);
+        }
+        const trainerName = escapeHtml(currentUser?.name || (isAr ? "المدرب" : "Trainer"));
+        const subText = escapeHtml(
+            currentPage === "member-profile.html"
+                ? (isAr ? "ملف العضو · باقات PT" : "Member · PT Packages")
+                : currentPage === "members.html"
+                  ? (isAr ? "قائمة الأعضاء" : "Members Directory")
+                  : (isAr ? "بوابة المدرب الشخصية" : "Personal Trainer Portal")
+        );
+        const topActionHtml = currentPage !== "dashboard.html"
+            ? `<a href="${withMode("dashboard.html")}" class="trainer-mobile-top-action">${isAr ? "الرئيسية" : "Home"}</a>`
+            : `<a href="${withMode("checkin.html")}" class="trainer-mobile-top-action">${isAr ? "الحضور" : "Check-in"}</a>`;
+
+        topbar.innerHTML = `
+            <button type="button" class="trainer-mobile-menu-btn" onclick="toggleTrainerMobileDrawer()" aria-label="${isAr ? "فتح القائمة" : "Open menu"}">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+            <div class="trainer-mobile-top-title">
+                <strong>${trainerName}</strong>
+                <span>${subText}</span>
+            </div>
+            ${topActionHtml}
+        `;
+    }
+
+    // Bottom Thumb Navigation Bar (Fixed at bottom thumb zone)
+    let bnav = existingBottom;
+    if (!bnav) {
+        bnav = document.createElement("nav");
+        bnav.id = "trainer-mobile-bottom-nav";
+        bnav.className = "trainer-mobile-bottom-nav";
+        bnav.setAttribute("data-no-translate", "true");
+        bnav.setAttribute("aria-label", isAr ? "تنقل المدرب" : "Trainer mobile navigation");
+        document.body.appendChild(bnav);
+    }
+
+    const isDash = currentPage === "dashboard.html";
+    const isMembers = currentPage === "members.html" || currentPage === "member-profile.html";
+    const qrActionHref = withMode("dashboard.html?openQr=1");
+
+    bnav.innerHTML = `
+        <a href="${withMode("dashboard.html")}" class="trainer-bnav-item ${isDash ? "is-active" : ""}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path>
+            </svg>
+            <span>${isAr ? "الرئيسية" : "Home"}</span>
+        </a>
+        <button type="button" class="trainer-bnav-item is-primary-scan" id="trainer-bnav-qr-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                <rect x="7" y="7" width="3" height="3"></rect>
+                <rect x="14" y="7" width="3" height="3"></rect>
+                <rect x="7" y="14" width="3" height="3"></rect>
+                <path d="M14 14h3v3h-3z"></path>
+            </svg>
+            <span>${isAr ? "مسح QR" : "Scan QR"}</span>
+        </button>
+        <a href="${withMode("members.html")}" class="trainer-bnav-item ${isMembers ? "is-active" : ""}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+            </svg>
+            <span>${isAr ? "الأعضاء" : "Members"}</span>
+        </a>
+        <button type="button" class="trainer-bnav-item" onclick="toggleTrainerMobileDrawer()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="7" x2="20" y2="7"></line>
+                <line x1="4" y1="12" x2="20" y2="12"></line>
+                <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+            <span>${isAr ? "المزيد" : "Menu"}</span>
+        </button>
+    `;
+
+    const scanBtn = document.getElementById("trainer-bnav-qr-btn");
+    if (scanBtn) {
+        scanBtn.addEventListener("click", () => {
+            toggleTrainerMobileDrawer(false);
+            if (isDash && typeof window.openTrainerQrModal === "function") {
+                window.openTrainerQrModal();
+            } else {
+                window.location.href = qrActionHref;
+            }
+        });
+    }
+}
+
+window.syncTrainerMobileChrome = function syncTrainerMobileChrome() {
+    if (Array.isArray(lastSidebarChromeArgs) && document.querySelector("#app-sidebar .nav-links")) {
+        applyTrainerMobileChrome(...lastSidebarChromeArgs);
+    } else {
+        renderSidebar();
+    }
+};
+window.toggleTrainerMobileDrawer = toggleTrainerMobileDrawer;
 
 let cachedNotificationsList = [];
 let bellOutsideClickBound = false;
@@ -444,14 +635,264 @@ async function refreshNotificationBell(isDemo, isAr, escapeHtml) {
     renderBellListContent(isAr, escapeHtml);
 }
 
-function renderNotificationBell(currentUser, isOwner, isDemo, isAr, escapeHtml) {
+let shiftBarTimerId = null;
+let currentShiftBarContext = null;
+
+function ensureShiftBarStyles() {
+    if (document.getElementById("gymos-shift-styles")) return;
+    const style = document.createElement("style");
+    style.id = "gymos-shift-styles";
+    style.textContent = `
+        .gymos-top-utility-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+            position: relative;
+            z-index: 40;
+        }
+        .gymos-top-utility-bar .gymos-bell-bar {
+            margin-bottom: 0;
+            margin-inline-start: auto;
+        }
+        .gymos-shift-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .gymos-shift-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 9px 16px;
+            border-radius: 999px;
+            border: 1px solid var(--primary-btn);
+            background: var(--primary-btn);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+            transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+        .gymos-shift-btn:hover:not(:disabled) {
+            transform: translateY(-1px);
+            background: var(--primary-hover);
+        }
+        .gymos-shift-btn:disabled {
+            opacity: 0.7;
+            cursor: wait;
+        }
+        .gymos-shift-btn.is-finish-ready {
+            background: #15803d;
+            border-color: #166534;
+            animation: gymosShiftPulse 1.8s infinite;
+        }
+        .gymos-shift-btn.is-finish-ready:hover:not(:disabled) {
+            background: #166534;
+        }
+        .gymos-shift-hours-chip {
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.18);
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .gymos-shift-countdown-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            border: 1px solid rgba(21, 128, 61, 0.35);
+            background: var(--card-bg);
+            color: var(--text-dark);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .gymos-shift-live-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #16a34a;
+            box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.18);
+            flex-shrink: 0;
+        }
+        .gymos-shift-label {
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .gymos-shift-timer-value {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-variant-numeric: tabular-nums;
+            font-size: 15px;
+            font-weight: 800;
+            color: #15803d;
+            letter-spacing: 0.6px;
+            direction: ltr;
+        }
+        @keyframes gymosShiftPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.35); }
+            50% { box-shadow: 0 0 0 8px rgba(21, 128, 61, 0); }
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+function stopShiftBarTimer() {
+    if (shiftBarTimerId) {
+        clearInterval(shiftBarTimerId);
+        shiftBarTimerId = null;
+    }
+}
+
+function updateStaffShiftBarUI() {
+    const shiftSlot = document.getElementById("gymos-shift-bar");
+    const ctx = currentShiftBarContext;
+    if (!shiftSlot || !ctx || !window.GYM_STAFF_SHIFT_STORE) {
+        stopShiftBarTimer();
+        return;
+    }
+
+    const { currentUser, isAr, escapeHtml } = ctx;
+    const store = window.GYM_STAFF_SHIFT_STORE;
+    const activeShift = store.getActiveShift(currentUser.id);
+    const configuredHours = store.normalizeShiftHours(currentUser.shiftHours);
+
+    if (!activeShift) {
+        stopShiftBarTimer();
+        const hoursChip = escapeHtml(store.formatHoursLabel(configuredHours, isAr));
+        shiftSlot.innerHTML = `
+            <button type="button" class="gymos-shift-btn is-idle" id="gymos-shift-action-btn" data-shift-action="start">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                </svg>
+                <span>${isAr ? "بدء العمل" : "Start Work"}</span>
+                <span class="gymos-shift-hours-chip">${hoursChip}</span>
+            </button>
+        `;
+        const startBtn = shiftSlot.querySelector("#gymos-shift-action-btn");
+        if (startBtn) {
+            startBtn.addEventListener("click", async () => {
+                startBtn.disabled = true;
+                try {
+                    await store.startShift(currentUser);
+                } finally {
+                    updateStaffShiftBarUI();
+                }
+            });
+        }
+        return;
+    }
+
+    const endsAtMs = Number(activeShift.endsAtMs || 0);
+    const remainingMs = endsAtMs - Date.now();
+
+    if (remainingMs > 0) {
+        const formatted = store.formatCountdown(remainingMs);
+        const existingTimerEl = shiftSlot.querySelector("#gymos-shift-timer-value");
+        if (existingTimerEl) {
+            if (existingTimerEl.textContent !== formatted) {
+                existingTimerEl.textContent = formatted;
+            }
+        } else {
+            shiftSlot.innerHTML = `
+                <div class="gymos-shift-countdown-pill" role="status" aria-live="polite" title="${escapeHtml(isAr ? "الوقت المتبقي في الوردية" : "Remaining shift time")}">
+                    <span class="gymos-shift-live-dot" aria-hidden="true"></span>
+                    <span class="gymos-shift-label">${isAr ? "المتبقي من العمل" : "Shift remaining"}</span>
+                    <span class="gymos-shift-timer-value" id="gymos-shift-timer-value">${formatted}</span>
+                </div>
+            `;
+        }
+        if (!shiftBarTimerId) {
+            shiftBarTimerId = setInterval(() => {
+                updateStaffShiftBarUI();
+            }, 1000);
+        }
+        return;
+    }
+
+    stopShiftBarTimer();
+    shiftSlot.innerHTML = `
+        <button type="button" class="gymos-shift-btn is-finish-ready" id="gymos-shift-action-btn" data-shift-action="end">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>${isAr ? "إنهاء العمل" : "End Work"}</span>
+            <span class="gymos-shift-hours-chip" dir="ltr">00:00:00</span>
+        </button>
+    `;
+    const endBtn = shiftSlot.querySelector("#gymos-shift-action-btn");
+    if (endBtn) {
+        endBtn.addEventListener("click", async () => {
+            endBtn.disabled = true;
+            try {
+                await store.endShift(currentUser.id, currentUser);
+            } finally {
+                updateStaffShiftBarUI();
+            }
+        });
+    }
+}
+
+function renderTopUtilityBar(currentUser, isOwner, isDemo, isAr, escapeHtml) {
     const mainEl = document.querySelector("main.main-content");
     if (!mainEl) return;
 
-    const existingBar = document.getElementById("gymos-bell-bar");
     const userAccess = Array.isArray(currentUser?.access) ? currentUser.access : [];
     const canSeeNotifications = isOwner || currentUser?.roleKey === "manager" || userAccess.includes("Staff & access");
-    if (!canSeeNotifications) {
+    const showShiftControl = Boolean(!isOwner && currentUser?.id && currentUser.id !== "OWN-01" && window.GYM_STAFF_SHIFT_STORE);
+
+    let utilityBar = document.getElementById("gymos-top-utility-bar");
+    if (!canSeeNotifications && !showShiftControl) {
+        stopShiftBarTimer();
+        currentShiftBarContext = null;
+        if (utilityBar) utilityBar.remove();
+        return;
+    }
+
+    ensureShiftBarStyles();
+    if (canSeeNotifications) ensureBellStyles();
+
+    if (!utilityBar) {
+        utilityBar = document.createElement("div");
+        utilityBar.id = "gymos-top-utility-bar";
+        utilityBar.className = "gymos-top-utility-bar";
+        utilityBar.setAttribute("data-no-translate", "true");
+        mainEl.prepend(utilityBar);
+    } else if (utilityBar.parentElement !== mainEl) {
+        mainEl.prepend(utilityBar);
+    }
+
+    let shiftSlot = document.getElementById("gymos-shift-bar");
+    if (showShiftControl) {
+        if (!shiftSlot) {
+            shiftSlot = document.createElement("div");
+            shiftSlot.id = "gymos-shift-bar";
+            shiftSlot.className = "gymos-shift-bar";
+            shiftSlot.setAttribute("data-no-translate", "true");
+            utilityBar.prepend(shiftSlot);
+        }
+        currentShiftBarContext = { currentUser, isDemo, isAr, escapeHtml };
+        updateStaffShiftBarUI();
+    } else {
+        stopShiftBarTimer();
+        currentShiftBarContext = null;
+        if (shiftSlot) shiftSlot.remove();
+    }
+
+    renderNotificationBell(utilityBar, canSeeNotifications, isDemo, isAr, escapeHtml);
+}
+
+function renderNotificationBell(containerEl, canSeeNotifications, isDemo, isAr, escapeHtml) {
+    const existingBar = document.getElementById("gymos-bell-bar");
+    if (!canSeeNotifications || !containerEl) {
         if (existingBar) existingBar.remove();
         return;
     }
@@ -482,7 +923,7 @@ function renderNotificationBell(currentUser, isOwner, isDemo, isAr, escapeHtml) 
                 </div>
             </div>
         `;
-        mainEl.prepend(bar);
+        containerEl.appendChild(bar);
 
         const bellBtn = bar.querySelector("#gymos-bell-btn");
         const popover = bar.querySelector("#gymos-bell-popover");
@@ -521,6 +962,9 @@ function renderNotificationBell(currentUser, isOwner, isDemo, isAr, escapeHtml) 
             });
         }
     } else {
+        if (bar.parentElement !== containerEl) {
+            containerEl.appendChild(bar);
+        }
         const popover = bar.querySelector("#gymos-bell-popover");
         if (popover) popover.setAttribute("dir", isAr ? "rtl" : "ltr");
     }
@@ -641,6 +1085,7 @@ async function hydrateLiveSidebar(forceRefresh = false) {
                 title: `${roleId} · ${displayJobTitle}`,
                 avatar: window.GYM_I18N?.getInitials(displayUserName) || "U",
                 roleKey: membership.role,
+                shiftHours: Number(membership.shiftHours ?? membership.shift_hours ?? 8) || 8,
                 access: resolvedAccess,
                 sensitiveActions: resolvedSensitiveActions
             };
@@ -648,6 +1093,21 @@ async function hydrateLiveSidebar(forceRefresh = false) {
                 MOCK_DATA.roles = MOCK_DATA.roles || {};
                 MOCK_DATA.roles[roleId] = liveRoleProfile;
                 try { localStorage.setItem("gym_user_role", roleId); } catch (_err) { /* storage may be disabled */ }
+            }
+            if (
+                membership.role !== "owner" &&
+                window.GYM_STAFF_SHIFT_STORE &&
+                typeof window.GYM_STAFF_SHIFT_STORE.syncStaffShiftFromDb === "function" &&
+                typeof window.GYMOS_LIVE_DATA.loadStaffAttendance === "function"
+            ) {
+                try {
+                    const shiftRes = await window.GYMOS_LIVE_DATA.loadStaffAttendance();
+                    if (shiftRes && Array.isArray(shiftRes.shifts)) {
+                        window.GYM_STAFF_SHIFT_STORE.syncStaffShiftFromDb(roleId, shiftRes.shifts);
+                    }
+                } catch (_ignored) {
+                    // Optional migration 015
+                }
             }
             liveSidebarHydrated = true;
             renderSidebar();
@@ -685,7 +1145,7 @@ async function hydrateLiveSidebar(forceRefresh = false) {
 
 function enforceStaffPageAccess(currentUser, isOwner, userAccess, currentPage, currentSearch, isAr, withMode, escapeHtml) {
     if (isOwner || !Array.isArray(userAccess)) return;
-    if (!currentPage || currentPage === "dashboard.html" || currentPage === "settings.html" || currentPage === "super-admin.html") {
+    if (!currentPage || currentPage === "dashboard.html" || currentPage === "settings.html") {
         return;
     }
 
@@ -742,11 +1202,24 @@ document.addEventListener("DOMContentLoaded", () => {
     hydrateLiveSidebar();
 });
 document.addEventListener("gym:languagechange", renderSidebar);
+document.addEventListener("gym:settingschanged", renderSidebar);
 document.addEventListener("gym:notificationsupdated", () => {
     const isDemo = Boolean(window.GYM_DEMO && window.GYM_DEMO.isDemoMode());
     const isAr = !window.GYM_I18N || window.GYM_I18N.getLanguage() === "ar";
     const escapeHtml = (val) => (window.GYM_DEMO ? window.GYM_DEMO.escapeHtml(val) : String(val ?? ""));
     if (document.getElementById("gymos-bell-bar")) {
         refreshNotificationBell(isDemo, isAr, escapeHtml);
+    }
+});
+document.addEventListener("gym:staffshiftchanged", () => {
+    if (currentShiftBarContext) {
+        updateStaffShiftBarUI();
+    }
+});
+window.addEventListener("storage", (e) => {
+    if (e.key && (e.key === "gymos_demo_staff_shifts_v1" || e.key.startsWith("gym_staff_shifts_state_v1"))) {
+        if (currentShiftBarContext) {
+            updateStaffShiftBarUI();
+        }
     }
 });

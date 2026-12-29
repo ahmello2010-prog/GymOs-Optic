@@ -1,9 +1,6 @@
 // Keep live pages hidden until authentication is verified and real workspace data is loaded.
 (function initializeLivePageGate() {
     if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
-        if (!window.GYM_DEMO.getActiveWorkspace()) {
-            window.location.replace("../signup.html?mode=demo");
-        }
         return;
     }
 
@@ -42,6 +39,9 @@
             node.textContent = "—";
         });
         document.querySelectorAll(".main-content table").forEach((table) => {
+            if (table.classList.contains("hours-table") || table.dataset.preserveStatic === "true") {
+                return;
+            }
             let body = table.tBodies[0];
             if (!body) body = table.createTBody();
             const columns = Math.max(1, table.querySelectorAll("thead th").length || 1);

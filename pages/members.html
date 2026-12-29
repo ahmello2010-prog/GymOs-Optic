@@ -8,6 +8,7 @@
         <script src="../js/i18n.js"></script>
         <script src="../js/ui-helpers.js"></script>
         <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <title>GymOS - Members & Leads</title>
         <link rel="stylesheet" href="../css/variables.css" />
         <link rel="stylesheet" href="../css/layout.css" />
@@ -47,6 +48,30 @@
                 font-weight: 700;
                 font-size: 13px;
                 flex-shrink: 0;
+            }
+            @media (max-width: 900px) {
+                body.is-trainer-mobile .stats-grid-4 {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: 10px;
+                    margin-bottom: 14px;
+                }
+                body.is-trainer-mobile .search-box {
+                    max-width: none;
+                    font-size: 16px;
+                    min-height: 44px;
+                }
+                body.is-trainer-mobile .tabs-bar {
+                    flex-wrap: nowrap;
+                    overflow-x: auto;
+                    -webkit-overflow-scrolling: touch;
+                }
+                body.is-trainer-mobile .tabs-bar .tab-btn {
+                    white-space: nowrap;
+                    flex-shrink: 0;
+                }
+                body.is-trainer-mobile .form-grid-2 {
+                    grid-template-columns: minmax(0, 1fr);
+                }
             }
         </style>
     </head>
@@ -274,7 +299,84 @@
                                 </tr>
                             </thead>
                             <tbody id="members-table-body">
-                                <!-- يتم تعبئة الصفوف تلقائياً من mock-data.js -->
+                                <tr data-status="Active" data-search="salma adel m-1088 0115 902 3345 pt 12 sessions + gym">
+                                    <td>
+                                        <div class="member-cell">
+                                            <div class="member-initials" data-no-translate="true">SA</div>
+                                            <div><strong data-no-translate="true">Salma Adel</strong><br /><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">M-1088</span></div>
+                                        </div>
+                                    </td>
+                                    <td data-no-translate="true">0115 902 3345</td>
+                                    <td>PT 12 Sessions + Gym</td>
+                                    <td><span class="badge badge-green">Active</span></td>
+                                    <td>Today</td>
+                                    <td style="text-align:right;"><a href="member-profile.html?id=M-1088&mode=demo" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Open profile</a></td>
+                                </tr>
+                                <tr data-status="Expiring soon" data-search="karim nabil m-1050 0102 887 1190 pt 8 sessions + gym">
+                                    <td>
+                                        <div class="member-cell">
+                                            <div class="member-initials" data-no-translate="true">KN</div>
+                                            <div><strong data-no-translate="true">Karim Nabil</strong><br /><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">M-1050</span></div>
+                                        </div>
+                                    </td>
+                                    <td data-no-translate="true">0102 887 1190</td>
+                                    <td>PT 8 Sessions + Gym</td>
+                                    <td><span class="badge badge-yellow">Expiring soon</span></td>
+                                    <td>Yesterday</td>
+                                    <td style="text-align:right;"><a href="member-profile.html?id=M-1050&mode=demo" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Open profile</a></td>
+                                </tr>
+                                <tr data-status="Active" data-search="menna samy m-1093 0109 663 2210 3-month plan">
+                                    <td>
+                                        <div class="member-cell">
+                                            <div class="member-initials" data-no-translate="true">MS</div>
+                                            <div><strong data-no-translate="true">Menna Samy</strong><br /><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">M-1093</span></div>
+                                        </div>
+                                    </td>
+                                    <td data-no-translate="true">0109 663 2210</td>
+                                    <td>3-Month Plan</td>
+                                    <td><span class="badge badge-green">Active</span></td>
+                                    <td>Yesterday</td>
+                                    <td style="text-align:right;"><a href="member-profile.html?id=M-1093&mode=demo" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Open profile</a></td>
+                                </tr>
+                                <tr data-status="Frozen" data-search="nour hassan m-0847 0100 334 5511 6-month plan">
+                                    <td>
+                                        <div class="member-cell">
+                                            <div class="member-initials" data-no-translate="true">NH</div>
+                                            <div><strong data-no-translate="true">Nour Hassan</strong><br /><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">M-0847</span></div>
+                                        </div>
+                                    </td>
+                                    <td data-no-translate="true">0100 334 5511</td>
+                                    <td>6-Month Plan</td>
+                                    <td><span class="badge badge-blue">Frozen</span></td>
+                                    <td>4 days ago</td>
+                                    <td style="text-align:right;"><a href="member-profile.html?id=M-0847&mode=demo" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Open profile</a></td>
+                                </tr>
+                                <tr data-status="Expired" data-search="omar tarek m-0412 0114 210 9876 standard plan">
+                                    <td>
+                                        <div class="member-cell">
+                                            <div class="member-initials" data-no-translate="true">OT</div>
+                                            <div><strong data-no-translate="true">Omar Tarek</strong><br /><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">M-0412</span></div>
+                                        </div>
+                                    </td>
+                                    <td data-no-translate="true">0114 210 9876</td>
+                                    <td>Standard Plan</td>
+                                    <td><span class="badge badge-red">Expired</span></td>
+                                    <td>2 weeks ago</td>
+                                    <td style="text-align:right;"><a href="member-profile.html?id=M-0412&mode=demo" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Open profile</a></td>
+                                </tr>
+                                <tr data-status="Expired" data-search="huda ali m-0619 0120 778 4412 standard plan">
+                                    <td>
+                                        <div class="member-cell">
+                                            <div class="member-initials" data-no-translate="true">HA</div>
+                                            <div><strong data-no-translate="true">Huda Ali</strong><br /><span style="font-size:12px; color:var(--text-muted);" data-no-translate="true">M-0619</span></div>
+                                        </div>
+                                    </td>
+                                    <td data-no-translate="true">0120 778 4412</td>
+                                    <td>Standard Plan</td>
+                                    <td><span class="badge badge-red">Expired</span></td>
+                                    <td>6 days ago</td>
+                                    <td style="text-align:right;"><a href="member-profile.html?id=M-0619&mode=demo" style="color:var(--primary-btn); font-weight:600; font-size:13px; text-decoration:none;">Open profile</a></td>
+                                </tr>
                             </tbody>
                         </table>
                         <p style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
@@ -640,7 +742,13 @@
                     <div class="form-grid-2">
                         <div class="form-group">
                             <label class="form-label">Interested In</label>
-                            <select id="lead-plan" class="form-control" data-no-translate="true"></select>
+                            <select id="lead-plan" class="form-control" data-no-translate="true">
+                                <option value="Standard Plan">Standard Plan</option>
+                                <option value="3-Month Plan">3-Month Plan</option>
+                                <option value="6-Month Plan">6-Month Plan</option>
+                                <option value="Yearly">Yearly</option>
+                                <option value="PT 12 Sessions + Gym">PT 12 Sessions + Gym</option>
+                            </select>
                         </div>
                         <div class="form-group">
                             <label class="form-label">Next Follow-up</label>
@@ -726,11 +834,8 @@
 
             function renderDemoMembersPage() {
                 if (!window.GYM_DEMO || !window.GYM_DEMO.isDemoMode()) return;
-                const ws = window.GYM_DEMO.getActiveWorkspace();
-                if (!ws) {
-                    window.location.href = "../signup.html?mode=demo";
-                    return;
-                }
+                const ws = window.GYM_DEMO.ensureRichDemoWorkspace();
+                if (!ws) return;
                 const esc = window.GYM_DEMO.escapeHtml;
                 const isAr = window.GYM_I18N && window.GYM_I18N.getLanguage() === "ar";
                 const members = Array.isArray(ws.members) ? ws.members : [];
@@ -855,8 +960,19 @@
             }
 
             function filterMembers() {
-                const query = document.getElementById("member-search").value.toLowerCase();
+                const query = document.getElementById("member-search").value.trim().toLowerCase();
                 const status = document.getElementById("status-filter").value;
+                if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode() && !window.__gymDemoDirty) {
+                    const rows = document.querySelectorAll("#members-table-body tr[data-status]");
+                    rows.forEach((tr) => {
+                        const rowStatus = tr.getAttribute("data-status") || "";
+                        const rowSearch = (tr.getAttribute("data-search") || tr.textContent || "").toLowerCase();
+                        const matchText = !query || rowSearch.includes(query);
+                        const matchStatus = status === "all" || rowStatus === status;
+                        tr.style.display = matchText && matchStatus ? "" : "none";
+                    });
+                    return;
+                }
                 const filtered = MOCK_DATA.members.filter((m) => {
                     const matchesText =
                         m.name.toLowerCase().includes(query) ||
@@ -1294,6 +1410,7 @@
                             photoDataUrl: photoSnapshot
                         });
                     }
+                    window.__gymDemoDirty = true;
                     MOCK_DATA.members.unshift(newMember);
                     window.GYM_DEMO.updateActiveWorkspace((ws) => {
                         ws.members.unshift(newMember);
@@ -1351,6 +1468,7 @@
                 };
 
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
+                    window.__gymDemoDirty = true;
                     window.GYM_DEMO.updateActiveWorkspace((ws) => {
                         ws.leads.unshift(lead);
                     });
@@ -1413,21 +1531,26 @@
                     }
                 });
                 syncNewMemberQrUi();
-                populateLeadPlanOptions();
                 if (window.GYM_DEMO && window.GYM_DEMO.isDemoMode()) {
-                    renderDemoMembersPage();
-                    renderMembersTable(MOCK_DATA.members);
+                    if (window.__gymDemoDirty) {
+                        renderDemoMembersPage();
+                        renderMembersTable(MOCK_DATA.members);
+                    }
                 } else {
+                    populateLeadPlanOptions();
                     loadLiveMembersPage();
                 }
             });
             document.addEventListener("gym:languagechange", () => {
                 syncNewMemberQrUi();
-                populateLeadPlanOptions();
                 if (window.GYM_DEMO?.isDemoMode()) {
-                    renderDemoMembersPage();
-                    renderMembersTable(MOCK_DATA.members);
+                    if (window.__gymDemoDirty) {
+                        populateLeadPlanOptions();
+                        renderDemoMembersPage();
+                        renderMembersTable(MOCK_DATA.members);
+                    }
                 } else {
+                    populateLeadPlanOptions();
                     loadLiveMembersPage();
                 }
             });

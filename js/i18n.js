@@ -61,14 +61,8 @@
         }
     };
 
-    function isPlatformAdminPage() {
-        return /\/(?:super-admin|admin-login)\.html$/i.test(window.location.pathname);
-    }
-
     function getLanguage() {
-        const rawKey = isPlatformAdminPage() ? "gym_admin_lang" : "gym_lang";
-        const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey(rawKey) : rawKey;
-        if (isPlatformAdminPage()) return localStorage.getItem(key) === "ar" ? "ar" : "en";
+        const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey("gym_lang") : "gym_lang";
         return localStorage.getItem(key) === "en" ? "en" : "ar";
     }
 
@@ -178,7 +172,6 @@
         // Common UI, titles, actions & navigation
         "GymOS - Sign In": "GymOS - تسجيل الدخول",
         "GymOS - Create Gym Workspace": "GymOS - إنشاء مساحة عمل الصالة",
-        "GymOS - Platform Admin Sign In": "GymOS - تسجيل دخول مدير المنصة",
         "GymOS - Dashboard": "GymOS - لوحة التحكم",
         "GymOS - Check-in": "GymOS - تسجيل الحضور",
         "GymOS - Attendance": "GymOS - الحضور",
@@ -192,7 +185,6 @@
         "GymOS - Staff & Access": "GymOS - الموظفون والصلاحيات",
         "GymOS - Subscriptions & Renewals": "GymOS - الاشتراكات والتجديدات",
         "GymOS - Subscription Details": "GymOS - تفاصيل الاشتراك",
-        "GymOS - Platform Admin": "GymOS - مدير المنصة",
         "Branch": "الفرع",
         "Branch 1": "الفرع 1",
         "Branch 2": "الفرع 2",
@@ -301,15 +293,10 @@
         "New members are added from the Members page too": "يمكن إضافة الأعضاء الجدد من صفحة الأعضاء أيضًا",
         "Your ID decides which screens you see.": "يحدد معرّفك الشاشات التي يمكنك رؤيتها.",
         "No ID yet? The owner creates one for you in Staff & access.": "ليس لديك معرّف بعد؟ سينشئه لك المالك من قسم الموظفين والصلاحيات.",
-        "Platform Administration Portal": "بوابة إدارة المنصة",
-        "Super Admin": "مدير المنصة",
-        "Platform Admin": "مدير المنصة",
         "Everyone who trains here, and people who asked about joining.": "كل من يتدرب هنا، ومن استفسروا عن الانضمام.",
         "Plans members can buy, and who is about to renew.": "الباقات المتاحة للأعضاء، ومن اقترب موعد تجديدهم.",
         "Profits, expenses, withdrawals and salaries. Only IDs with finance access see this page.": "الأرباح والمصروفات والمسحوبات والرواتب. لا تظهر هذه الصفحة إلا للمعرّفات التي تملك صلاحية الشؤون المالية.",
         "Every payment recorded at the desk, in the app or online. Only IDs with payments access see this page.": "كل دفعة مسجلة في الاستقبال أو التطبيق أو عبر الإنترنت. لا تظهر هذه الصفحة إلا للمعرّفات التي تملك صلاحية المدفوعات.",
-        "All gyms on the platform. Add a gym, suspend it, or open its details.": "كل الصالات على المنصة. أضف صالة أو أوقفها أو افتح تفاصيلها.",
-        "Gym plans on the platform. Renew, change or open a plan to see its details.": "باقات الصالات على المنصة. جدّد باقة أو عدّلها أو افتح تفاصيلها.",
         "There are no fixed roles. Add any staff member and choose exactly what their ID can see and do.": "لا توجد أدوار ثابتة. أضف أي موظف وحدد بدقة ما يمكن لمعرّفه رؤيته وتنفيذه.",
         "The owner adds a staff member (receptionist, trainer, accountant, cleaner, anyone) and gets a new ID.": "يضيف المالك موظفًا (للاستقبال أو التدريب أو المحاسبة أو النظافة أو غير ذلك) ويحصل الموظف على معرّف جديد.",
         "The owner adds a staff member (receptionist, trainer, accountant, cleaner, anyone) and sets their Staff ID and password.": "يضيف المالك موظفًا (استقبال أو مدرب أو محاسب أو عامل نظافة أو أي دور) ويحدد له معرّف الموظف وكلمة المرور.",
@@ -888,83 +875,7 @@
         "Set weekly opening hours below.": "حدّد ساعات العمل الأسبوعية بالأسفل.",
         "New branch address": "عنوان الفرع الجديد",
         "Thank you for training with us.": "شكرًا لتدريبك معنا.",
-        "Current Browser · Demo Mode": "المتصفح الحالي · وضع الديمو",
-
-        // Super Admin portal (pages/super-admin.html)
-        "Gym name": "اسم الصالة",
-        "Plan name": "اسم الباقة",
-        "Subscription type": "نوع الاشتراك",
-        "Contact number": "رقم التواصل",
-        "Price (EGP / month)": "السعر (جنيه / شهر)",
-        "Members on plan": "الأعضاء على الباقة",
-        "Gyms on plan": "الصالات على الباقة",
-        "GYMS ON THIS PLAN": "الصالات المشتركة في هذه الباقة",
-        "ALL SUBSCRIPTIONS": "جميع الاشتراكات",
-        "Total Subscriptions": "إجمالي الاشتراكات",
-        "Total Gyms": "إجمالي الصالات",
-        "ALL GYMS": "جميع الصالات",
-        "Date Added": "تاريخ الإضافة",
-        "on the platform": "على المنصة",
-        "on platform": "على المنصة",
-        "gyms running": "صالة تعمل حاليًا",
-        "payment overdue": "دفعة متأخرة",
-        "across all gyms": "على مستوى كل الصالات",
-        "No active gyms right now": "لا توجد صالات نشطة حاليًا",
-        "Gyms appear here once they are live on the platform.": "تظهر الصالات هنا فور تفعيلها على المنصة.",
-        "Showing 6 of 18 gyms. Tap a row to open the gym.": "عرض 6 من أصل 18 صالة. اضغط على أي صف لفتح الصالة.",
-        "Iron House": "آيرون هاوس",
-        "Iron House Gym": "صالة آيرون هاوس",
-        "Peak Fitness": "بيك فتنس",
-        "Nile Fit Club": "نادي نايل فت",
-        "Nile Fit": "نايل فت",
-        "Atlas Gym": "أطلس جيم",
-        "Delta Gym": "دلتا جيم",
-        "Edit gym": "تعديل بيانات الصالة",
-        "active & expired": "نشطة ومنتهية",
-        "MEMBERS OF THIS GYM": "أعضاء هذه الصالة",
-        "Pro (2,000 EGP)": "برو (2,000 جنيه)",
-        "Basic (1,000 EGP)": "الباقة الأساسية (1,000 جنيه)",
-        "Standard Plan (450 EGP)": "الباقة القياسية (450 جنيهًا)",
-        "Pro · 2,000 EGP / month": "برو · 2,000 جنيه / شهر",
-        "Basic · 1,000 EGP / month": "الباقة الأساسية · 1,000 جنيه / شهر",
-        "within 30 days": "خلال 30 يومًا",
-        "gym plans on the platform": "باقات صالات على المنصة",
-        "plan ended": "انتهت الباقة",
-        "No active plans right now": "لا توجد باقات نشطة حاليًا",
-        "Plans appear here once a gym is subscribed.": "تظهر الباقات هنا بمجرد اشتراك أي صالة.",
-        "Link a gym to a plan and take the first payment.": "اربط صالة بباقة وسجّل الدفعة الأولى.",
-        "The plan price is charged every month on the start date.": "يُحصّل سعر الباقة شهريًا في يوم البدء نفسه.",
-        "First payment": "الدفعة الأولى",
-        "Renewals due": "تجديدات مستحقة",
-        "platform total": "إجمالي المنصة",
-        "Platform name": "اسم المنصة",
-        "Time zone": "المنطقة الزمنية",
-        "Test mode": "الوضع التجريبي",
-        "Payments run as a simulation, nothing is charged.": "تعمل المدفوعات كمحاكاة تجريبية دون خصم أي مبالغ فعلية.",
-        "Maintenance mode": "وضع الصيانة",
-        "Members see a notice and check-in pauses.": "يرى الأعضاء إشعار الصيانة ويتوقف تسجيل الحضور مؤقتًا.",
-        "Default plan for new gyms": "الباقة الافتراضية للصالات الجديدة",
-        "Trial period": "الفترة التجريبية",
-        "Proration when a gym upgrades mid-month": "احتساب نسبي عند ترقية الصالة خلال الشهر",
-        "Failed payment retries": "محاولات إعادة التحصيل الفاشلة",
-        "Grace period before a plan expires": "فترة السماح قبل انتهاء الباقة",
-        "Changes apply to new subscriptions only.": "تسري التعديلات على الاشتراكات الجديدة فقط.",
-        "Update the gym record. Changes apply immediately.": "حدّث بيانات الصالة، وتسري التعديلات فورًا.",
-        "Suspend gym": "إيقاف الصالة",
-        "Suspending stops check-ins, renewals and member access right away. You can resume the gym at any time.": "يؤدي الإيقاف إلى تعطيل تسجيل الحضور والتجديدات ودخول الأعضاء فورًا، ويمكنك إعادة تفعيلها في أي وقت.",
-        "Archive plan": "أرشفة الباقة",
-        "The 18 gyms already on this plan keep their price until they switch. Archiving cannot be undone from this screen.": "تحتفظ الـ 18 صالة الحالية بسعرها حتى تقوم بالتغيير. لا يمكن التراجع عن الأرشفة من هذه الشاشة.",
-        "Enter gym name": "أدخل اسم الصالة",
-        "Select owner": "اختر المالك",
-        "Enter phone number": "أدخل رقم الهاتف",
-        "Select city": "اختر المدينة",
-        "Select plan": "اختر الباقة",
-        "Select status": "اختر الحالة",
-        "Select branches": "اختر الفروع",
-        "Add anything the gym should know about this subscription.": "أضف أي ملاحظات ينبغي للصالة معرفتها حول هذا الاشتراك.",
-        "Add gym": "إضافة صالة",
-        "Archive": "أرشفة",
-        "Quarterly": "ربع سنوي"
+        "Current Browser · Demo Mode": "المتصفح الحالي · وضع الديمو"
     };
 
     const phrasesLower = Object.create(null);
@@ -1190,6 +1101,33 @@
         return null;
     }
 
+    const COMPOUND_PATTERNS = [
+        [/\blog\s+in\b/gi, "تسجيل الدخول"],
+        [/\blog\s+out\b/gi, "تسجيل الخروج"],
+        [/\bsign\s+in\b/gi, "تسجيل الدخول"],
+        [/\bsign\s+out\b/gi, "تسجيل الخروج"],
+        [/\bsign\s+up\b/gi, "إنشاء حساب"],
+        [/\bcheck[-\s]+ins\b/gi, "تسجيلات الحضور"],
+        [/\bcheck[-\s]+in\b/gi, "تسجيل الحضور"],
+        [/\bfollow[-\s]+ups\b/gi, "المتابعات"],
+        [/\bfollow[-\s]+up\b/gi, "متابعة"],
+        [/\bfront\s+desk\b/gi, "الاستقبال"],
+        [/\bturn\s+on\b/gi, "تفعيل"],
+        [/\bturn\s+off\b/gi, "إيقاف"],
+        [/\bwalk[-\s]+in\b/gi, "حضور مباشر"],
+        [/\ball\s+rights\s+reserved\b/gi, "جميع الحقوق محفوظة"]
+    ];
+    const POSSESSIVE_WORDS = {
+        owner: "المالك",
+        member: "العضو",
+        gym: "الصالة الرياضية",
+        plan: "الباقة",
+        subscription: "الاشتراك",
+        profile: "الملف",
+        name: "الاسم"
+    };
+    const translateCache = new Map();
+
     function translate(key, language) {
         const selectedLanguage = language || getLanguage();
         const rawKey = String(key ?? "");
@@ -1200,19 +1138,34 @@
         if (translations[selectedLanguage][normalized]) return translations[selectedLanguage][normalized];
         if (selectedLanguage === "en") return rawKey;
 
+        const cacheKey = `${selectedLanguage}\0${normalized}`;
+        const cached = translateCache.get(cacheKey);
+        if (cached !== undefined) return cached;
+
         const phrase = phrases[rawKey] || phrases[normalized] || phrasesLower[normalized.toLowerCase()];
-        if (phrase) return phrase;
+        if (phrase) {
+            if (translateCache.size < 4000) translateCache.set(cacheKey, phrase);
+            return phrase;
+        }
 
         // If the string already contains Arabic text, never run literal word-by-word English replacement over it.
         if (/[\u0600-\u06FF]/.test(normalized)) {
+            if (translateCache.size < 4000) translateCache.set(cacheKey, rawKey);
             return rawKey;
         }
 
-        if (/^e\.g\.\s*/i.test(normalized)) return `مثال: ${translate(normalized.replace(/^e\.g\.\s*/i, ""), selectedLanguage)}`;
+        if (/^e\.g\.\s*/i.test(normalized)) {
+            const egOut = `مثال: ${translate(normalized.replace(/^e\.g\.\s*/i, ""), selectedLanguage)}`;
+            if (translateCache.size < 4000) translateCache.set(cacheKey, egOut);
+            return egOut;
+        }
         if (/^EN\s*\/\s*AR$/i.test(normalized)) return "الإنجليزية / العربية";
 
         const dynamicOut = translateDynamicPattern(normalized);
-        if (dynamicOut) return dynamicOut;
+        if (dynamicOut) {
+            if (translateCache.size < 4000) translateCache.set(cacheKey, dynamicOut);
+            return dynamicOut;
+        }
 
         const protectedCodes = [];
         let prepared = normalized.replace(/\b[A-Z]{1,5}-\d{1,6}\b/g, (code) => {
@@ -1221,36 +1174,18 @@
             return marker;
         });
 
-        // Pre-replace common multi-word English idioms before token fallback
-        const compoundPatterns = [
-            [/\blog\s+in\b/gi, "تسجيل الدخول"],
-            [/\blog\s+out\b/gi, "تسجيل الخروج"],
-            [/\bsign\s+in\b/gi, "تسجيل الدخول"],
-            [/\bsign\s+out\b/gi, "تسجيل الخروج"],
-            [/\bsign\s+up\b/gi, "إنشاء حساب"],
-            [/\bcheck[-\s]+ins\b/gi, "تسجيلات الحضور"],
-            [/\bcheck[-\s]+in\b/gi, "تسجيل الحضور"],
-            [/\bfollow[-\s]+ups\b/gi, "المتابعات"],
-            [/\bfollow[-\s]+up\b/gi, "متابعة"],
-            [/\bfront\s+desk\b/gi, "الاستقبال"],
-            [/\bturn\s+on\b/gi, "تفعيل"],
-            [/\bturn\s+off\b/gi, "إيقاف"],
-            [/\bwalk[-\s]+in\b/gi, "حضور مباشر"],
-            [/\ball\s+rights\s+reserved\b/gi, "جميع الحقوق محفوظة"]
-        ];
-        for (const [pattern, replacement] of compoundPatterns) {
-            prepared = prepared.replace(pattern, replacement);
+        for (let i = 0; i < COMPOUND_PATTERNS.length; i += 1) {
+            prepared = prepared.replace(COMPOUND_PATTERNS[i][0], COMPOUND_PATTERNS[i][1]);
         }
 
-        return prepared.replace(/[A-Za-z0-9]+(?:['’][A-Za-z]+)?/g, (token) => {
+        const finalOut = prepared.replace(/[A-Za-z0-9]+(?:['’][A-Za-z]+)?/g, (token) => {
             if (/^\d+$/.test(token) || (/^[A-Za-z]+\d+$/.test(token) && !words[token.toLowerCase()])) {
                 return token;
             }
             const possessive = token.match(/^([A-Za-z]+)['’]s$/i);
             if (possessive) {
                 const root = possessive[1].toLowerCase();
-                const possessiveWords = { owner: "المالك", member: "العضو", gym: "الصالة الرياضية", plan: "الباقة", subscription: "الاشتراك", profile: "الملف", name: "الاسم" };
-                if (possessiveWords[root]) return possessiveWords[root];
+                if (POSSESSIVE_WORDS[root]) return POSSESSIVE_WORDS[root];
                 if (root === "it") return "إنه";
                 if (Object.prototype.hasOwnProperty.call(words, root)) return words[root];
                 return possessive[1];
@@ -1258,65 +1193,95 @@
             const lower = token.toLowerCase().replace(/[’']/g, "");
             return Object.prototype.hasOwnProperty.call(words, lower) ? words[lower] : token;
         }).replace(/\u0000(\d+)\u0000/g, (_match, index) => protectedCodes[Number(index)]);
+
+        if (translateCache.size < 4000) translateCache.set(cacheKey, finalOut);
+        return finalOut;
     }
+
+    const SKIP_TRANSLATION_SELECTOR = '[translate="no"], [data-no-translate], #gymos-demo-loader, #gymos-spa-host, #trainer-qr-reader, #qr-reader';
+    const SKIP_WALKER_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "SVG", "TEXTAREA"]);
+    let isTranslating = false;
+    let translationFlushScheduled = false;
+    const pendingTranslationRoots = new Set();
 
     function shouldSkipTranslation(element) {
-        return Boolean(element && element.closest('[translate="no"], [data-no-translate]'));
+        return Boolean(element && element.closest && element.closest(SKIP_TRANSLATION_SELECTOR));
     }
 
-    function translatePage() {
-        const language = getLanguage();
-        document.documentElement.lang = language;
-        document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
-        if (sourceDocumentTitle === null && document.title) sourceDocumentTitle = document.title;
-        if (sourceDocumentTitle) document.title = translate(sourceDocumentTitle, language);
-
-        document.querySelectorAll("[data-i18n]").forEach((element) => {
-            if (shouldSkipTranslation(element)) return;
-            if (element.dataset.i18n.startsWith("auto-")) return;
-            const value = translate(element.dataset.i18n, language);
-            if (element.hasAttribute("data-i18n-html")) {
-                if (element.innerHTML !== value) element.innerHTML = value;
-            } else if (element.textContent !== value) {
-                element.textContent = value;
+    function translateRoot(root, language) {
+        if (!root || (root !== document.body && shouldSkipTranslation(root))) return;
+        if (root.nodeType === Node.TEXT_NODE) {
+            const parent = root.parentElement;
+            if (!parent || SKIP_WALKER_TAGS.has(parent.tagName) || shouldSkipTranslation(parent)) return;
+            if (!root.nodeValue || !root.nodeValue.trim()) return;
+            if (parent.closest('[data-i18n]:not([data-i18n^="auto-"])')) return;
+            if (!originalText.has(root)) originalText.set(root, root.nodeValue);
+            const source = originalText.get(root);
+            const trimmed = source.trim();
+            const leading = source.match(/^\s*/)[0];
+            const trailing = source.match(/\s*$/)[0];
+            if (!parent.hasAttribute("data-i18n")) {
+                parent.setAttribute("data-i18n", `auto-${++runtimeKey}`);
             }
-        });
+            const translated = language === "ar" ? translate(trimmed, language) : trimmed;
+            const result = leading + translated + trailing;
+            if (root.nodeValue !== result) root.nodeValue = result;
+            return;
+        }
+        if (root.nodeType !== Node.ELEMENT_NODE) return;
 
-        document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
-            if (shouldSkipTranslation(element)) return;
-            element.placeholder = translate(element.dataset.i18nPlaceholder, language);
-        });
+        const applyAttr = (el) => {
+            if (shouldSkipTranslation(el)) return;
+            if (el.hasAttribute("data-i18n")) {
+                const key = el.dataset.i18n;
+                if (key && !key.startsWith("auto-")) {
+                    const value = translate(key, language);
+                    if (el.hasAttribute("data-i18n-html")) {
+                        if (el.innerHTML !== value) el.innerHTML = value;
+                    } else if (el.textContent !== value) {
+                        el.textContent = value;
+                    }
+                }
+            }
+            if (el.hasAttribute("data-i18n-placeholder")) {
+                const nextPh = translate(el.dataset.i18nPlaceholder, language);
+                if (el.placeholder !== nextPh) el.placeholder = nextPh;
+            } else if (el.hasAttribute("placeholder")) {
+                el.dataset.i18nPlaceholder = el.getAttribute("placeholder");
+                const nextPh = translate(el.dataset.i18nPlaceholder, language);
+                if (el.placeholder !== nextPh) el.placeholder = nextPh;
+            }
+            if (el.hasAttribute("data-i18n-title")) {
+                const nextTitle = translate(el.dataset.i18nTitle, language);
+                if (el.title !== nextTitle) el.title = nextTitle;
+            } else if (el.hasAttribute("title")) {
+                el.dataset.i18nTitle = el.title;
+                const nextTitle = translate(el.dataset.i18nTitle, language);
+                if (el.title !== nextTitle) el.title = nextTitle;
+            }
+            if (el.hasAttribute("aria-label")) {
+                if (!el.dataset.i18nAriaLabel) el.dataset.i18nAriaLabel = el.getAttribute("aria-label");
+                const nextAria = translate(el.dataset.i18nAriaLabel, language);
+                if (el.getAttribute("aria-label") !== nextAria) el.setAttribute("aria-label", nextAria);
+            }
+            if (el.hasAttribute("alt")) {
+                if (!el.dataset.i18nAlt) el.dataset.i18nAlt = el.getAttribute("alt");
+                const nextAlt = translate(el.dataset.i18nAlt, language);
+                if (el.getAttribute("alt") !== nextAlt) el.setAttribute("alt", nextAlt);
+            }
+        };
 
-        document.querySelectorAll("[data-i18n-title]").forEach((element) => {
-            if (shouldSkipTranslation(element)) return;
-            element.title = translate(element.dataset.i18nTitle, language);
-        });
+        if (root !== document.body) applyAttr(root);
+        root.querySelectorAll("[data-i18n], [data-i18n-placeholder], [data-i18n-title], [title], [aria-label], [alt], [placeholder]").forEach(applyAttr);
 
-        document.querySelectorAll("[title]:not([data-i18n-title])").forEach((element) => {
-            if (shouldSkipTranslation(element)) return;
-            if (!element.dataset.i18nTitle) element.dataset.i18nTitle = element.title;
-            element.title = translate(element.dataset.i18nTitle, language);
-        });
-
-        document.querySelectorAll("[aria-label]").forEach((element) => {
-            if (shouldSkipTranslation(element)) return;
-            if (!element.dataset.i18nAriaLabel) element.dataset.i18nAriaLabel = element.getAttribute("aria-label");
-            element.setAttribute("aria-label", translate(element.dataset.i18nAriaLabel, language));
-        });
-
-        document.querySelectorAll("[alt]").forEach((element) => {
-            if (shouldSkipTranslation(element)) return;
-            if (!element.dataset.i18nAlt) element.dataset.i18nAlt = element.getAttribute("alt");
-            element.setAttribute("alt", translate(element.dataset.i18nAlt, language));
-        });
-
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
             acceptNode(node) {
-                const parentTag = node.parentElement && node.parentElement.tagName;
-                if (!node.nodeValue.trim() || ["SCRIPT", "STYLE", "NOSCRIPT"].includes(parentTag)) {
+                const parent = node.parentElement;
+                const parentTag = parent && parent.tagName;
+                if (!node.nodeValue || !node.nodeValue.trim() || SKIP_WALKER_TAGS.has(parentTag)) {
                     return NodeFilter.FILTER_REJECT;
                 }
-                if (shouldSkipTranslation(node.parentElement)) {
+                if (shouldSkipTranslation(parent)) {
                     return NodeFilter.FILTER_REJECT;
                 }
                 return NodeFilter.FILTER_ACCEPT;
@@ -1324,28 +1289,90 @@
         });
         let textNode;
         while ((textNode = walker.nextNode())) {
-            if (textNode.parentElement.closest('[data-i18n]:not([data-i18n^="auto-"])')) continue;
+            const owner = textNode.parentElement;
+            if (!owner || owner.closest('[data-i18n]:not([data-i18n^="auto-"])')) continue;
             if (!originalText.has(textNode)) originalText.set(textNode, textNode.nodeValue);
             const source = originalText.get(textNode);
             const trimmed = source.trim();
             const leading = source.match(/^\s*/)[0];
             const trailing = source.match(/\s*$/)[0];
-            const owner = textNode.parentElement;
-            if (owner && !owner.hasAttribute("data-i18n")) {
+            if (!owner.hasAttribute("data-i18n")) {
                 owner.setAttribute("data-i18n", `auto-${++runtimeKey}`);
             }
             const translated = language === "ar" ? translate(trimmed, language) : trimmed;
             const result = leading + translated + trailing;
             if (textNode.nodeValue !== result) textNode.nodeValue = result;
         }
+    }
 
-        document.querySelectorAll("[placeholder]").forEach((element) => {
-            if (shouldSkipTranslation(element)) return;
-            if (!element.hasAttribute("data-i18n-placeholder")) {
-                element.dataset.i18nPlaceholder = element.getAttribute("placeholder");
+    function translatePage(targetRoot) {
+        if (!document.body && !targetRoot) return;
+        const wasTranslating = isTranslating;
+        isTranslating = true;
+        try {
+            const language = getLanguage();
+            if (!targetRoot || targetRoot === document.body) {
+                if (document.documentElement.lang !== language) document.documentElement.lang = language;
+                const nextDir = language === "ar" ? "rtl" : "ltr";
+                if (document.documentElement.dir !== nextDir) document.documentElement.dir = nextDir;
+                if (sourceDocumentTitle === null && document.title) sourceDocumentTitle = document.title;
+                if (sourceDocumentTitle) {
+                    const nextDocTitle = translate(sourceDocumentTitle, language);
+                    if (document.title !== nextDocTitle) document.title = nextDocTitle;
+                }
             }
-            element.placeholder = translate(element.dataset.i18nPlaceholder, language);
+            translateRoot(targetRoot || document.body, language);
+        } finally {
+            if (!wasTranslating) {
+                if (typeof translationObserver !== "undefined") translationObserver.takeRecords();
+                isTranslating = false;
+            }
+        }
+    }
+
+    function flushPendingTranslations() {
+        translationFlushScheduled = false;
+        if (!document.body || pendingTranslationRoots.size === 0) return;
+        const roots = Array.from(pendingTranslationRoots);
+        pendingTranslationRoots.clear();
+
+        if (roots.includes(document.body)) {
+            translatePage(document.body);
+            return;
+        }
+
+        const rootSet = new Set(roots);
+        const topRoots = roots.filter((node) => {
+            if (!node || !node.isConnected) return false;
+            let p = node.parentNode;
+            while (p) {
+                if (rootSet.has(p)) return false;
+                p = p.parentNode;
+            }
+            return true;
         });
+
+        if (!topRoots.length) return;
+        isTranslating = true;
+        try {
+            const language = getLanguage();
+            for (let i = 0; i < topRoots.length; i += 1) {
+                translateRoot(topRoots[i], language);
+            }
+        } finally {
+            translationObserver.takeRecords();
+            isTranslating = false;
+        }
+    }
+
+    function scheduleTranslationFlush() {
+        if (translationFlushScheduled) return;
+        translationFlushScheduled = true;
+        if (typeof window.requestAnimationFrame === "function" && !document.hidden) {
+            window.requestAnimationFrame(flushPendingTranslations);
+        } else {
+            window.setTimeout(flushPendingTranslations, 16);
+        }
     }
 
     function getInitials(name) {
@@ -1358,9 +1385,9 @@
 
     function setLanguage(language) {
         const selectedLanguage = language === "ar" ? "ar" : "en";
-        const rawKey = isPlatformAdminPage() ? "gym_admin_lang" : "gym_lang";
-        const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey(rawKey) : rawKey;
+        const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey("gym_lang") : "gym_lang";
         localStorage.setItem(key, selectedLanguage);
+        pendingTranslationRoots.clear();
         translatePage();
         document.dispatchEvent(new CustomEvent("gym:languagechange", { detail: { language: selectedLanguage } }));
     }
@@ -1368,24 +1395,57 @@
     window.GYM_I18N = { translations, getLanguage, translate, translatePage, getInitials, setLanguage };
     window.setGymLanguage = setLanguage;
     window.addEventListener("storage", (event) => {
-        const rawKey = isPlatformAdminPage() ? "gym_admin_lang" : "gym_lang";
-        const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey(rawKey) : rawKey;
+        const key = window.GYM_DEMO ? window.GYM_DEMO.storageKey("gym_lang") : "gym_lang";
         if (event.storageArea !== localStorage || (event.key !== key && event.key !== null)) return;
         const language = getLanguage();
         if (document.body) translatePage();
         document.dispatchEvent(new CustomEvent("gym:languagechange", { detail: { language } }));
     });
+    const translationObserver = new MutationObserver((mutations) => {
+        if (isTranslating) return;
+        let queued = false;
+        for (let i = 0; i < mutations.length; i += 1) {
+            const m = mutations[i];
+            if (!m.addedNodes || m.addedNodes.length === 0) continue;
+            const target = m.target;
+            if (target && target.nodeType === Node.ELEMENT_NODE && shouldSkipTranslation(target)) continue;
+            for (let j = 0; j < m.addedNodes.length; j += 1) {
+                const node = m.addedNodes[j];
+                if (node.nodeType === Node.ELEMENT_NODE) {
+                    if (shouldSkipTranslation(node) || SKIP_WALKER_TAGS.has(node.tagName)) continue;
+                    pendingTranslationRoots.add(node);
+                    queued = true;
+                } else if (node.nodeType === Node.TEXT_NODE && node.nodeValue && node.nodeValue.trim()) {
+                    if (target && target.nodeType === Node.ELEMENT_NODE && !SKIP_WALKER_TAGS.has(target.tagName)) {
+                        pendingTranslationRoots.add(node);
+                        queued = true;
+                    }
+                }
+                if (pendingTranslationRoots.size > 400) {
+                    pendingTranslationRoots.clear();
+                    if (document.body) pendingTranslationRoots.add(document.body);
+                    queued = true;
+                    break;
+                }
+            }
+            if (pendingTranslationRoots.has(document.body)) break;
+        }
+        if (queued) scheduleTranslationFlush();
+    });
+
     // اضبط الاتجاه فوراً في الرأس، ثم ترجم المحتوى بعد اكتمال بناء الصفحة.
     const initialLanguage = getLanguage();
     document.documentElement.lang = initialLanguage;
     document.documentElement.dir = initialLanguage === "ar" ? "rtl" : "ltr";
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", translatePage, { once: true });
-    } else {
+    const startTranslationRuntime = () => {
         translatePage();
+        if (document.body) {
+            translationObserver.observe(document.body, { childList: true, subtree: true });
+        }
+    };
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", startTranslationRuntime, { once: true });
+    } else {
+        startTranslationRuntime();
     }
-    const translationObserver = new MutationObserver(() => translatePage());
-    document.addEventListener("DOMContentLoaded", () => {
-        translationObserver.observe(document.body, { childList: true, subtree: true });
-    }, { once: true });
 })();
